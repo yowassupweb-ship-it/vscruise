@@ -1,0 +1,99 @@
+/* ============================================================
+   Плашка согласия на cookies — плавающая панель у нижнего края,
+   тот же материал (белая карточка, тень), что и остальные всплывающие
+   элементы сайта (попапы бара поиска, модалки).
+   ============================================================ */
+
+.cookie-consent {
+  position: fixed;
+  left: var(--sp-20);
+  right: var(--sp-20);
+  /* env(safe-area-inset-bottom) — на iPhone с домашним индикатором
+     плашка без этого сидела вплотную к нижней грани экрана, под самой
+     зоной жеста «смахнуть домой»: кнопку было неудобно поймать пальцем,
+     не задев системный жест. max() — на устройствах без выемки inset
+     равен 0, и получаем прежние 20px. */
+  bottom: max(var(--sp-20), calc(env(safe-area-inset-bottom) + var(--sp-12)));
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-16);
+  max-width: calc(var(--u) * 160);
+  margin: 0 auto;
+  padding: var(--sp-18) var(--sp-20);
+  /* Единая оболочка попапов дизайн-системы: поверхность, рамка 1 px,
+     радиус 24, тень pop. */
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  animation: cookie-consent-in var(--dur-slow) var(--ease) both;
+}
+
+.cookie-consent__row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-16);
+  min-width: 0;
+}
+
+@keyframes cookie-consent-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sp-12));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cookie-consent {
+    animation: none;
+  }
+}
+
+.cookie-consent__icon {
+  flex-shrink: 0;
+  width: var(--sp-96);
+  height: var(--sp-96);
+}
+
+.cookie-consent__text {
+  flex: 1;
+  font-size: var(--fs-15);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.cookie-consent__btn {
+  flex-shrink: 0;
+  height: var(--sp-40);
+  padding: 0 var(--sp-20);
+  font-size: var(--fs-14);
+}
+
+@media (max-width: 560px) {
+  .cookie-consent {
+    left: var(--sp-12);
+    right: var(--sp-12);
+    bottom: max(var(--sp-12), calc(env(safe-area-inset-bottom) + var(--sp-8)));
+    /* Раньше иконка/текст/кнопка шли КАЖДЫЙ на своей строке — на узком
+       экране плашка растягивалась на треть высоты. Строкой остаются
+       только иконка с текстом (.cookie-consent__row не трогаем), вниз
+       переносится одна кнопка — плашка вдвое компактнее по высоте. */
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-12);
+    padding: var(--sp-14);
+  }
+
+  /* Меньше — иконка держала почти четверть высоты узкой плашки */
+  .cookie-consent__icon {
+    width: var(--sp-72);
+    height: var(--sp-72);
+  }
+
+  /* Кнопка по ширине текста, не во всю плашку. */
+  .cookie-consent__btn {
+    align-self: flex-end;
+  }
+}

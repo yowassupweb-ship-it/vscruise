@@ -1,0 +1,57 @@
+/* Появление и закрытие всех модальных окон сайта (нативные <dialog>):
+   заявка (.cbm), вопрос (.aqm), контакты (.contacts-modal), поделиться
+   (.share-modal), отзывы (.review-modal), текст согласия (.consent-modal).
+
+   Окно мягко проявляется и поднимается снизу с лёгким увеличением,
+   подложка проявляется отдельно. Закрытие играется так же в обратную
+   сторону: transition с allow-discrete не даёт <dialog> пропасть из
+   отрисовки раньше, чем закончится анимация, а @starting-style задаёт
+   начальный кадр при открытии. Браузеры без поддержки (старее
+   Chrome 117 / Safari 17.4) просто показывают и скрывают окно сразу. */
+
+:is(.cbm, .contacts-modal, .share-modal, .review-modal, .consent-modal) {
+  opacity: 0;
+  transform: translateY(16px) scale(0.97);
+  transition:
+    opacity 260ms var(--ease),
+    transform 340ms cubic-bezier(0.22, 0.8, 0.24, 1),
+    overlay 340ms allow-discrete,
+    display 340ms allow-discrete;
+}
+
+:is(.cbm, .contacts-modal, .share-modal, .review-modal, .consent-modal)[open] {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  :is(.cbm, .contacts-modal, .share-modal, .review-modal, .consent-modal)[open] {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+:is(.cbm, .contacts-modal, .share-modal, .review-modal, .consent-modal)::backdrop {
+  opacity: 0;
+  transition:
+    opacity 300ms var(--ease),
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+:is(.cbm, .contacts-modal, .share-modal, .review-modal, .consent-modal)[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  :is(.cbm, .contacts-modal, .share-modal, .review-modal, .consent-modal)[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.cbm, .contacts-modal, .share-modal, .review-modal, .consent-modal),
+  :is(.cbm, .contacts-modal, .share-modal, .review-modal, .consent-modal)::backdrop {
+    transition: none;
+  }
+}

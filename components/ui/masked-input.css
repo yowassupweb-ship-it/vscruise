@@ -1,0 +1,57 @@
+/* Поле с маской (components/ui/MaskedInput.tsx). Слой с текстом лежит поверх
+   поля и повторяет его отступ (16 px) и шрифт; цвет собственного текста у
+   input прозрачный, курсор остаётся. */
+.masked {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.masked .masked__input {
+  color: transparent;
+  caret-color: var(--ink);
+}
+
+.masked__ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  /* 16 px отступа поля + 1 px рамки. */
+  padding: 0 calc(var(--sp-16) + 1px);
+  font-family: var(--font-body);
+  font-size: var(--fs-16);
+  font-weight: 400;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.masked__typed {
+  color: var(--ink);
+}
+
+.masked__hint {
+  color: var(--muted);
+}
+
+/* Пока поле пустое и не в фокусе, браузерная подсказка не нужна — её
+   заменяет шаблон. */
+.masked .masked__input::placeholder {
+  color: transparent;
+}
+
+/* Автозаполнение браузера (и его превью в выпадающей подсказке) рисует
+   значение самим полем, а не нашим слоем: на время этого состояния
+   слой с маской прячем и возвращаем полю видимый текст, иначе две
+   надписи накладываются друг на друга. Как только значение принято,
+   onChange форматирует его по маске. */
+.masked .masked__input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+}
+
+.masked .masked__input:-webkit-autofill + .masked__ghost {
+  visibility: hidden;
+}

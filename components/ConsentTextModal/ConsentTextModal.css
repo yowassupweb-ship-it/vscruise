@@ -1,0 +1,123 @@
+/* ============================================================
+   Текст согласия на обработку персональных данных — модалка поверх
+   формы (CallbackModal, TourCustomForm), не раскладушка внутри неё.
+   Тот же материал, что у AskQuestionModal (.aqm) — маленький диалог
+   без декоративной шапки.
+   ============================================================ */
+
+.consent-modal {
+  /* fixed, не relative — см. подробный комментарий у .cbm в
+     CallbackModal.css: та же причина прыжка страницы вверх при открытии
+     была и здесь, отдельно от вложенности в другой диалог. */
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  max-width: calc(var(--u) * 110);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+  /* Текст согласия длинный: прокручивается внутри окна, а не уходит за экран. */
+  max-height: 90vh;
+  max-height: 90dvh;
+  /* Прокручивается не окно, а текст внутри него (.consent-modal__text): полоса прокрутки на самом окне ложилась
+     на скруглённый правый угол. */
+  overflow: hidden;
+}
+
+.consent-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.consent-modal::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(var(--blur-sm));
+  -webkit-backdrop-filter: blur(var(--blur-sm));
+}
+
+.consent-modal__close {
+  position: absolute;
+  top: var(--sp-16);
+  right: var(--sp-16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hit);
+  height: var(--hit);
+  border: none;
+  border-radius: 50%;
+  background: var(--fill-1);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background var(--dur-fast);
+}
+
+.consent-modal__close svg {
+  width: var(--sp-16);
+  height: var(--sp-16);
+}
+
+@media (hover: hover) {
+  .consent-modal__close:hover {
+    background: var(--fill-2);
+  }
+}
+
+.consent-modal__title {
+  flex: none;
+  padding: var(--sp-28) var(--sp-64) 0 var(--sp-26);
+  font-size: var(--fs-18);
+  font-weight: var(--fw-head);
+}
+
+.consent-modal__text {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: var(--sp-14);
+  padding: 0 var(--sp-26) var(--sp-28);
+  font-size: var(--fs-14);
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.consent-modal__text a {
+  color: var(--brand-dark);
+}
+
+.consent-text p {
+  margin: 0;
+}
+
+.consent-text__part {
+  margin-top: var(--sp-14);
+}
+
+.consent-text__h {
+  margin: 0 0 var(--sp-4);
+  color: var(--ink);
+  font-size: var(--fs-14);
+  font-weight: 700;
+}
+
+.consent-text b {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.consent-text__date {
+  margin-top: var(--sp-16) !important;
+  color: var(--muted);
+}
+
+@media (max-width: 480px) {
+  .consent-modal {
+    max-width: none;
+    padding: var(--sp-24) var(--sp-20);
+  }
+}

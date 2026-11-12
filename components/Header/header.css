@@ -1,0 +1,749 @@
+/* ============================================================
+   Хедер. Стили перенесены из vs-travel.ru/public/blocks/header.html
+   практически без правок — вместе со всеми комментариями автора,
+   потому что они объясняют неочевидные обходы багов WebKit.
+
+   Файл намеренно глобальный, а не CSS-модуль: правила завязаны на
+   состояние документа (body.scrolled, body padding под фиксированный
+   хедер) и на id (#glassDistort). Имена классов оставлены
+   исходными, чтобы перенос можно было сверить с оригиналом построчно.
+   Отсюда же следует долг: .tab, .actions, .logo — имена общие,
+   при росте сайта их надо будет увести в неймспейс .vs-header.
+
+   Из переноса вырезаны правила бургер-меню (.menu*, .burger-box,
+   .sched*, нижний лист и подложка) и окна подтверждения ухода на
+   внешний домен (.leave*): по решению владельца ни меню, ни внешних
+   разделов в хедере нет. Оригинал остаётся в
+   vs-travel.ru/public/blocks/header.html, если понадобится вернуть.
+   ============================================================ */
+:root{
+    /* Геометрия стеклянной панели из дизайн-системы: высота 60,
+       радиус --r-lg, пилюли разделов 40. */
+    --radius:var(--r-chrome);
+    --bar-h:60px;                 /* высота хедера */
+    --bar-pad:var(--sp-10);       /* инсет подкладки до пилюль */
+    --inner-h:var(--sp-40);       /* высота пилюль разделов */
+    --icon-size:var(--sp-48);     /* круглые кнопки */
+    /* короткий «подбородок» снизу — без рассеивания, чуть темнее */
+    --hard-shadow:var(--shadow-chrome-edge);
+  }
+
+  /* Хедер плавающий (position:fixed), поэтому он не занимает места в потоке.
+     Резервируем зазор сверху, чтобы стеклянная пилюля не наезжала на баннер
+     (у героя своя подпись, вшитая в картинку). На мобильном добавляем место
+     снизу под фиксированный нижний бар с разделами, чтобы он не перекрывал
+     подвал. */
+  body{ padding-top:calc(var(--sp-68) + var(--topbar-h)); }
+
+  /* Шапка и нижнее меню — органы управления, а не текст. Раньше это было
+     только под мобильным брейкпоинтом (там при долгом нажатии подписи
+     выделялись и всплывало меню копирования поверх интерфейса) — на
+     десктопе тот же двойной клик по вкладке/лого точно так же выделял
+     текст, как обычный абзац. Поля ввода это не затрагивает: их в шапке
+     нет. */
+  .header,
+  .bottom-bar{
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
+  }
+
+  @media (max-width:560px){
+    /* Место под нижний бар резервирует .foot__panel (footer.css), а не
+       body: body красит эту зону своим светлым фоном (--bg), футер —
+       собственным тёмно-серым, и снизу повисала светлая пустая полоса. */
+    body{ padding-top:calc(var(--sp-2) * 35); }
+  }
+
+  /* ---------- Glass surface: наверху страницы — сплошной серый,
+     после скролла — полупрозрачное стекло с преломлением по краям ----------
+     Серый: 6F6F6F (rgb 111) */
+  /* Вверху страницы — сплошной корректный серый 7b7b7b. */
+  .glass{
+    background:var(--chrome);
+    transition:background var(--dur-base) ease;
+  }
+  /* После начала прокрутки — матовое стекло с преломлением (liquid glass):
+     blur даёт «матовость», saturate подсыщает фон, url(#glassDistort) добавляет
+     лёгкое преломление как на iOS. Плюс блик сверху и подбородок снизу. */
+  body.scrolled .glass{
+    background:rgba(92,92,92,0.72);
+    /* Базовый слой — только blur+saturate: поддержан во всех движках,
+       поэтому размытие работает ГАРАНТИРОВАННО. */
+    backdrop-filter:blur(var(--blur-md)) saturate(1.6);
+    -webkit-backdrop-filter:blur(var(--blur-md)) saturate(1.6);
+    box-shadow: var(--shadow-chrome-glass-scrolled);                          /* нижний подбородок — не теряем в режиме стекла */
+  }
+  /* Искажение (liquid glass) добавляем ТОЛЬКО там, где движок реально умеет
+     url() в backdrop-filter (Safari/iOS, свежий Chrome). Иначе размытие выше
+     остаётся нетронутым — раньше комбинированное значение с url() целиком
+     отбраковывалось, и пропадал даже blur. */
+  /* Safari приходится исключать вручную. Он ОТВЕЧАЕТ «поддерживаю» на
+     @supports с url() в backdrop-filter — значение разбирается, — но SVG-фильтр
+     в backdrop на самом деле не применяет и роняет всё объявление целиком.
+     Итог на iPhone: пропадало не только преломление, а и сам блюр.
+     Признак `-webkit-hyphens` есть в Safari и отсутствует в Chrome, поэтому
+     `not (-webkit-hyphens:none)` оставляет искажение только там, где оно
+     реально работает. */
+  @supports (((backdrop-filter:url(#glassDistort)) or (-webkit-backdrop-filter:url(#glassDistort)))
+             and (not (-webkit-hyphens:none))){
+    body.scrolled .glass{
+      backdrop-filter:blur(var(--blur-md)) saturate(1.6) url(#glassDistort);
+      -webkit-backdrop-filter:blur(var(--blur-md)) saturate(1.6) url(#glassDistort);
+    }
+    .bottom-bar{
+      backdrop-filter:blur(var(--blur-md)) saturate(1.6) url(#glassDistort);
+      -webkit-backdrop-filter:blur(var(--blur-md)) saturate(1.6) url(#glassDistort);
+    }
+  }
+
+  /* Пилюля с телефоном — без волнового SVG-искажения фона (glassDistort).
+     Настоящая причина «дёргания»: turbulence-фильтр не анимирован сам по
+     себе, но некрупный элемент с контрастным белым текстом поверх
+     размытого и смещённого фона читался глазом как подрагивающий текст —
+     особенно заметно на фоне, который постоянно меняется под скроллом
+     страницы. У основной пилюли (лого+разделы) фон крупнее и однороднее,
+     там эффект не бросается в глаза, поэтому её не трогаем — оставляем
+     только матовость (blur+saturate) без искажения. */
+  body.scrolled .icon-btn.glass{
+    backdrop-filter:blur(var(--blur-md)) saturate(1.6);
+    -webkit-backdrop-filter:blur(var(--blur-md)) saturate(1.6);
+  }
+
+  /* ---------- Header: 3 колонки — крайние 1fr всегда равны,
+     поэтому центральная пилюля оказывается строго по центру ---------- */
+  .header{
+    position:fixed;
+    top:var(--sp-6);
+    left:0;
+    right:0;
+    /* Выше открытой панели бара поиска (.res__bar:has(.res__field.is-open),
+       z-index:140 в results.css) — иначе при скролле бар с открытым
+       выпадающим списком наезжал на хедер и оказывался поверх него. */
+    z-index:200;
+    /* Пилюля с логотипом и разделами и пилюля телефона стоят одной
+       группой по центру. Раньше это была сетка 1fr | контент | 1fr с
+       телефоном, прижатым к правому краю. */
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:var(--sp-12);
+    max-width:calc(var(--u) * 440);
+    margin:0 auto;
+    padding:0 var(--sp-20);
+    color:var(--white);
+    font-family:var(--font-body),-apple-system,BlinkMacSystemFont,sans-serif;
+  }
+
+  /* ---------- Верх страницы: сплошная полоса ----------
+     Наверху страницы хедер выглядит как одна серая полоса от края до
+     края, после прокрутки — как плавающие пилюли.
+
+     Анимируются ТОЛЬКО те свойства, что не трогают раскладку:
+     прозрачность полосы, тени пилюль и top самого хедера. Раньше здесь
+     ехали max-width, padding и border-radius — из-за них при
+     трансформации и при изменении масштаба окна проступали обрубки
+     старых углов: border-radius анимируется вместе с областью обрезки
+     у .bar (overflow:hidden), а .tabs внутри клипует содержимое своим
+     радиусом, и два клипа расходились на промежуточных кадрах.
+
+     Скругление теперь постоянное и на полосе не видно: пилюля и полоса
+     одного цвета #7b7b7b, поэтому её края там просто не читаются —
+     достаточно погасить тени. */
+
+  /* Полоса — отдельный слой, а не фон хедера: хедер ограничен по
+     ширине (max-width), а полоса должна идти от края до края. Тянуть
+     её псевдоэлементом на 100vw нельзя — это ширина вместе с полосой
+     прокрутки, вылезает горизонтальный сдвиг. */
+  .header-strip{
+    position:fixed;
+    top:0;
+    left:0;
+    right:0;
+    /* Пилюля стоит внутри полосы с тем же зазором сверху и снизу, что и
+       после прокрутки, — хедеру не нужно никуда ехать. */
+    height:calc(var(--bar-h) + var(--hdr-top) * 2 + var(--topbar-offset));
+    z-index:199;
+    background:var(--chrome);
+    /* Прозрачность задаёт Header.tsx по положению скролла (от 0 на пороге
+       до 1 наверху), поэтому перехода по времени у полосы нет — иначе
+       она отставала бы от пальца и «выскакивала» на пороге. */
+  }
+
+  /* Хедер НЕ двигается между состояниями. Раньше top ехал 0 → 4px (на
+     телефоне 0 → 8px): анимация top идёт дробными пикселями, и логотип с
+     текстом на каждом кадре перескакивали по пиксельной сетке — пилюля
+     «вибрировала». transform вместо top нельзя: он делает хедер backdrop
+     root и выключает стекло. Поэтому позиция постоянная, меняются только
+     прозрачность полосы и тени — свойства, которые не трогают раскладку. */
+  :root{ --hdr-top:var(--sp-4); }
+  .header{
+    top:calc(var(--hdr-top) + var(--topbar-offset));
+  }
+  /* Тени и полоса — быстрым переходом: на 0.4 с тень «доползала» уже
+     после того, как контент начал заезжать под хедер. */
+  /* Возврат наверх: тень (верхняя внутренняя и нижняя) гаснет сразу, за
+     0.1 с, без задержки. Раньше она держалась ещё 0.1 с и уходила ещё
+     0.15 с — «поздно исчезает», пока пилюля уже стоит у верха. Белого
+     просвета под ней больше нет: полоса не прикрывает её по таймеру, а
+     нарастает по скроллу (Header.tsx), и пилюля до этого стоит сплошным
+     серым, а не стеклом. */
+  .bar,
+  .icon-btn{
+    transition:
+      background var(--dur-base) var(--ease),
+      box-shadow var(--dur-instant) var(--ease);
+  }
+  body.scrolled .bar,
+  body.scrolled .icon-btn{
+    transition:box-shadow var(--dur-base) var(--ease), background var(--dur-base) var(--ease);
+  }
+  /* Наверху страницы теней нет — пилюли сливаются с полосой */
+  .header .bar{ box-shadow:none; }
+  .header .icon-btn{ box-shadow:none; }
+
+  /* Прокрутили — полоса гаснет, пилюли всплывают над страницей */
+  body.scrolled .header-strip{ opacity:0; }
+  body.scrolled .bar{
+    box-shadow: var(--shadow-chrome-bar);
+  }
+  body.scrolled .icon-btn{ box-shadow:var(--hard-shadow); }
+
+  @media (prefers-reduced-motion:reduce){
+    .header-strip,
+    .bar,
+    .icon-btn{ transition:none; }
+  }
+
+  /* ---------- Появление в стиле Apple ----------
+     Хедер мягко проявляется и опускается сверху на пружинистой кривой,
+     а три группы (бургер / центральная пилюля / действия) всплывают со
+     стаггером — как элементы UI в iOS/macOS.
+
+     ВАЖНО: fill-mode:backwards, а НЕ both. Иначе после анимации на .header и
+     пилюлях остаётся transform/filter, а любой такой предок становится
+     «backdrop root» и отключает backdrop-filter (стекло) у детей — блюр и
+     искажение просто пропадают. С backwards элементы после анимации
+     возвращаются к чистому базовому состоянию, и стекло работает. */
+  @keyframes hdr-in{
+    from{opacity:0; transform:translateY(calc(var(--sp-14) * -1));}
+    to  {opacity:1; transform:translateY(0);}
+  }
+  /* filter:blur() из этих кадров убран намеренно. filter на предке делает его
+     «backdrop root», и стекло внутри (.bar.glass, .icon-btn.glass) теряет фон
+     для размытия. Chrome после анимации с backwards это отпускает, WebKit —
+     нет, поэтому на iPhone блюр не включался вообще. */
+  @keyframes hdr-piece-in{
+    from{opacity:0; transform:translateY(calc(var(--sp-12) * -1)) scale(.94);}
+    to  {opacity:1; transform:translateY(0)     scale(1);}
+  }
+  .header{ animation:hdr-in var(--dur-slower) cubic-bezier(.16,1,.3,1) backwards; }
+  .header > .actions,
+  .header > .bar-wrap{
+    animation:hdr-piece-in var(--dur-slower) cubic-bezier(.16,1,.3,1) backwards;
+    transform-origin:center top;
+  }
+  .header > .actions:first-child{ animation-delay:var(--dur-instant); }
+  .header > .bar-wrap        { animation-delay:var(--dur-fast); }
+  .header > .actions.right   { animation-delay:var(--dur-base); }
+
+  /* Класс вешает JS по animationend. transform на предке — такой же
+     «backdrop root», как и filter, а WebKit не всегда снимает его после
+     анимации с fill-mode:backwards. Поэтому анимацию убираем совсем, когда
+     она отыграла: дерево над стеклом остаётся чистым. */
+  .header.anim-done,
+  .header.anim-done > .actions,
+  .header.anim-done > .bar-wrap{
+    animation:none;
+  }
+
+  /* Основной блок: невидимая пилюля-обёртка держит форму + внешнюю тень
+     (не обрезается, т.к. у неё нет overflow:hidden на себе), а видимое стекло —
+     внутри неё, с overflow:hidden, который и клипует содержимое по скруглению. */
+  .bar-wrap{
+    /* Ширина по содержимому, но сжимается первой: когда разделы
+       перестают помещаться, лента внутри уходит в прокрутку. */
+    flex:0 1 auto;
+    min-width:0;
+    height:var(--bar-h);
+    border-radius:var(--radius);
+  }
+  .bar{
+    width:100%;height:100%;
+    display:flex;
+    align-items:center;
+    padding:var(--bar-pad);      /* равномерный инсет -> кнопки садятся угол в угол */
+    /* Справа на 4px больше: у левого края инсет добирают собственные
+       поля лого и ленты табов, а последний таб упирался в дугу пилюли
+       почти вплотную — пилюля в пилюле смотрелась несимметрично. */
+    padding-right:calc(var(--bar-pad) + var(--sp-4));
+    border-radius:var(--radius);
+    overflow:hidden;              /* клипует табы по дуге с обеих сторон (border-radius + overflow достаточно) */
+    /* Подбородок рисуем на самом стекле (а не на обёртке): край заливки и край
+       тени совпадают геометрически -> между ними не появляется прозрачный шов. */
+    box-shadow: var(--shadow-chrome-bar);
+  }
+
+  /* Логотип — без подложки, крупный, почти на всю высоту хедера */
+  .logo{
+    /* Стеклянная подложка .bar рисуется поверх и перехватывала нажатие,
+       поэтому логотип поднят над ней на всех размерах экрана */
+    position:relative;
+    z-index:3;
+    flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    height:100%;
+    padding:0 var(--sp-2) 0 var(--sp-6);
+    color:inherit;
+    text-decoration:none;
+    cursor:pointer;
+  }
+  .logo svg{height:var(--sp-52);width:auto;display:block;transform:translateY(var(--sp-2));}
+
+  /* Полоса табов: .bar — скруглённый контейнер с overflow:hidden, он и обрезает
+     табы по дуге с обеих сторон. Сам .tabs — просто скролл-зона без масок и трюков. */
+  .tabs{
+    flex:1 1 auto;
+    min-width:0;
+    align-self:stretch;
+    display:flex;
+    align-items:center;
+    gap:var(--sp-6);
+    /* +15 px к прежним 8: логотип отодвинут от разделов (решение владельца). */
+    padding-left:calc(var(--sp-24) - 1px);
+    border-radius:var(--radius);        /* тот же радиус на самом скролл-контейнере — надёжнее клипует в связке со скроллом */
+    overflow-x:auto;
+    scrollbar-width:none;               /* Firefox */
+  }
+  .tabs::-webkit-scrollbar{display:none;} /* Chrome/Safari */
+
+  /* Края ленты разделов. Раньше пилюли резались жёстко: слева прямым
+     срезом у логотипа, справа дугой контейнера. Теперь — мягкое затухание,
+     и только с той стороны, где за краем действительно есть разделы
+     (классы is-clip-l / is-clip-r вешает Header.tsx по позиции прокрутки).
+     @property делает ширину затухания анимируемой — край проявляется
+     плавно, а не щелчком. Маска на ленте, не на стекле: фон .bar и его
+     backdrop-filter она не задевает. */
+  @property --fade-l{ syntax:"<length>"; inherits:false; initial-value:0px; }
+  @property --fade-r{ syntax:"<length>"; inherits:false; initial-value:0px; }
+  .tabs,
+  .bottom-bar__scroll{
+    -webkit-mask-image:linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    mask-image:linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    transition:--fade-l var(--dur-base) var(--ease), --fade-r var(--dur-base) var(--ease);
+  }
+  .tabs.is-clip-l,
+  .bottom-bar__scroll.is-clip-l{ --fade-l:var(--sp-28); }
+  .tabs.is-clip-r,
+  .bottom-bar__scroll.is-clip-r{ --fade-r:var(--sp-28); }
+  @media (prefers-reduced-motion:reduce){
+    .tabs,
+    .bottom-bar__scroll{ transition:none; }
+  }
+  /* Пилюли разделов на стекле (дизайн-система, «Элементы на стекле»):
+     в покое прозрачные, наведение — серая подложка, активная — фирменный
+     оранжевый. */
+  .tab{
+    flex:0 0 auto;
+    height:var(--inner-h);              /* держит одну высоту в дорожке хедера */
+    display:inline-flex;
+    align-items:center;
+    padding:0 var(--sp-16);
+    border:none;                        /* без обводки */
+    border-radius:var(--r-pill);                /* полностью скруглённая пилюля */
+    background:transparent;
+    color:var(--white);
+    font-family:var(--font-body),-apple-system,BlinkMacSystemFont,sans-serif;
+    font-size: var(--fs-14);
+    font-weight:500;
+    font-stretch:100%;
+    letter-spacing:0;
+    line-height:1;
+    white-space:nowrap;
+    cursor:pointer;
+    transition:background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease),
+               box-shadow var(--dur-slow) var(--ease);
+  }
+  @media (hover:hover){
+    .tab:hover{ background:var(--gray-mid); color:var(--white); }
+  }
+  /* На сером стекле кольцо фокуса белое: оранжевое на #747474 теряется. */
+  .tab:focus-visible{ outline:var(--bw-3) solid var(--white); outline-offset:calc(var(--sp-2) * -1); }
+  /* Активная вкладка — ровный фирменный оранжевый. Наведения у неё нет
+     (решение владельца 06.10.2026): раздел уже выбран, реагировать нечему. */
+  .tab.active,
+  .tab.active:hover{
+    background:var(--brand);
+    color:var(--white);
+    font-weight:700;
+  }
+
+  /* Иконки-круги */
+  .actions{
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    gap:var(--sp-10);
+  }
+  .actions.right{flex:none;}            /* телефон — рядом с пилюлей, не у края */
+
+  /* невидимая круглая обёртка держит тень; внутри неё — стекло с overflow:hidden */
+  .icon-wrap{
+    width:var(--icon-size);height:var(--icon-size);
+    border-radius:50%;
+    display:inline-flex;
+  }
+  .icon-btn{
+    width:100%;height:100%;
+    border-radius:50%;
+    overflow:hidden;                     /* клипует стекло по кругу (border-radius достаточно) */
+    display:flex;align-items:center;justify-content:center;
+    gap:var(--sp-10);
+    border:none;
+    cursor:pointer;
+    color:var(--fill-1);
+    /* Подбородок на самой кнопке (не на обёртке): край заливки и тени совпадают,
+       поэтому прозрачного шва в 1px между кнопкой и подбородком не возникает. */
+    box-shadow:var(--hard-shadow);
+    /* transition — общий для .bar и .icon-btn выше; здесь не перебиваем. */
+  }
+  @media (hover:hover){ .icon-btn:hover{background:rgba(140,140,140,0.6);} }
+  .icon-btn:focus-visible{ outline:var(--bw-3) solid var(--white); outline-offset:var(--sp-2); }
+  .icon-btn svg,
+  .icon-btn .phone-ico{width:var(--sp-26);height:var(--sp-26);display:block;flex:0 0 auto;}
+  /* Серый линейный значок на сером стекле — белым. */
+  .phone-ico{filter:brightness(0) invert(1);}
+
+  /* Номер телефона виден всегда, включая телефон: это главный способ
+     связаться, и прятать его за иконкой незачем. В исходнике подпись
+     появлялась только с 1280px, а ниже оставалась круглая кнопка.
+
+     Раньше подпись ещё и всплывала при монтировании (opacity/translateY/
+     scale) — это и читалось как «дёргание текста». Пилюля с номером
+     ничего не должна прятать и ничего не должна анимировать при
+     появлении — только меняться в цвете, если понадобится показать
+     состояние. Анимация и переходы по размеру убраны. */
+  .btn-label{
+    display:inline-block;
+    font-size: var(--fs-14);
+    font-weight:600;
+    color:var(--white);
+    white-space:nowrap;
+    line-height:1;
+    /* Единственный настоящий текст в шапке — номер телефона, его
+       нужно уметь выделить и скопировать. .header выше глушит выделение
+       целиком как у органов управления — здесь возвращаем его точечно. */
+    -webkit-user-select:text;
+    user-select:text;
+    -webkit-touch-callout:default;
+  }
+
+  /* Пилюля с телефоном — фиксированного размера на всех брейкпоинтах:
+     раньше --icon-size, паддинг кнопки и кегль подписи менялись на
+     планшетных и мобильных медиазапросах, и любой ресайз/поворот экрана
+     дёргал геометрию пилюли и текст на ней. Ничего в ней теперь не
+     сжимается и не растёт — see "АДАПТАЦИЯ" ниже, где эти правки убраны. */
+  .icon-wrap.is-pill{ width:auto; }
+  .icon-wrap.is-pill .icon-btn{
+    width:auto;
+    border-radius:var(--r-pill);
+    padding:0 var(--sp-20) 0 var(--sp-16);
+    justify-content:flex-start;
+  }
+
+  /* ---------- Верхняя полоса: переключатель сайтов ----------
+     Тонкая полоса над хедером: «Для туристов» (vs-travel.ru), «Для школьников»
+     и «Для предприятий». Активный пункт — текущий раздел
+     (по адресу, см. Header.tsx). Видна, только пока хедер стоит сплошной полосой на всю
+     ширину — наверху страницы на десктопе; на телефоне её нет.
+
+     Полоса лежит в потоке документа (absolute, а не fixed) и уезжает
+     вместе со страницей. Фиксированный хедер при этом не прыгает: его top
+     и высота полосы под ним считаются от --topbar-offset (Header.tsx
+     выставляет max(0, высота полосы − scrollY)), поэтому хедер плавно
+     «подъезжает» к краю следом за прокруткой, без анимации top и без
+     transform (он выключил бы стекло). До гидратации действует значение
+     по умолчанию — полная высота полосы, скачка при загрузке нет. */
+  :root{ --topbar-h:0px; --topbar-offset:0px; }
+  @media (min-width:561px){
+    :root{ --topbar-h:var(--sp-30); --topbar-offset:var(--topbar-h); }
+  }
+  .topbar{
+    position:absolute;
+    top:0;
+    left:0;
+    right:0;
+    height:var(--topbar-h);
+    /* Выше полосы хедера (199) и самого хедера (200): полоса и хедер
+       не перекрываются, но стеклянная заливка под ними тянется от верха. */
+    z-index:201;
+    display:none;
+    /* между --chrome-800 и серым хедера: темнее хедера, но мягче */
+    background:color-mix(in srgb, var(--chrome-800) 45%, var(--chrome-500));
+    color:var(--white);
+    font-family:var(--font-body),-apple-system,BlinkMacSystemFont,sans-serif;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  @media (min-width:561px){
+    .topbar{ display:block; }
+  }
+  .topbar__in{
+    height:100%;
+    max-width:calc(var(--u) * 440);
+    margin:0 auto;
+    padding:0 var(--sp-20);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:var(--sp-2);
+  }
+  /* «На основной сайт» — возврат на vs-travel.ru, у левого края контента
+     страницы. К логотипу не привязан: пилюля с лого центрирована, и её край
+     ездит вслед за шириной ленты разделов, а ссылка должна стоять на месте. */
+  .topbar .topbar__back{
+    position:absolute;
+    top:50%;
+    left:max(var(--sp-16), calc((100% - var(--container)) / 2 + var(--sp-16)));
+    transform:translateY(-50%);
+    gap:var(--sp-6);
+    padding-left:var(--sp-8);
+  }
+  .topbar__item{
+    display:inline-flex;
+    align-items:center;
+    height:var(--sp-24);
+    padding:0 var(--sp-12);
+    border-radius:var(--r-pill);
+    color:rgba(255,255,255,0.78);
+    font-size:var(--fs-12);
+    font-weight:500;
+    line-height:1;
+    white-space:nowrap;
+    text-decoration:none;
+    transition:background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
+  }
+  @media (hover:hover){
+    a.topbar__item:hover{ background:rgba(255,255,255,0.14); color:var(--white); }
+  }
+  .topbar__item:focus-visible{ outline:var(--bw-2) solid var(--white); outline-offset:calc(var(--sp-2) * -1); }
+  /* Текущий раздел — белая рамка, наведения нет. Рамка внутренней тенью,
+     а не border: размер пункта не меняется. */
+  html:not([data-site="school"]) .topbar__item[data-site="corp"],
+  html:not([data-site="school"]) .topbar__item[data-site="corp"]:hover,
+  html[data-site="school"] .topbar__item[data-site="school"],
+  html[data-site="school"] .topbar__item[data-site="school"]:hover{
+    background:transparent;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,0.7);
+    color:var(--white);
+    font-weight:700;
+    cursor:default;
+  }
+
+  /* ======================= АДАПТАЦИЯ ======================= */
+
+  /* Планшет / узкий десктоп: чуть плотнее, крайние иконки жмутся */
+  @media (max-width:1100px){
+    .header{gap:var(--sp-8); padding:0 var(--sp-14);}
+    .actions{gap:var(--sp-8);}
+  }
+
+  /* на десктопе нижний бар не нужен (базовое — до медиазапроса,
+     чтобы мобильные правила ниже перебивали его, а не наоборот) */
+  .bottom-bar{display:none;}
+
+  /* Мобильный: хедер сворачивается, разделы уходят в нижний бар */
+  @media (max-width:560px){
+    /* --bar-h здесь — высота пилюли (.bar-wrap), от неё считается полоса */
+    :root{--bar-h:var(--sp-50);}
+
+    .header{
+      gap:var(--sp-8);
+      padding:0 var(--sp-12);
+    }
+
+    /* табы прячем — они уезжают в нижний бар */
+    .tabs{display:none;}
+
+    /* центральная пилюля -> компактная, высотой с круглые кнопки */
+    .bar-wrap{
+      height:var(--bar-h);                     /* = высоте кнопок, крупнее */
+      border-radius:var(--radius);
+      box-shadow:none;
+    }
+    /* Тень пилюли — только когда она всплыла над страницей */
+    body.scrolled .bar-wrap{ box-shadow: var(--shadow-chrome-edge); }
+    .bar{
+      padding:0 var(--sp-2);
+      border-radius:var(--radius);
+    }
+    /* Логотип — единственная ссылка на главную в мобильной шапке, поэтому
+       он должен ловить нажатие на всю пилюлю. z-index нужен из-за стеклянной
+       подложки .bar: она рисуется поверх и перехватывала касание, из-за чего
+       нажатие на шапку никуда не вело. */
+    .logo{
+      position:relative;
+      z-index:3;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:100%;
+      height:100%;
+      padding:0 var(--sp-12);
+      -webkit-tap-highlight-color:transparent;
+    }
+    .logo svg{height:var(--sp-50);transform:translateY(var(--sp-4));}   /* на телефоне лого на 3px ниже */
+
+    /* Телефон на мобильном: наверху страницы — пилюля с написанным
+       номером (главный способ связаться, прятать его сразу незачем), а
+       как только хедер уходит в компактный режим (body.scrolled) —
+       схлопывается в круглую кнопку с одной трубкой: там рядом с лого
+       уже не остаётся ширины на подпись.
+
+       Размер меняется РОВНО по этому одному состоянию, а не по
+       брейкпоинтам — см. комментарий у .icon-wrap.is-pill выше: там
+       геометрия дёргалась именно потому, что ползла на каждом
+       промежуточном медиазапросе при ресайзе/повороте. Переход по
+       ширине не анимируем по той же причине — только фон. */
+    /* Решение владельца: и наверху страницы телефон тоже свёрнут в
+       кружок с трубкой — подпись с номером в мобильном хедере не
+       показываем вовсе (номер — по нажатию). */
+    .btn-label{ display:none; }
+
+    .icon-wrap.is-pill{ width:var(--icon-size); }
+
+    .icon-wrap.is-pill .icon-btn{
+      width:100%;
+      padding:0;
+      border-radius:50%;
+      justify-content:center;
+    }
+
+    /* НИЖНИЙ БАР с разделами — фикс. пилюля внизу экрана, табы скроллятся по горизонтали */
+    .bottom-bar{
+      display:flex;
+      align-items:center;
+      gap:var(--sp-8);
+      position:fixed;
+      left:var(--sp-10); right:var(--sp-10);
+      bottom:calc(var(--sp-10) + env(safe-area-inset-bottom,0px));
+      z-index:98;
+      /* Компактнее прежних 58/4/29: задник держал по 4px поля плюс ещё
+         по 4px пустоты над и под кнопкой раздела — полоса читалась
+         заметно толще собственного содержимого. */
+      height:var(--sp-54);
+      padding:var(--sp-4);
+      border-radius:var(--r-chrome);
+      background:rgba(92,92,92,0.72);
+      backdrop-filter:blur(var(--blur-md)) saturate(1.6);
+      -webkit-backdrop-filter:blur(var(--blur-md)) saturate(1.6);
+      box-shadow: var(--shadow-chrome-bottom-bar);
+      /* Обрезка должна идти по скруглению бара. Прокрутка живёт во
+         внутреннем слое, и без overflow здесь кнопки срезались прямым
+         углом его прямоугольной рамки, а не дугой пилюли.
+         hidden (а не auto) с backdrop-filter совместим — ломает стекло
+         именно прокручиваемый overflow. */
+      overflow:hidden;
+    }
+    /* Скролл живёт здесь, а не на самом баре: см. комментарий у разметки.
+       Запас снизу — под подбородок кнопок: overflow-x:auto режет и по
+       вертикали, поэтому без него тень таба обрезалась краем ленты.
+       Считаем так: 3 поля бара + 34 кнопка + 3 под тень + 3 поля = 46. */
+    .bottom-bar__scroll{
+      display:flex;
+      align-items:center;
+      gap:var(--sp-8);
+      width:100%;
+      height:calc(100% + var(--sp-4));
+      margin-bottom:calc(var(--sp-4) * -1);
+      border-radius:var(--r-chrome);
+      /* Поля по бокам: первая и последняя кнопка не упираются в дугу */
+      padding:0 0 var(--sp-4);
+      overflow-x:auto;
+      overflow-y:hidden;
+      scrollbar-width:none;
+    }
+    .bottom-bar__scroll::-webkit-scrollbar{display:none;}
+    /* Кнопка выше подложки не делает: 3 поля бара + 38 кнопка + 4 запас
+       под подбородок помещаются в те же 46px задника (запас снизу —
+       .bottom-bar__scroll ниже), поэтому растёт только сама пилюля. */
+    .bottom-bar .tab{
+      flex:0 0 auto;
+      height:var(--sp-44);
+      padding:0 var(--sp-16);
+      font-size: var(--fs-15);
+    }
+  }
+
+  /* Совсем узкие экраны — чуть компактнее, чтобы лого и пилюля с номером влезли.
+     Саму пилюлю с телефоном не трогаем — она фиксированного размера везде. */
+  @media (max-width:400px){
+    :root{--bar-h:var(--sp-46);}
+    .header{gap:var(--sp-6); padding:0 var(--sp-8);}
+    .logo svg{height:var(--sp-46);}
+  }
+
+  /* ---------- Единый блок: телефон внутри пилюли (десктоп) ----------
+     Эксперимент. Откат: git checkout components/Header (Header.tsx +
+     этот файл). Отдельная пилюля .actions.right на десктопе скрыта,
+     телефон живёт внутри .bar справа от разделов, отделён линией как
+     разделители поиска (1.5 px, скруглённые концы). */
+  .bar__phone{
+    position:relative;
+    z-index:3;
+    flex:0 0 auto;
+    display:inline-flex;
+    align-items:center;
+    gap:var(--sp-10);
+    height:var(--inner-h);
+    margin-left:var(--sp-18);
+    padding:0 var(--sp-16) 0 var(--sp-14);
+    border-radius:var(--r-pill);
+    color:var(--white);
+    text-decoration:none;
+    cursor:pointer;
+  }
+  .bar__phone::before{
+    content:"";
+    position:absolute;
+    /* Линия снаружи пилюли: подсветка при наведении её не накрывает. */
+    left:calc(var(--sp-10) * -1);
+    top:var(--sp-2);
+    bottom:var(--sp-2);
+    width:1.5px;
+    border-radius:var(--r-pill);
+    background:rgba(255,255,255,.35);
+  }
+  .bar__phone .phone-ico{width:var(--sp-22);height:var(--sp-22);display:block;flex:0 0 auto;}
+  @media (hover:hover){
+    .bar__phone:hover{ background:var(--gray-mid); }
+  }
+  .bar__phone:focus-visible{ outline:var(--bw-3) solid var(--white); outline-offset:calc(var(--sp-2) * -1); }
+  @media (min-width:561px){
+    .header > .actions.right{ display:none; }
+  }
+  @media (max-width:560px){
+    .bar__phone{ display:none; }
+  }
+
+  /* Номер телефона на десктопе виден всегда. Чтобы при ужатии не
+     терялись разделы, сначала плотнее становятся сами пункты, поле
+     у логотипа и телефон; затухание у края ленты — шире, чтобы
+     обрезанный раздел было видно, если места всё равно не хватает. */
+  .tabs.is-clip-r{ --fade-r:var(--sp-48); }
+  @media (min-width:561px) and (max-width:1380px){
+    .tabs{ gap:var(--sp-2); padding-left:var(--sp-12); }
+    .tab{ padding:0 var(--sp-12); }
+    .bar__phone{ margin-left:var(--sp-14); padding:0 var(--sp-10) 0 var(--sp-10); gap:var(--sp-8); }
+  }
+  @media (min-width:561px) and (max-width:1180px){
+    .tab{ padding:0 var(--sp-10); font-size:var(--fs-13); }
+    .bar__phone .btn-label{ font-size:var(--fs-13); }
+    .bar__phone .phone-ico{ width:var(--sp-20); height:var(--sp-20); }
+  }
+
+  /* Разовое мгновенное переключение хедера (TourDetail.tsx): снимок view
+     transition не должен поймать полосу и тени на полпути перехода. */
+  body.hdr-instant .header-strip,
+  body.hdr-instant .header,
+  body.hdr-instant .header *{ transition:none !important; }

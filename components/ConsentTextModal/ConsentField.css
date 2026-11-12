@@ -1,0 +1,61 @@
+/* Поле согласия на обработку ПД (ConsentField.tsx) — одно на все формы.
+   Флажок — компонент дизайн-системы (.ctl/.box, styles/ds.css). */
+
+.consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  /* В сетке формы заявки поле занимает обе колонки. */
+  grid-column: 1 / -1;
+}
+
+.consent__row {
+  display: flex;
+  align-items: center;
+  gap: 0 var(--sp-16);
+}
+
+/* Текст согласия переносится на вторую строку, а «Смотреть» остаётся рядом
+   с ним, а не падает под флажок — иначе в узком окне форма «Задать вопрос»
+   читалась бы вразнобой. */
+.consent__check {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--ink-2);
+}
+
+.consent__row--error .consent__check {
+  animation: consent-shake var(--dur-slow) var(--ease);
+}
+
+@keyframes consent-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(var(--sp-2)); }
+  30%, 50%, 70% { transform: translateX(calc(var(--sp-4) * -1)); }
+  40%, 60% { transform: translateX(var(--sp-4)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consent__row--error .consent__check {
+    animation: none;
+  }
+}
+
+/* «Смотреть» — ссылка в строке, открывает текст поверх формы. Цель нажатия
+   добрана высотой строки. */
+.consent__toggle {
+  flex: none;
+  min-height: var(--hit);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-15);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--brand);
+  text-decoration-thickness: var(--bw-2);
+  text-underline-offset: var(--sp-4);
+  cursor: pointer;
+}

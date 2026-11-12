@@ -1,0 +1,15 @@
+"use client";
+import Link from "next/link";
+import {useRouter} from "next/navigation";
+type Entry={key:string;url?:string;index:number};
+export default function PageBack({listing=false}:{listing?:boolean}){
+ const router=useRouter();
+ return <Link className="tourpage__back" href={listing?"/kruizy":"/"} onClick={e=>{
+  if(!listing||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+  const nav=(window as unknown as {navigation?:{entries:()=>Entry[];currentEntry:Entry;traverseTo:(key:string)=>void}}).navigation;
+  if(nav?.entries&&nav.currentEntry){const entries=nav.entries();for(let i=nav.currentEntry.index-1;i>=0;i--){const url=new URL(entries[i].url||"",location.href);if(url.origin!==location.origin)continue;if(/^\/(kruizy(?:\/|$)|morskie-kruizy(?:\/|$)|teplohody(?:\/|$))/.test(url.pathname)){nav.traverseTo(entries[i].key);return;}}}
+  let last:string|null=null;try{last=sessionStorage.getItem('cruise-last-listing')}catch{}
+  router.push(last?.startsWith('/')&&!last.startsWith('//')?last:'/kruizy');
+ }}><svg viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16.5 7h-13M7.5 1.5 1.5 7l6 5.5"/></svg>{listing?"К списку круизов":"Назад на главную"}</Link>;
+}

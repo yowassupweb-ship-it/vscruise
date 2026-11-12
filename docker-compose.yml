@@ -1,0 +1,48 @@
+# Локально и на VPS: docker compose up -d --build
+# Секрет сборки: INFOFLOT_KEY берётся из окружения/.env (см. .env.example) и в образ не попадает.
+name: vs-cruise
+
+services:
+  app:
+    build:
+      context: .
+      secrets: [infoflot_key]
+    image: vs-cruise:latest
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3006}:3006"
+    environment:
+      INFOFLOT_KEY: ${INFOFLOT_KEY:?задайте INFOFLOT_KEY в .env}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3006}
+      SEO_INDEXING_ENABLED: ${SEO_INDEXING_ENABLED:-false}
+      LEADS_WEBHOOK_URL: ${LEADS_WEBHOOK_URL:-}
+      LIGHTSPEED_DIR: /lightspeed
+      LEADS_DIR: /app/data
+    volumes:
+      - lightspeed:/lightspeed:ro
+      - leads:/app/data
+
+  # Вместо systemd timer: раз в REFRESH_EVERY_MIN минут качает каталог из Infoflot и пересобирает lightspeed.
+  refresher:
+    image: vs-cruise:latest
+    restart: unless-stopped
+    depends_on: [app]
+    command: ["node", "scripts/refresh.mjs"]
+    healthcheck:
+      disable: true # HEALTHCHECK образа проверяет HTTP сайта, а у обновлятора веб-сервера нет
+    environment:
+      INFOFLOT_KEY: ${INFOFLOT_KEY:?задайте INFOFLOT_KEY в .env}
+      REFRESH_EVERY_MIN: ${REFRESH_EVERY_MIN:-360}
+      LIGHTSPEED_DIR: /lightspeed
+    volumes:
+      - lightspeed:/lightspeed
+      - refresher-data:/app/data
+
+secrets:
+  infoflot_key:
+    environment: INFOFLOT_KEY
+
+volumes:
+  lightspeed:
+  leads:
+  refresher-data:

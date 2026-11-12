@@ -1,0 +1,493 @@
+/* ============================================================
+   Токены сайта. Единственный источник значений: цвет, шрифт,
+   отступы, радиусы, тени, время. Ни в одном другом CSS-файле нет
+   hex-цвета, px-длины или длительности: только var(--…) отсюда.
+   Проверка: scripts/lint_hardcodes.py.
+
+   Вид сайта не менялся при переводе на токены: значения здесь
+   равны тем, что стояли в CSS блоков, а близкие значения сведены
+   к шкале (не больше 1–2 px сдвига).
+
+   Направление: Apple Human Interface Guidelines с фирменными
+   цветами «Вокруг света»: один акцент (фирменный оранжевый),
+   нейтральная серая палитра, фирменный серый для шапки и подвала,
+   строгие уровни скругления, цель нажатия от 44 px (--hit),
+   заметный фокус.
+
+   Три слоя: примитивы (сырые значения) → семантика (назначение) →
+   компонентные токены в самих компонентах.
+   ============================================================ */
+
+:root {
+  /* ---------- Примитивы: цвет ---------- */
+  --orange-500: #ff732d; /* фирменный оранжевый */
+  --orange-600: #e85f1c;
+  --orange-400: #ff9457;
+  --orange-100: #ffe8d8;
+  --orange-200: #ffd5c0;
+  --orange-300: #ffab81; /* персиковый: бренд на 60 %, текст на нём --ink 6,47:1 */
+  --orange-50: #fff2e7;
+  --orange-red: #ff5b2f; /* середина фирменного градиента кнопок */
+  --red-500: #f32f2f; /* конец фирменного градиента */
+  --red-400: #f43030;
+  --danger-500: #e5484d;
+  --danger-700: #c62828;
+  --danger-50: #fff2f2;
+  --green-50: #e8f5ed;
+  --green-500: #2f9e5c;
+  --green-700: #1f7a44;
+  --amber-50: #fff6dc;
+  --amber-500: #f2b01e;
+  --amber-800: #7a5200;
+  --info-50: #e8f1fb;
+  --info-500: #3b82d6;
+  --info-700: #1f5fa8;
+
+  --gray-0: #ffffff;
+  --gray-1000: #000000;
+  --gray-50: #f6f4f2; /* холст страницы: тёплый светлый серый */
+  --gray-150: #f0f0f0;
+  --gray-200: #e8e8e8;
+  --gray-300: #d8d8d8;
+  --gray-400: #8e8e8e;
+  --chrome-500: #747474; /* фирменный серый: белый на нём 4,67:1 */
+  --chrome-400: #7b7b7b;
+  --chrome-300: #7d7d7d;
+  --chrome-800: #4d4d4d;
+  --warm-50: #f7f2ee;
+  --warm-100: #f5f2ef;
+  --warm-200: #ebe7e3;
+  --warm-300: #d6d1cd;
+  --warm-400: #cfc7c0;
+  --ink-900: #3b3633; /* основной текст: тёплый тёмно-серый */
+  --ink-700: #56504c;
+  --ink-600: #6b625d; /* вторичный текст: 5,9:1 на белом */
+
+  /* ---------- Семантика: цвет ---------- */
+  --brand: var(--orange-500);
+  --brand-dark: var(--orange-600);
+  --brand-light: var(--orange-400);
+  --brand-soft: var(--orange-50);
+  /* Коричневого в палитре нет (решение владельца 12.10.2026): «тёмный» оранжевый
+     для рамок фокуса и мелких акцентов — просто чуть глубже фирменного. */
+  --brand-ink: var(--orange-600);
+  --brand-deep: var(--orange-600);
+  --brand-tint-1: var(--orange-100);
+  --brand-tint-2: var(--orange-200);
+  --brand-mid: var(--orange-red);
+  --brand-red: var(--red-500);
+  --brand-gradient: linear-gradient(100deg, var(--brand) 0%, var(--brand-mid) 48%, var(--brand-red) 100%);
+  --brand-tint: var(--orange-100);
+  /* Производные оранжевого (дизайн-система): персиковый 60 % отмечает
+     выбранное, «розовый» 26 % мягко подсвечивает наведение. Текст на
+     обоих всегда --ink. */
+  --peach: var(--orange-300);
+  --on-peach: var(--ink-900);
+  --brand-pink: rgba(255, 115, 45, 0.26);
+  --on-brand-pink: var(--ink-900);
+  --pink: #ff4d8d;
+  --pink-dark: #e33874;
+  --pink-soft: #ffe9f1;
+
+  /* Фирменный белый текст на оранжевом. Прямое правило владельца
+     11.11.2026: не менять на тёмный без особого указания. */
+  --on-brand: var(--white);
+
+  --white: var(--gray-0);
+  --black: var(--gray-1000);
+  --ink: var(--ink-900);
+  --ink-2: var(--ink-700);
+  /* Название маршрута (карточка, страница тура, «Похожие туры») — светлее
+     основного текста (--ink #3b3633), но темнее второстепенного (--muted).
+     --ink-700 с добавкой 10 % чёрного (#4d4844). */
+  --ink-title: color-mix(in srgb, var(--ink-700) 90%, black);
+  --muted: var(--ink-600);
+  --line: rgba(59, 54, 51, 0.12);
+  --bg: var(--gray-50);
+  --bg-alt: var(--warm-50);
+  --surface: var(--white);
+  --surface-inverse: var(--ink);
+  --fill-1: var(--gray-150);
+  --fill-2: var(--gray-200);
+  --fill-3: var(--gray-300);
+  --gray-mid: var(--gray-400);
+  --chrome: var(--chrome-500);
+  --danger: var(--danger-500);
+  --danger-ink: var(--danger-700);
+  --danger-soft: var(--danger-50);
+  --success: var(--green-500);
+  --success-ink: var(--green-700);
+  --success-soft: var(--green-50);
+  --warning: var(--amber-500);
+  --warning-ink: var(--amber-800);
+  --warning-soft: var(--amber-50);
+  --info: var(--info-500);
+  --info-ink: var(--info-700);
+  --info-soft: var(--info-50);
+  /* Кольцо фокуса: 3 px оранжевым с зазором 2 px. */
+  --focus: var(--brand);
+  --focus-ring: var(--bw-3) solid var(--focus);
+  --focus-offset: var(--sp-2);
+  /* Кольцо поля в фокусе и затемнение под окном. */
+  --ring-field: 0 0 0 4px rgba(255, 115, 45, 0.25);
+  --scrim: rgba(36, 26, 22, 0.55);
+  /* Заголовки разделов используют основной цвет текста. */
+  --title-color: var(--brand);
+
+
+  /* ---------- Типографика ---------- */
+  --font-head: var(--font-roboto-flex), Roboto, system-ui, sans-serif;
+  --font-body: var(--font-roboto), Roboto, system-ui, sans-serif;
+  --font-display: var(--font-head);
+  /* Вес заголовков Flex. Файл шрифта содержит только 600 (public/assets/fonts/
+     RobotoFlex-600.woff2), другое значение здесь потребует пересобрать файл
+     (scripts/subset-font.py): иначе браузер всё равно покажет 600. */
+  --fw-head: 600;
+  /* Вес Roboto Condensed (бейджи, теги, подписи). В файле шрифта только он:
+     layout.tsx, weight у robotoCondensed. */
+  --fw-cond: 400;
+  /* Три шрифта: --font-body (Roboto) — текст, --font-cond (Condensed) —
+     бейджи, теги и шапки таблиц, --font-head (Flex) — крупные заголовки
+     и цифры. Slab, Serif и Mono убраны вместе с их файлами. */
+  --font-cond: var(--font-roboto-condensed), "Roboto Condensed", Roboto, system-ui, sans-serif;
+
+  /* Шкала размеров: 15 ступеней вместо двадцати шести значений. */
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-16: 16px;
+  --fs-17: 17px;
+  --fs-18: 18px;
+  --fs-19: 19px; /* название в карточке тура */
+  --fs-20: 20px;
+  --fs-22: 22px;
+  --fs-24: 24px;
+  --fs-28: 28px;
+  --fs-34: 34px;
+  --fs-40: 40px;
+  --fs-48: 48px;
+  --fs-56: 56px;
+  --fs-base: var(--fs-16);
+  /* Заголовок секции и заголовок первого экрана текут между размерами. */
+  --title-size: clamp(26px, 2.4vw, 34px);
+  --fs-hero: clamp(30px, 3.4vw, 46px);
+  --fs-display: clamp(44px, 4.4vw, 56px);
+
+  --lh-body: 1.5;
+  --lh-tight: 1.15;
+  --tracking-body: -0.011em;
+  --tracking-head: -0.02em;
+  --font-stretch: 100%;
+
+  /* ---------- Отступы и размеры ----------
+     Имя токена равно его значению в px; шаг 2 px. */
+  --u: 4px;
+  --sp-2: 2px;
+  --sp-4: 4px;
+  --sp-6: 6px;
+  --sp-8: 8px;
+  --sp-10: 10px;
+  --sp-12: 12px;
+  --sp-14: 14px;
+  --sp-16: 16px;
+  --sp-18: 18px;
+  --sp-20: 20px;
+  --sp-22: 22px;
+  --sp-24: 24px;
+  --sp-26: 26px;
+  --sp-28: 28px;
+  --sp-30: 30px;
+  --sp-32: 32px;
+  --sp-34: 34px;
+  --sp-36: 36px;
+  --sp-38: 38px;
+  --sp-40: 40px;
+  --sp-42: 42px;
+  --sp-44: 44px;
+  --sp-46: 46px;
+  --sp-48: 48px;
+  --sp-50: 50px;
+  --sp-52: 52px;
+  --sp-54: 54px;
+  --sp-56: 56px;
+  --sp-58: 58px;
+  --sp-60: 60px;
+  --sp-64: 64px;
+  --sp-68: 68px;
+  --sp-72: 72px;
+  --sp-76: 76px;
+  --sp-80: 80px;
+  --sp-88: 88px;
+  --sp-96: 96px;
+  --sp-104: 104px;
+  --sp-112: 112px;
+  --sp-120: 120px;
+  --sp-128: 128px;
+  --hit: 44px; /* минимальная цель нажатия (HIG) */
+  --hit-min: 24px; /* нижняя граница WCAG 2.5.8 */
+  --container: 1180px;
+  --container-md: 960px; /* страница тура, текст с боковой колонкой */
+  --container-sm: 760px; /* строка поиска, FAQ, формы */
+  --prose: 68ch;
+  --modal-w: 440px;
+  --section-gap: clamp(48px, 5.5vw, 76px);
+  --bw-2: 2px;
+  --bw-3: 3px;
+  --bw-4: 4px;
+
+  /* ---------- Скругления ---------- */
+  /* Скругления контейнеров уменьшены (было 10/16/24/32): при прежних
+     значениях крупные блоки читались пилюлями. Пилюлями остаются только
+     кнопки, теги и поля поиска (--r-pill). */
+  --r-xs: 6px; /* метки, мелкие плашки */
+  --r-sm: 8px; /* поля, небольшие карточки */
+  --r-md: 12px; /* карточки */
+  --r-lg: 16px; /* крупные блоки и модальные окна */
+  --r-xl: 20px; /* большие панели */
+  --r-chrome: 24px; /* хедер и нижний бар — стекло, своё прежнее скругление */
+  --r-control: 20px; /* кнопки и поиск (рамка бара, выпадающие списки) */
+  --r-pill: 999px;
+  --r-circle: 50%;
+  --radius: var(--r-md);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+
+  /* ---------- Глубина ----------
+     Короткая жёсткая тень без размытия: ровная опора под блоком, а не
+     ореол (решение владельца). Волосяная линия первым слоем даёт краю
+     определённость. */
+  --shadow-card: 0 0 0 1px rgba(24, 14, 10, 0.06), 0 3px 4px rgba(24, 14, 10, 0.1);
+  --shadow-lift: 0 0 0 1px rgba(24, 14, 10, 0.08), 0 5px 7px rgba(24, 14, 10, 0.13);
+  --shadow-sm: 0 2px 4px rgba(36, 26, 22, 0.16);
+  --shadow-float: 0 12px 24px rgba(36, 26, 22, 0.22);
+  --shadow-pop: 0 24px 64px rgba(36, 26, 22, 0.28);
+  --ring-soft: 0 0 0 3px var(--brand-soft);
+  /* Кнопки с «подбородком»: внутренняя тень без размытия, ровный сдвиг
+     вниз; у всех кнопок одинаковый. */
+  --chin-offset: 3px;
+  --chin: inset 0 calc(var(--chin-offset) * -1) 0 rgba(24, 14, 10, 0.24);
+  --chin-light: inset 0 calc(var(--chin-offset) * -1) 0 rgba(24, 14, 10, 0.12);
+  --chin-active: inset 0 -1px 0 rgba(24, 14, 10, 0.24);
+
+  /* Кнопки: слегка выпуклые, без свечения. Светлая кромка сверху, тень
+     снизу; градиент лежит под сплошным слоем и проступает при наведении. */
+  --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 3px rgba(24, 14, 10, 0.22), inset 0 0 0 999px var(--brand), 0 2px 3px rgba(36, 26, 22, 0.18);
+  --shadow-btn-hover: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 3px rgba(24, 14, 10, 0.22), inset 0 0 0 999px rgba(255, 115, 45, 0), 0 2px 3px rgba(36, 26, 22, 0.18);
+  --shadow-btn-onbrand: inset 0 -2px 3px rgba(24, 14, 10, 0.12), 0 2px 3px rgba(36, 26, 22, 0.18);
+  --shadow-field: inset 0 2px 4px rgba(36, 26, 22, 0.13), inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+
+  /* ---------- Слои ---------- */
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+
+  /* ---------- Материал ---------- */
+  --blur-sm: 4px;
+  --blur-md: 14px;
+
+  /* ---------- Движение ---------- */
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-instant: 0.1s;
+  --dur-fast: 0.15s;
+  --dur-base: 0.25s;
+  --dur-slow: 0.4s;
+  --dur-slower: 0.8s;
+}
+
+@media (max-width: 560px) {
+  :root {
+    --title-size: 26px;
+    --fs-base: var(--fs-17);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Полоса прокрутки зарезервирована всегда: иначе ширина скачет на её
+     толщину при смене высоты страницы и фиксированная шапка дёргается. */
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  /* Холст ровный (дизайн-система): содержимое лежит в белых блоках. */
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+  letter-spacing: var(--tracking-body);
+  /* Ось ширины наследуется всеми потомками: заголовки на Roboto Flex
+     получают раздвинутое начертание, статичный Roboto её игнорирует. */
+  font-stretch: var(--font-stretch);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: var(--fw-head);
+  letter-spacing: var(--tracking-head);
+  line-height: var(--lh-tight);
+}
+
+p {
+  margin: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Фокус по всему сайту: оранжевое кольцо 3 px с зазором 2 px. */
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Общая обёртка ширины: используют все блоки. */
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 0 var(--sp-24);
+}
+
+/* Единый стиль заголовков секций: кегль и цвет собраны здесь, чтобы
+   не расходиться от блока к блоку. */
+.section-title,
+.promo__title,
+.rec__title,
+.tours__title,
+.adv__title,
+.arts__title,
+.news__title {
+  font-size: var(--title-size);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-head);
+  color: var(--title-color);
+  text-align: center;
+}
+
+/* Подзаголовок под ним: тоже общий. */
+.promo__sub,
+.rec__sub,
+.tours__sub,
+.adv__sub,
+.arts__sub,
+.news__sub {
+  margin-top: var(--sp-10);
+  font-size: var(--fs-16);
+  line-height: var(--lh-body);
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------- Тени компонентов ----------
+   Шапка и подвал остаются в фирменном сером (--chrome), их стеклянная
+   отделка и тени кнопок живут здесь, а не в CSS блоков. */
+:root {
+  --shadow-cookie: 0 12px 36px rgba(36, 26, 22, 0.24);
+  --shadow-chrome-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-tab-old: 2px 2px 4px 0 rgba(0, 0, 0, 0.25);
+  --shadow-chrome-glass-scrolled: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 3px 6px rgba(0,0,0,0.22), 0 2px 3px var(--chrome-800);
+  --shadow-chrome-bar: inset 0 3px 6px rgba(0,0,0,0.32), 0 2px 3px var(--chrome-800);
+  --shadow-chrome-tab: 0 2px 2px rgba(0,0,0,0.30);
+  --shadow-chrome-tab-pressed: 0 1px 1px rgba(0,0,0,0.30);
+  --shadow-chrome-edge: 0 2px 3px var(--chrome-800);
+  --shadow-chrome-bottom-bar: 0 2px 3px var(--chrome-800), 0 -6px 20px rgba(0,0,0,0.28);
+  --shadow-res-bar: 0 2px 3px rgba(36, 26, 22, 0.19), 0 8px 22px rgba(36, 26, 22, 0.08);
+  --shadow-field-inset: var(--shadow-field);
+  --shadow-field-open: 0 2px 2px rgba(36, 26, 22, 0.28), 0 8px 18px rgba(36, 26, 22, 0.14);
+  --shadow-submit-rest: var(--shadow-btn);
+  --shadow-submit-hover: var(--shadow-btn-hover);
+  --shadow-popover: 0 12px 30px rgba(36, 26, 22, 0.28);
+  --shadow-media-inset: inset 0 4px 10px rgba(24, 14, 10, 0.24);
+  --shadow-iconbtn-rest: inset 0 1.5px 1px rgba(255, 255, 255, 0.55), inset 0 -2px 3px rgba(24, 14, 10, 0.35), inset 0 0 0 999px var(--brand), 0 2px 3px rgba(36, 26, 22, 0.16);
+  --shadow-iconbtn-hover: inset 0 1.5px 1px rgba(255, 255, 255, 0.55), inset 0 -2px 3px rgba(24, 14, 10, 0.35), inset 0 0 0 999px rgba(255, 115, 45, 0), 0 2px 3px rgba(36, 26, 22, 0.16);
+  --shadow-totop: 0 2px 3px var(--chrome-800), 0 4px 12px rgba(36, 26, 22, 0.28);
+  --shadow-btn-rest: var(--shadow-btn);
+  --shadow-step-node: 0 0 0 4px var(--bg);
+  --shadow-cta-rest: 0 3px 4px rgba(24, 14, 10, 0.18);
+  --shadow-cta-hover: 0 5px 7px rgba(24, 14, 10, 0.2);
+  --shadow-cta-active: 0 1px 1px rgba(24, 14, 10, 0.2);
+  --text-shadow-caption: 0 1px 10px rgba(24, 14, 10, 0.5);
+  --text-shadow-hero: 0 2px 10px rgba(20, 12, 8, 0.55);
+}
+
+:root {
+  --catalog-filter-width: 260px;
+  --cruise-photo-width: 220px;
+  --cruise-photo-height: 200px;
+  --cruise-booking-width: 170px;
+  --filter-modal-width: 560px;
+  --cruise-hero-size: 56px;
+  --cruise-hero-mobile: 36px;
+  --bw-1: 1px;
+  --field-border: #89817c;
+  --shadow-control: 0 1px 2px rgba(43,39,36,.12);
+  --disabled-opacity: .55;
+}
+
+
+:root {
+  --river-sky: #f5f3ed;
+  --river-sun: #ffcf9e;
+  --river-bank-back: #d4ded5;
+  --river-bank-front: #b7cabe;
+  --river-water: #c7dce0;
+  --river-ripple: #eff7f5;
+  --river-hull: #8ba4ac;
+  --river-window: #71929a;
+  --cruise-filter-panel-width: 320px;
+  --cruise-scene-height: 280px;
+  --cruise-scene-mobile: 180px;
+  --cruise-card-title-line: 1.35;
+  --cruise-search-width: 940px;
+  --cruise-submit-width: 148px;
+  --cruise-counter-width: 176px;
+  --cruise-separator-width: 1.5px;
+  --sort-select-width: 240px;
+  --cruise-search-line: rgba(59, 54, 51, .16);
+  --cruise-field-fill: rgba(59, 54, 51, .055);
+  --cruise-field-hover: rgba(59, 54, 51, .1);
+}

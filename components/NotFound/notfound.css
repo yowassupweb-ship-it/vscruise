@@ -1,0 +1,85 @@
+/* Страница «не найдено» (components/NotFound/NotFound.tsx). */
+.nf {
+  padding: var(--sp-32) 0 var(--sp-80);
+}
+
+.nf__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.nf__img {
+  display: block;
+  width: min(100%, calc(var(--u) * 110));
+  height: auto;
+  margin-bottom: var(--sp-8);
+  pointer-events: none;
+  user-select: none;
+}
+
+.nf__title {
+  margin: 0;
+  color: var(--brand);
+  font-size: var(--title-size);
+  line-height: var(--lh-tight);
+  text-wrap: balance;
+}
+
+.nf__text {
+  max-width: 44ch;
+  margin: var(--sp-12) 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-17);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.nf__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-12);
+  margin-top: var(--sp-28);
+}
+
+.nf__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-8) var(--sp-24);
+  margin-top: var(--sp-28);
+}
+
+.nf__links a {
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .nf__links a:hover {
+    color: var(--brand);
+  }
+}
+
+.nf__links a:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--sp-4);
+  border-radius: var(--r-xs);
+}
+
+@media (max-width: 560px) {
+  .nf__actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .nf__actions .btn {
+    width: 100%;
+    max-width: none;
+  }
+}

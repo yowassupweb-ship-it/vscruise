@@ -1,0 +1,140 @@
+/* ============================================================
+   Футер по дизайн-системе («Подвал»): фирменный серый, белый текст
+   (4,67:1 на --chrome — любая полупрозрачность роняет ниже 4,5:1,
+   поэтому иерархия кеглем и насыщенностью, а не прозрачностью).
+   Колонки 2fr / 1fr / 1fr / 1.4fr, заголовки колонок Flex 15 px.
+   ============================================================ */
+
+.foot {
+  margin-top: var(--sp-44);
+  padding: var(--sp-40) 0 var(--sp-32);
+  background: var(--chrome);
+  color: var(--white);
+  box-shadow: var(--shadow-chrome-highlight);
+  font-size: var(--fs-14);
+}
+
+.foot__grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.4fr;
+  gap: var(--sp-24);
+}
+
+.foot__brand {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-12);
+}
+
+.foot__logo {
+  justify-self: start;
+}
+
+.foot__logo svg {
+  display: block;
+  width: calc(var(--u) * 27);
+  height: auto;
+}
+
+.foot__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-style: normal;
+}
+
+/* Не заголовок раздела, а подпись колонки (<p>): иначе три «h2» подвала
+   попадали в структуру заголовков каждой страницы. Вид прежний. */
+.foot__title {
+  margin-bottom: var(--sp-8);
+  font-family: var(--font-head);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-head);
+  line-height: 1.2;
+}
+
+/* Ссылки — строки высотой с цель нажатия: подчёркивание проступает
+   при наведении. */
+.foot__col a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sp-32);
+  color: var(--white);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: var(--sp-4);
+  transition: text-decoration-color var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .foot__col a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.foot a:focus-visible {
+  outline: var(--bw-3) solid var(--white);
+  outline-offset: var(--sp-2);
+  border-radius: var(--r-xs);
+}
+
+.foot__phone {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.foot__addr {
+  margin-top: var(--sp-6);
+  line-height: 1.45;
+}
+
+@media (max-width: 860px) {
+  .foot__grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-32) var(--sp-24);
+  }
+
+  .foot__brand {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .foot__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Место под фиксированный нижний бар с разделами (.bottom-bar,
+   header.css): сам футер дотягивает серый фон до низа экрана, бар
+   плавает поверх уже серой зоны. 54 px бар + 10 px отступ + запас. */
+@media (max-width: 560px) {
+  .foot {
+    padding-bottom: calc(var(--sp-32) + var(--sp-80));
+  }
+}
+
+/* Реквизиты и копирайт — самой нижней строкой, отдельно от колонок. */
+.foot__policy {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .foot__policy:hover {
+    text-decoration-color: var(--brand);
+  }
+}
+
+.foot__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  gap: var(--sp-8) var(--sp-24);
+  margin-top: var(--sp-32);
+  padding-top: var(--sp-16);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: var(--fs-13);
+}

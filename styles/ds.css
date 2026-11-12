@@ -1,0 +1,644 @@
+/* ============================================================
+   Компоненты дизайн-системы (docs/design-system.html).
+   Общие для всех блоков: кнопки, ссылки-действия, поля формы,
+   флажок, бейджи, чипы, панели, блок призыва. Значения только из
+   styles/tokens.css.
+
+   Правила наведения (одни на весь сайт):
+   - кнопки цвета #ff732d: из-под заливки проступает фирменный
+     градиент (400 мс);
+   - вторичная кнопка: персиковая подложка темнеет до розовой;
+   - ссылка-действие: текст становится оранжевым, стрелка сдвигается;
+   - выбираемое (чип, флажок): розовое 26 %, выбранное персиковое 60 %;
+   - поле: оранжевая рамка;
+   - у отключённого элемента наведения нет никогда.
+   Нажатие слегка затемняет элемент и ничего не сдвигает.
+   ============================================================ */
+
+/* ---------- Кнопки ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-8);
+  max-width: 360px;
+  height: var(--sp-48);
+  padding: 0 var(--sp-28);
+  border: none;
+  border-radius: var(--r-control);
+  background: var(--brand-gradient);
+  color: var(--on-brand);
+  font-family: var(--font-head);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-head);
+  font-stretch: var(--font-stretch);
+  letter-spacing: var(--tracking-head);
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-btn);
+  transition:
+    box-shadow var(--dur-slow) var(--ease),
+    background-color var(--dur-base) var(--ease),
+    color var(--dur-base) var(--ease),
+    filter var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    box-shadow: var(--shadow-btn-hover);
+  }
+}
+
+.btn:active {
+  filter: brightness(0.94);
+}
+
+.btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.btn-sm {
+  height: var(--sp-38);
+  padding: 0 var(--sp-18);
+  border-radius: var(--r-md);
+  font-size: var(--fs-13);
+}
+
+.btn-lg {
+  height: var(--sp-56);
+  padding: 0 var(--sp-36);
+  font-size: var(--fs-17);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* Вторичная (tinted): мягкая подложка, тёмный текст, без рамки. */
+.btn-ghost,
+.btn-ghost:hover {
+  background: var(--brand-soft);
+  color: var(--ink);
+  border: none;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .btn-ghost:hover {
+    background: var(--brand-pink);
+  }
+}
+
+/* Контурная: оранжевая рамка, тёмный текст; при наведении заливается
+   оранжевым. Для «смотреть все» и других необязательных действий. */
+.btn-outline,
+.btn-outline:hover {
+  background: transparent;
+  color: var(--ink);
+  border: var(--bw-2) solid var(--brand);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .btn-outline:hover {
+    background: var(--brand);
+    color: var(--white);
+  }
+}
+
+/* Тихая: отмена, закрыть. */
+.btn-quiet,
+.btn-quiet:hover {
+  background: var(--fill-1);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .btn-quiet:hover {
+    background: var(--fill-2);
+  }
+}
+
+/* На фото и на фирменном фоне: белая и контурная белая. */
+.btn-onbrand,
+.btn-onbrand:hover {
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: var(--shadow-btn-onbrand);
+}
+
+@media (hover: hover) {
+  .btn-onbrand:hover {
+    background: var(--brand-soft);
+  }
+}
+
+.btn-outline-white,
+.btn-outline-white:hover {
+  background: transparent;
+  color: var(--white);
+  border: var(--bw-2) solid var(--white);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .btn-outline-white:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+}
+
+.btn[disabled],
+.btn[disabled]:hover,
+.btn.is-disabled,
+.btn.is-disabled:hover {
+  background: var(--fill-2);
+  color: var(--muted);
+  border: none;
+  box-shadow: none;
+  filter: none;
+  cursor: not-allowed;
+}
+
+.btn.is-loading,
+.btn[aria-busy="true"] {
+  pointer-events: none;
+  cursor: progress;
+}
+
+.spin {
+  width: var(--sp-16);
+  height: var(--sp-16);
+  flex: none;
+  border: 2.5px solid rgba(255, 255, 255, 0.4);
+  border-top-color: var(--white);
+  border-radius: 50%;
+  animation: ds-spin 0.8s linear infinite;
+}
+
+@keyframes ds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Круглые кнопки-иконки ----------
+   Оранжевая — выпуклая, градиент проступает при наведении. Тихая —
+   светло-серая подложка. Цель нажатия 44 px. */
+.ibtn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--hit);
+  height: var(--hit);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--brand-gradient);
+  color: var(--white);
+  cursor: pointer;
+  box-shadow: var(--shadow-iconbtn-rest);
+  transition: box-shadow var(--dur-slow) var(--ease), background-color var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .ibtn:hover {
+    box-shadow: var(--shadow-iconbtn-hover);
+  }
+}
+
+.ibtn:active {
+  filter: brightness(0.94);
+}
+
+.ibtn--quiet,
+.ibtn--quiet:hover {
+  background: var(--fill-1);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .ibtn--quiet:hover {
+    background: var(--fill-2);
+  }
+}
+
+/* ---------- Ссылки ---------- */
+/* Ссылка в тексте: цвет текста, оранжевая линия 2 px; при наведении
+   линия темнеет до цвета текста. */
+.link {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--brand);
+  text-decoration-thickness: var(--bw-2);
+  text-underline-offset: var(--sp-4);
+  cursor: pointer;
+  transition: text-decoration-color var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    text-decoration-color: var(--brand);
+  }
+}
+
+/* Ссылка-действие: «Подробнее», «Скачать», «Все туры». Без рамки и
+   подложки; текст становится оранжевым, стрелка после текста
+   сдвигается на 3 px. */
+.tlink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-height: var(--hit);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-15);
+  font-weight: 600;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--dur-base) var(--ease);
+}
+
+.tlink svg {
+  flex: none;
+  width: var(--sp-18);
+  height: var(--sp-18);
+  transition: transform var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .tlink:hover {
+    color: var(--brand);
+  }
+
+  .tlink:hover svg:last-child:not(:first-child) {
+    transform: translateX(3px);
+  }
+}
+
+.tlink--muted {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .tlink--muted:hover {
+    color: var(--brand);
+  }
+}
+
+/* ---------- Поля формы ----------
+   Подпись всегда над полем (14 px Medium, отступ 6 px), звёздочка у
+   обязательных. Подсказка или ошибка под полем; ошибка заменяет
+   подсказку. Поле: 48 px, радиус 16, рамка 1 px, утопленная тень. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.field__label {
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+.field__opt {
+  margin-left: var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-13);
+  font-weight: 400;
+}
+
+.req {
+  color: var(--danger-ink);
+  font-weight: 700;
+}
+
+.field__hint {
+  color: var(--muted);
+  font-size: var(--fs-13);
+  line-height: 1.4;
+}
+
+.field__err {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  color: var(--danger-ink);
+  font-size: var(--fs-13);
+  line-height: 1.4;
+}
+
+.inp {
+  width: 100%;
+  min-width: 0;
+  height: var(--sp-48);
+  padding: 0 var(--sp-16);
+  border: 1px solid var(--fill-3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-field);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-16);
+  font-stretch: 100%;
+  letter-spacing: 0;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.inp::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .inp:not([disabled]):not(:focus):not([aria-invalid="true"]):hover {
+    border-color: var(--brand);
+  }
+}
+
+.inp:focus,
+.inp:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: var(--ring-field);
+}
+
+.inp[aria-invalid="true"],
+.inp.is-error {
+  border-color: var(--danger-ink);
+  background: var(--danger-soft);
+}
+
+.inp[disabled] {
+  background: var(--fill-1);
+  color: var(--muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+textarea.inp {
+  height: auto;
+  min-height: 96px;
+  padding: var(--sp-12) var(--sp-16);
+  line-height: var(--lh-body);
+  resize: vertical;
+}
+
+/* ---------- Флажок ----------
+   Нативный input скрыт, рисуется .box: 20 px, радиус 6, рамка 2 px.
+   Наведение розовое, выбранный оранжевый, наведение на выбранный —
+   фирменный градиент. Вся строка — цель нажатия от 44 px. */
+.ctl {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-12);
+  min-height: var(--hit);
+  cursor: pointer;
+  font-size: var(--fs-15);
+  line-height: 1.4;
+}
+
+.ctl input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.box {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--sp-20);
+  height: var(--sp-20);
+  border: var(--bw-2) solid var(--gray-400);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  transition: background-color var(--dur-base) var(--ease), border-color var(--dur-base) var(--ease);
+}
+
+.box::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--bw-2) * -1);
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--brand-gradient);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+/* Галочка — CSS-фигурой, а не иконкой: две стороны рамки, повёрнутые. */
+.box::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin-top: -2px;
+  border: solid var(--white);
+  border-width: 0 var(--bw-3) var(--bw-3) 0;
+  transform: rotate(45deg) scale(0.5);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-base) var(--ease);
+}
+
+.ctl input:checked + .box {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.ctl input:checked + .box::after {
+  opacity: 1;
+  transform: rotate(45deg) scale(1);
+}
+
+@media (hover: hover) {
+  .ctl:hover .box {
+    background: var(--brand-pink);
+    border-color: var(--brand);
+  }
+
+  .ctl:hover input:checked + .box {
+    background: var(--brand);
+  }
+
+  .ctl:hover input:checked + .box::before {
+    opacity: 1;
+  }
+}
+
+.ctl input:focus-visible + .box {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.ctl.is-error .box,
+.ctl input[aria-invalid="true"] + .box {
+  border-color: var(--danger-ink);
+  background: var(--danger-soft);
+}
+
+/* ---------- Бейджи и чипы ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  height: var(--sp-24);
+  padding: 0 var(--sp-10);
+  border-radius: var(--r-xs);
+  background: var(--fill-1);
+  color: var(--ink-2);
+  font-family: var(--font-cond);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-cond);
+  font-stretch: 100%;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.badge--brand {
+  background: var(--brand-tint);
+  color: var(--ink);
+}
+
+.badge--peach {
+  background: var(--peach);
+  color: var(--on-peach);
+}
+
+.badge--ok {
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
+.badge--bad {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  height: var(--sp-40);
+  padding: 0 var(--sp-16);
+  border: 1px solid var(--fill-3);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-14);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-base) var(--ease),
+    border-color var(--dur-base) var(--ease),
+    color var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    border-color: transparent;
+    background: var(--brand-pink);
+  }
+}
+
+.chip.is-selected,
+.chip[aria-pressed="true"] {
+  border-color: var(--peach);
+  background: var(--peach);
+  color: var(--on-peach);
+}
+
+/* ---------- Оболочки содержимого ----------
+   Страница всегда на холсте --bg, содержимое лежит в белых блоках.
+   Серое на сером не кладём. */
+.panel {
+  padding: var(--sp-28);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.panel--soft {
+  border-color: transparent;
+  background: var(--brand-soft);
+  box-shadow: none;
+}
+
+.panel--inset {
+  border: none;
+  background: var(--fill-1);
+  box-shadow: none;
+}
+
+@media (max-width: 560px) {
+  .panel {
+    padding: var(--sp-20);
+  }
+}
+
+/* Блок призыва: спокойный фон brand-soft, тёмный заголовок, одна
+   главная кнопка, второе действие текстом. Градиентом крупные блоки
+   не заливаем. */
+.cta {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-12);
+  padding: var(--sp-48) var(--sp-24);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--brand-soft);
+  text-align: center;
+}
+
+.cta__title {
+  max-width: 22ch;
+  color: var(--ink);
+  font-size: clamp(24px, 2.6vw, 32px);
+}
+
+.cta__text {
+  max-width: 46ch;
+  color: var(--muted);
+}
+
+.cta__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-12) var(--sp-20);
+  margin-top: var(--sp-8);
+}
+
+/* ---------- Цифры ----------
+   Цены и даты — Roboto Flex Bold с табличными цифрами, чтобы столбцы
+   выравнивались по разряду. */
+.num {
+  font-family: var(--font-head);
+  font-weight: var(--fw-head);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-head);
+}

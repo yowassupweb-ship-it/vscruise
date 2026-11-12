@@ -1,0 +1,313 @@
+/* ---------- Сердечко на фото карточки (FavButton.tsx) ----------
+   Без кружка-подложки: пустое — серый контур с полупрозрачной белой
+   заливкой (heart-glass.png), отмеченное — красное (heart-red.png).
+   Тень держит сердце на светлом небе. Без scale() при наведении: он дёргал сердце
+   на дробных пикселях. Кнопка 28×28 — область нажатия больше самого
+   сердца. */
+.fav-btn {
+  position: absolute;
+  top: var(--sp-10);
+  right: var(--sp-10);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: var(--sp-28);
+  height: var(--sp-28);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.fav-btn img {
+  grid-area: 1 / 1;
+  display: block;
+  width: var(--sp-22);
+  height: var(--sp-22);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.fav-btn__on,
+.fav-btn.is-active .fav-btn__off {
+  opacity: 0;
+}
+
+.fav-btn.is-active .fav-btn__on {
+  opacity: 1;
+}
+
+.fav-btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--sp-2);
+}
+
+/* ---------- Страница /izbrannoe (FavoritesPage.tsx) ---------- */
+.favpage__lead {
+  margin-top: calc(var(--sp-8) * -1);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Строка «N туров · Поделиться · Очистить»: вторичные действия, тихо,
+   как «Назад на главную» (tour.css, .tourpage__back). */
+.favpage__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 var(--sp-24);
+  margin-top: calc(var(--sp-8) * -1);
+}
+
+.favpage__count {
+  color: var(--muted);
+  font-size: var(--fs-15);
+}
+
+.favpage__act {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-height: var(--hit);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--fs-15);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.favpage__act svg,
+.favpage__act img {
+  width: var(--sp-18);
+  height: var(--sp-18);
+  flex: 0 0 auto;
+}
+
+/* Крестик сброса (reset.png) — тоньше и легче иконки «Поделиться»,
+   поэтому мельче её. */
+.favpage__act--danger img {
+  width: var(--sp-12);
+  height: var(--sp-12);
+}
+
+.favpage__act--accent {
+  color: var(--brand);
+}
+
+.favpage__act:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .favpage__act:not(:disabled):hover {
+    color: var(--brand);
+  }
+
+  .favpage__act--danger:not(:disabled):hover {
+    color: var(--danger);
+  }
+}
+
+.favpage__act:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--sp-2);
+  border-radius: var(--r-sm);
+}
+
+.favpage__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-16);
+  text-align: center;
+}
+
+/* «Здесь пока пусто» — отдельной крупной строкой, пояснение мельче и спокойнее. */
+/* Картинка пустого избранного — сердце с карточками туров (big-heart.png). */
+.favpage__empty-img {
+  display: block;
+  width: min(200px, 50vw);
+  height: auto;
+  margin-bottom: var(--sp-8);
+  /* Та же тень, что у карточек сайта (--shadow-card: кольцо 1 px + 0 3px 4px), но по форме
+     картинки: filter не принимает box-shadow, поэтому значения повторены вручную. */
+  filter: drop-shadow(0 0 1px rgba(24, 14, 10, 0.06)) drop-shadow(0 3px 4px rgba(24, 14, 10, 0.1));
+  pointer-events: none;
+  user-select: none;
+}
+
+.favpage__empty-title {
+  color: var(--muted);
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.favpage__empty-text {
+  max-width: 52ch;
+  color: var(--ink-2);
+  font-size: var(--fs-16);
+  line-height: 1.6;
+}
+
+/* ---------- Избранное в хедере (HeaderFav.tsx) ----------
+   На десктопе — кнопка в пилюле справа от телефона (как .bar__phone), на
+   телефоне — стеклянный кружок рядом с пилюлей телефона (.actions.right
+   на десктопе скрыта целиком, header.css). */
+.hdr-fav {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  text-decoration: none;
+}
+
+.hdr-heart {
+  display: block;
+  width: var(--sp-22);
+  height: var(--sp-22);
+  background-color: currentColor;
+  -webkit-mask: url(/assets/icons/heart-line.png) center / contain no-repeat;
+  mask: url(/assets/icons/heart-line.png) center / contain no-repeat;
+}
+
+.hdr-fav.has-items .hdr-heart {
+  -webkit-mask-image: url(/assets/icons/heart-fill.png);
+  mask-image: url(/assets/icons/heart-fill.png);
+}
+
+.hdr-fav__count {
+  position: absolute;
+  top: calc(var(--sp-2) * -1);
+  right: calc(var(--sp-2) * -1);
+  min-width: var(--sp-18);
+  height: var(--sp-18);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: var(--sp-18);
+  text-align: center;
+}
+
+.bar__fav {
+  z-index: 3;
+  flex: 0 0 auto;
+  width: var(--inner-h);
+  height: var(--inner-h);
+  margin-left: var(--sp-4);
+  border-radius: 50%;
+}
+
+@media (hover: hover) {
+  .bar__fav:hover {
+    background: var(--gray-mid);
+  }
+}
+
+.bar__fav:focus-visible {
+  outline: var(--bw-3) solid var(--white);
+  outline-offset: calc(var(--sp-2) * -1);
+}
+
+@media (max-width: 560px) {
+  .bar__fav {
+    display: none;
+  }
+}
+
+/* На телефоне кружок — .icon-wrap из header.css; у .icon-btn
+   overflow:hidden, поэтому счётчик висит на обёртке, а не на ссылке. */
+.hdr-fav-wrap {
+  position: relative;
+}
+
+/* Сердце в кружке рядом с трубкой. По габаритам трубка 24×24, но она
+   тонкая и диагональная — визуально легче. Сердце той же высоты
+   выглядело заметно крупнее, поэтому контур ~22×19 (svg 28px: контур
+   занимает 20.6×15.8 из 24 единиц), линия ~1.9px — как у трубки. */
+.hdr-fav-wrap .hdr-fav .hdr-heart {
+  width: var(--sp-28);
+  height: var(--sp-28);
+}
+
+/* Десктоп: разделитель между телефоном и сердцем — та же линия, что
+   отделяет телефон от разделов (.bar__phone::before, header.css). */
+.bar__fav {
+  margin-left: var(--sp-18);
+}
+
+.bar__fav::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--sp-10) * -1);
+  top: var(--sp-6);
+  bottom: var(--sp-6);
+  width: 1.5px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* Телефон: сердце — кружок после трубки, в обоих состояниях хедера
+   одинаковый (телефон на мобильном всегда свёрнут, header.css). */
+@media (max-width: 560px) {
+  .header .actions.right .hdr-fav-wrap {
+    order: 2;
+  }
+}
+
+/* Мобильный хедер наверху страницы (не свёрнут): кнопки без подложки,
+   и плотная кучка «лого + трубка + сердце» по центру читалась как
+   рассыпанные значки. Классическая раскладка — логотип слева, телефон и
+   сердце справа у края. Свёрнутый хедер (body.scrolled) — кружки по
+   центру, как раньше. */
+@media (max-width: 560px) {
+  /* Не к самым краям экрана: логотип и кнопки держатся в центральной
+     полосе ~400 px — на широком телефоне они не разъезжаются. */
+  body:not(.scrolled) .header {
+    justify-content: space-between;
+    padding-inline: max(var(--sp-16), calc((100% - 400px) / 2));
+  }
+
+  body:not(.scrolled) .header .actions.right {
+    gap: 0;
+  }
+}
+
+/* Страница избранного держит высоту экрана: пока она грузится (заглушка с
+   заголовком → скелетоны → карточки и форма), подвал остаётся ниже видимой
+   области, а не прыгает вверх под заголовок и обратно. Как у
+   .tourpage__loading на странице тура. */
+.favpage {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-bottom: 0;
+}
+
+/* Форма — прижата к подвалу: лишняя высота (min-height выше) уходит между
+   карточками и формой, а не под форму; от карточек — отступ покрупнее. */
+.favpage > .container {
+  width: 100%;
+}
+
+.favpage .res__custom-form {
+  margin-top: auto;
+  margin-bottom: 0;
+  padding-top: var(--sp-48);
+}
+
+.favpage .tourcustom {
+  margin-bottom: 0;
+}

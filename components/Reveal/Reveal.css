@@ -1,0 +1,25 @@
+/* ============================================================
+   Появление блока при первом скролле до него — см. Reveal.tsx.
+   Класс .reveal ставится только блокам, которые в момент загрузки
+   были целиком ниже экрана, — видимое никогда не прячется.
+   Движение короткое (16px) и только transform/opacity.
+   ============================================================ */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(var(--sp-16));
+  transition: opacity var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease);
+}
+
+.reveal--visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

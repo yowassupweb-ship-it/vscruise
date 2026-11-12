@@ -1,0 +1,33 @@
+{
+  "name": "vs-cruise",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3006",
+    "build": "next build",
+    "start": "next start -p 3006",
+    "typecheck": "tsc --noEmit",
+    "infoflot:fetch": "node scripts/infoflot/fetch.mjs",
+    "lightspeed:build": "node scripts/lightspeed/build.mjs",
+    "lightspeed:bench": "node scripts/lightspeed/bench.mjs",
+    "prebuild": "node scripts/prebuild.mjs",
+    "refresh": "node scripts/refresh.mjs --once",
+    "docker:up": "docker compose up -d --build",
+    "docker:logs": "docker compose logs -f",
+    "infoflot:photos": "node scripts/infoflot/photos.mjs"
+  },
+  "dependencies": {
+    "next": "^16.4.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

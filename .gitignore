@@ -1,0 +1,19 @@
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+/data/cruises.json
+/public/assets/data/
+*.log
+.vercel
+.env
+
+# Скачиваются скриптами (npm run infoflot:photos / infoflot:fetch), в репозиторий не кладём
+/public/assets/ships/
+/data/
+
+# Служебное
+.sync-backup*/
+sea.json
+*.err

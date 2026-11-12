@@ -1,0 +1,194 @@
+/* Окно «Поделиться» — нативный <dialog> в том же материале, что модалка
+   контактов: белая карточка, скругление --r-lg, размытая подложка. */
+
+.share-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: calc(100% - var(--sp-32));
+  max-width: calc(var(--u) * 100);
+  /* Снизу меньше, чем сверху: у плиток свой внутренний отступ 12px под
+     подписью, вместе визуально те же 24px. */
+  padding: var(--sp-24) var(--sp-20) var(--sp-12);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+  /* Сообщение о копировании висит под карточкой (см. __status) —
+     обрезать его нельзя. */
+  overflow: visible;
+}
+
+.share-modal::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(var(--blur-sm));
+  -webkit-backdrop-filter: blur(var(--blur-sm));
+}
+
+.share-modal__close {
+  position: absolute;
+  top: var(--sp-12);
+  right: var(--sp-12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-36);
+  height: var(--sp-36);
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill-1);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background var(--dur-fast);
+}
+
+.share-modal__close svg {
+  width: var(--sp-16);
+  height: var(--sp-16);
+}
+
+@media (hover: hover) {
+  .share-modal__close:hover {
+    background: var(--fill-2);
+  }
+}
+
+.share-modal__title {
+  margin: 0;
+  padding-right: var(--sp-40);
+  font-family: var(--font-head);
+  font-size: var(--fs-22);
+  font-weight: var(--fw-head);
+}
+
+.share-modal__lead {
+  margin: var(--sp-4) 0 var(--sp-16);
+  padding-right: var(--sp-40);
+  color: var(--muted);
+  font-size: var(--fs-13);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.share-modal__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-4);
+}
+
+.share-modal__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: var(--sp-12) var(--sp-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-stretch: 100%;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .share-modal__tile:hover {
+    background: var(--bg-alt);
+  }
+}
+
+.share-modal__icon {
+  display: grid;
+  place-items: center;
+  width: var(--sp-48);
+  height: var(--sp-48);
+}
+
+.share-modal__icon img,
+.share-modal__icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.share-modal__label {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.share-modal__icon {
+  position: relative;
+}
+
+.share-modal__tile.is-done .share-modal__label {
+  color: var(--success-ink);
+}
+
+/* Сообщение «Ссылка скопирована» — плашка сразу под карточкой, поверх
+   размытой подложки. Раньше под него внутри окна была зарезервирована
+   пустая строка, и снизу всегда висело лишнее место; теперь окно по
+   содержимому и при этом не прыгает, когда сообщение появляется. */
+.share-modal__status {
+  position: absolute;
+  top: calc(100% + var(--sp-12));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.share-modal__note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: var(--sp-10) var(--sp-14);
+  border-radius: var(--r-pill);
+  background: var(--green-50);
+  box-shadow: var(--shadow-pop);
+  color: var(--success-ink);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  animation: share-note-in 320ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+
+.share-modal__note svg {
+  flex: none;
+  width: var(--sp-18);
+  height: var(--sp-18);
+  fill: var(--success);
+}
+
+.share-modal__note.is-error {
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+@keyframes share-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-modal__note {
+    animation: none;
+  }
+}

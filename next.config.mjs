@@ -1,0 +1,49 @@
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactStrictMode: true,
+  devIndicators: false,
+  outputFileTracingRoot: process.cwd(),
+  /* Docker: минимальный standalone-образ (см. Dockerfile). */
+  output: "standalone",
+  /* Фото теплоходов скачаны в public/assets/ships (scripts/infoflot/photos.mjs) и отдаются с нашего домена;
+     remotePatterns - запасной путь для фото, которые не удалось скачать. Ресайз делает сам Next
+     (WebP под ширину экрана), как в корпсайте. Только WebP - AVIF на слабом сервере дорог. */
+  images: {
+    formats: ["image/webp"],
+    qualities: [60, 70, 72, 75, 80],
+    deviceSizes: [640, 828, 1080, 1440, 1920],
+    imageSizes: [96, 256, 384, 480],
+    minimumCacheTTL: 2678400,
+    remotePatterns: [
+      { protocol: "https", hostname: "booking.infoflot.com", pathname: "/Uploads/**" },
+      { protocol: "https", hostname: "old.infoflot.com", pathname: "/Uploads/**" },
+    ],
+  },
+  async headers() {
+    return [
+      {
+        /* Файлы lightspeed содержат хеш в имени — по адресу всегда одно и то же. */
+        source: "/assets/data/:file((?:lightspeed|catalog)-[a-f0-9]{8}.*)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        /* Фото теплоходов: имя = sha1 адреса источника, содержимое по имени не меняется. Без этого правила Next
+           отдаёт public с max-age=0 и браузер перепроверяет каждое фото на каждом заходе. */
+        source: "/assets/ships/:file",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        /* Шрифты, иконки и картинки оформления меняются редко и только вместе с релизом. */
+        source: "/assets/:dir(fonts|icons|img|css)/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
+      },
+    ];
+  },
+  async redirects() {
+    return [
+      { source: "/podbor-tura", destination: "/kruizy", permanent: true },
+    ];
+  },
+};
+
+export default nextConfig;

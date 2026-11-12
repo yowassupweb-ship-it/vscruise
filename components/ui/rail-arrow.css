@@ -1,0 +1,76 @@
+/* Стрелки листалки (components/ui/RailArrow.tsx) — общие для всех лент. */
+.rail-arrow {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--sp-40);
+  height: var(--sp-40);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease);
+}
+
+.rail-arrow svg {
+  width: var(--sp-26);
+  height: var(--sp-26);
+}
+
+@media (hover: hover) {
+  .rail-arrow:hover:not(:disabled) {
+    color: var(--brand);
+  }
+}
+
+.rail-arrow:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.rail-arrow:focus-visible {
+  outline: var(--bw-3) solid var(--brand-ink);
+  outline-offset: calc(var(--sp-4) * -1);
+  border-radius: 50%;
+}
+
+.rail-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Пара под лентой. */
+.rail-arrows {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-12);
+}
+
+/* За краем ленты, по её вертикальному центру (--rail-arrow-top сдвигает
+   центр, если у ленты есть поля под тень). Родитель — position:relative. */
+.rail-arrow--edge-prev,
+.rail-arrow--edge-next {
+  position: absolute;
+  top: var(--rail-arrow-top, 50%);
+  z-index: 2;
+  margin-top: calc(var(--sp-40) / -2);
+}
+
+.rail-arrow--edge-prev {
+  left: calc(var(--sp-48) * -1 - var(--sp-4));
+}
+
+.rail-arrow--edge-next {
+  right: calc(var(--sp-48) * -1 - var(--sp-4));
+}
+
+/* Узкий контейнер без полей по бокам — стрелка у самого края. */
+@media (max-width: 1260px) {
+  .rail-arrow--edge-prev {
+    left: calc(var(--sp-28) * -1);
+  }
+
+  .rail-arrow--edge-next {
+    right: calc(var(--sp-28) * -1);
+  }
+}

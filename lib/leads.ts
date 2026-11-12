@@ -1,0 +1,69 @@
+/* Заявки: типы (общие с клиентскими формами) и приём на сервере.
+   Куда уходит заявка:
+   - LEADS_WEBHOOK_URL (если задан) - POST JSON (Шар, Make, n8n, Telegram-бот и т.п.);
+   - data/leads.jsonl - локально и в Docker (том ./data), как резерв всегда, когда запись возможна.
+   Если не получилось ни то ни другое - ошибка, и человек увидит «не удалось отправить», а не ложное «принято». */
+import { appendFile, mkdir } from "node:fs/promises";
+import path from "node:path";
+
+export type LeadKind = "callback" | "question" | "custom" | "cruise";
+
+export type LeadFields = {
+  name?: string;
+  phone?: string;
+  email?: string;
+  comment?: string;
+  date?: string;
+  count?: string;
+  where?: string;
+  question?: string;
+  contact?: string;
+  /* «Круиз»: что именно выбрал человек. */
+  cruiseId?: string;
+  cruise?: string;
+  cabin?: string;
+  adults?: string;
+  children?: string;
+};
+
+export type Lead = {
+  id: string;
+  createdAt: string;
+  kind: LeadKind;
+  source?: string;
+  page?: string;
+  fields: LeadFields;
+};
+
+const FILE = path.join(process.env.LEADS_DIR || path.join(process.cwd(), "data"), "leads.jsonl");
+
+export async function saveLead(lead: Omit<Lead, "id" | "createdAt">): Promise<Lead> {
+  const full: Lead = { ...lead, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, createdAt: new Date().toISOString() };
+  let delivered = false;
+
+  const hook = process.env.LEADS_WEBHOOK_URL;
+  if (hook) {
+    try {
+      const res = await fetch(hook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(full),
+        signal: AbortSignal.timeout(10_000),
+      });
+      delivered = res.ok;
+    } catch {
+      /* упадём на файл ниже */
+    }
+  }
+
+  try {
+    await mkdir(path.dirname(FILE), { recursive: true });
+    await appendFile(FILE, JSON.stringify(full) + "\n", "utf8");
+    delivered = true;
+  } catch {
+    /* диск недоступен для записи - полагаемся на webhook */
+  }
+
+  if (!delivered) throw new Error("Не удалось сохранить заявку");
+  return full;
+}
