@@ -1,0 +1,68 @@
+/* Кнопки, открывающие заявку на круиз (CruiseLeadButton.tsx). Окно — cruise-lead.css, грузится вместе с модалкой. */
+
+/* Номер свободной каюты на странице круиза — кнопка: открывает заявку на эту каюту. */
+button.cp-free__cabin {
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  button.cp-free__cabin:hover {
+    border-color: var(--success-ink);
+    background: color-mix(in srgb, var(--success-ink) 16%, var(--surface));
+  }
+}
+
+button.cp-free__cabin:focus-visible {
+  outline: var(--focus-ring, 2px solid var(--brand));
+  outline-offset: var(--sp-2);
+}
+
+/* Карточка выдачи: тихая кнопка «Заявка» рядом со стрелкой «Подробнее». */
+.cruise-card__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.cruise-card__lead {
+  height: var(--hit);
+  padding: 0 var(--sp-14);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-14);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .cruise-card__lead:hover {
+    border-color: var(--brand);
+    color: var(--brand);
+  }
+}
+
+.cruise-card__lead:focus-visible {
+  outline: var(--focus-ring, 2px solid var(--brand));
+  outline-offset: var(--sp-2);
+}
+
+/* Список: правая колонка узкая (~200 px) — кнопки переносятся и прижаты вправо; к низу карточки прижимается весь блок. */
+.cat__grid[data-view="list"] .cruise-card__actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (min-width: 641px) {
+  .cat__grid[data-view="list"] .cruise-card__booking:not(:has(.cruise-card__free)) .cruise-card__actions {
+    margin-top: auto;
+  }
+}

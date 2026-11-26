@@ -1,0 +1,45 @@
+/* ============================================================
+   Раскрывающийся блок (Disclosure.tsx). Раскрытие анимирует компонент
+   через Web Animations API, здесь только конечные состояния и вид
+   строки-кнопки. Стрелка: залитый треугольник 14x8, мягкий серый,
+   поворот на 180 градусов (как на корпсайте).
+   ============================================================ */
+
+.disc__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.disc__arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.disc__collapse {
+  height: 0;
+  overflow: hidden;
+}
+
+.disc.is-open > .disc__collapse {
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disc__collapse,
+  .disc__inner {
+    transition: none;
+  }
+}

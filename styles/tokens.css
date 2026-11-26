@@ -89,8 +89,9 @@
   --pink-dark: #e33874;
   --pink-soft: #ffe9f1;
 
-  /* Фирменный белый текст на оранжевом. Прямое правило владельца
-     11.11.2026: не менять на тёмный без особого указания. */
+  /* Текст на фирменном оранжевом: белый, как в фирменном стиле.
+     Замер: белый на #ff732d даёт 2,71:1, ниже нормы WCAG 4,5:1;
+     тёмный (--ink) даёт около 6:1. Переключается одной строкой. */
   --on-brand: var(--white);
 
   --white: var(--gray-0);
@@ -131,7 +132,9 @@
   /* Кольцо поля в фокусе и затемнение под окном. */
   --ring-field: 0 0 0 4px rgba(255, 115, 45, 0.25);
   --scrim: rgba(36, 26, 22, 0.55);
-  /* Заголовки разделов используют основной цвет текста. */
+  /* Цвет заголовков секций: фирменный оранжевый. Замер: #ff732d на
+     холсте около 2,3:1 (для крупного текста нужно 3:1). Вариант с
+     запасом по WCAG — тёмный оранжевый; владелец оставил фирменный. */
   --title-color: var(--brand);
 
 
@@ -161,6 +164,7 @@
   --fs-18: 18px;
   --fs-19: 19px; /* название в карточке тура */
   --fs-20: 20px;
+  --fs-21: 21px;
   --fs-22: 22px;
   --fs-24: 24px;
   --fs-28: 28px;
@@ -452,42 +456,4 @@ textarea {
   --shadow-cta-active: 0 1px 1px rgba(24, 14, 10, 0.2);
   --text-shadow-caption: 0 1px 10px rgba(24, 14, 10, 0.5);
   --text-shadow-hero: 0 2px 10px rgba(20, 12, 8, 0.55);
-}
-
-:root {
-  --catalog-filter-width: 260px;
-  --cruise-photo-width: 220px;
-  --cruise-photo-height: 200px;
-  --cruise-booking-width: 170px;
-  --filter-modal-width: 560px;
-  --cruise-hero-size: 56px;
-  --cruise-hero-mobile: 36px;
-  --bw-1: 1px;
-  --field-border: #89817c;
-  --shadow-control: 0 1px 2px rgba(43,39,36,.12);
-  --disabled-opacity: .55;
-}
-
-
-:root {
-  --river-sky: #f5f3ed;
-  --river-sun: #ffcf9e;
-  --river-bank-back: #d4ded5;
-  --river-bank-front: #b7cabe;
-  --river-water: #c7dce0;
-  --river-ripple: #eff7f5;
-  --river-hull: #8ba4ac;
-  --river-window: #71929a;
-  --cruise-filter-panel-width: 320px;
-  --cruise-scene-height: 280px;
-  --cruise-scene-mobile: 180px;
-  --cruise-card-title-line: 1.35;
-  --cruise-search-width: 940px;
-  --cruise-submit-width: 148px;
-  --cruise-counter-width: 176px;
-  --cruise-separator-width: 1.5px;
-  --sort-select-width: 240px;
-  --cruise-search-line: rgba(59, 54, 51, .16);
-  --cruise-field-fill: rgba(59, 54, 51, .055);
-  --cruise-field-hover: rgba(59, 54, 51, .1);
 }

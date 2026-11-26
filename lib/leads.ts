@@ -24,6 +24,9 @@ export type LeadFields = {
   cabin?: string;
   adults?: string;
   children?: string;
+  /* Конкретная свободная каюта (модалка заявки, CruiseLeadModal): номер и палуба. */
+  cabinNumber?: string;
+  deck?: string;
 };
 
 export type Lead = {
@@ -35,7 +38,9 @@ export type Lead = {
   fields: LeadFields;
 };
 
-const FILE = path.join(process.env.LEADS_DIR || path.join(process.cwd(), "data"), "leads.jsonl");
+/* turbopackIgnore: папка записывается в рантайме (в Docker это том LEADS_DIR). Без метки сборщик кладёт в standalone-образ
+   всю локальную data/ - сырой каталог и leads.jsonl с телефонами клиентов. */
+const FILE = path.join(process.env.LEADS_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "data"), "leads.jsonl");
 
 export async function saveLead(lead: Omit<Lead, "id" | "createdAt">): Promise<Lead> {
   const full: Lead = { ...lead, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, createdAt: new Date().toISOString() };

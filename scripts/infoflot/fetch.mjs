@@ -4,6 +4,7 @@
 // Лимит API — 15 запросов/с; идём последовательно с паузой.
 import { writeFile, mkdir, readFile, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { cleanTitle } from '../../lib/lightspeed/catalog.mjs';
 
 const BASE = 'https://restapi.infoflot.com';
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d;
@@ -45,6 +46,7 @@ export function normalize(c, sea = false) {
     days: c.days,
     nights: c.nights,
     route: c.routeShort || c.route,
+    title: cleanTitle(c.beautifulName),
     price: Math.round(c.minPriceRub ?? c.min_price_rur ?? 0),
     bonus: c.prices?.infoflotBonus ?? null,
     discount: c.maxDiscount ?? null,

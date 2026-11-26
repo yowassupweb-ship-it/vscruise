@@ -1,0 +1,2972 @@
+/* ============================================================
+   Страница круиза /kruiz/[id]. Ведёт глаз название маршрута,
+   рядом цена и одна главная кнопка. Дальше вкладки-разделы.
+   ============================================================ */
+
+.cp-back {
+  margin-bottom: var(--sp-4);
+}
+
+/* ---------- Верх: галерея, описание, цена ---------- */
+.cp-top {
+  display: grid;
+  grid-template: "gallery side" auto / minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--sp-20) var(--sp-40);
+  align-items: start;
+}
+
+.cp-top > * {
+  min-width: 0;
+}
+
+.cp-top__gallery {
+  grid-area: gallery;
+}
+
+/* Правая колонка не участвует в расчёте высоты строки: её высоту задаёт вся галерея, а заголовок подгоняет FitSide.
+   Верх колонки по верху фото, низ (блок с ценой) по низу «пачки» (нижняя кромка последнего выглядывающего кадра). */
+.cp-top__side {
+  position: relative;
+  grid-area: side;
+  align-self: stretch;
+}
+
+.cp-top__fit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sp-12);
+}
+
+.cp-top__fit[data-flow="natural"] {
+  position: static;
+}
+
+.cp-top__side:has(> [data-flow="natural"]) {
+  align-self: start;
+}
+
+.cp-top__gallery .cp-gallery__viewport {
+  aspect-ratio: 4 / 3;
+}
+
+.cp-intro {
+  display: grid;
+  grid-area: intro;
+  align-content: start;
+  gap: var(--sp-12);
+}
+
+.cp-intro__meta,
+.cp-intro__vessel {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.cp-intro__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.cp-intro__meta span:first-child {
+  display: inline-flex;
+  align-items: center;
+  height: var(--sp-24);
+  padding: 0 var(--sp-10);
+  border-radius: var(--r-xs);
+  background: var(--brand-tint);
+  color: var(--ink);
+  font-family: var(--font-cond);
+  font-size: var(--fs-13);
+}
+
+.cp-intro__title {
+  margin: 0;
+  color: var(--ink-title);
+  font-size: clamp(var(--fs-28), 2.6vw, var(--fs-34));
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.cp-intro__title[data-length="long"] {
+  font-size: clamp(var(--fs-22), 2.1vw, var(--fs-28));
+}
+
+.cp-intro__vessel a {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Класс судна рядом с названием: без разделителя, звёзды по середине строки и в размер текста (14 px). */
+.cp-intro__vessel .fleet-stars {
+  margin-left: var(--sp-8);
+  vertical-align: middle;
+}
+
+.cp-intro__vessel .fleet-stars svg {
+  width: var(--sp-16);
+  height: var(--sp-16);
+  transform: translateY(-1px);
+}
+
+.cp-intro__waters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-intro__waters a,
+.cp-intro__waters span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sp-32);
+  padding: 0 var(--sp-12);
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: var(--ink-2);
+  font-family: var(--font-cond);
+  font-size: var(--fs-14);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .cp-intro__waters a:hover {
+    background: var(--brand-pink);
+  }
+}
+
+.cp-intro__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: var(--sp-4) 0 0;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cp-intro__facts > div {
+  min-width: 0;
+  padding: var(--sp-14) var(--sp-16);
+}
+
+.cp-intro__facts > div + div {
+  border-inline-start: var(--bw-1) solid var(--line);
+}
+
+.cp-intro__facts dt {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.cp-intro__facts dd {
+  display: grid;
+  gap: var(--sp-2);
+  margin: var(--sp-4) 0 0;
+  line-height: var(--lh-tight);
+}
+
+.cp-intro__facts time {
+  color: var(--ink);
+  font-size: var(--fs-16);
+  font-weight: 700;
+}
+
+.cp-intro__facts dd span {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+/* ---------- Цена и действие ---------- */
+.cp-summary {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: summary;
+  align-items: center;
+  align-self: stretch;
+  flex: none;
+  gap: var(--sp-12) var(--sp-16);
+  padding: var(--sp-20);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cp-summary__price {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--sp-4);
+  order: 1;
+  min-width: 0;
+}
+
+.cp-summary__price b {
+  font-family: var(--font-head);
+  font-size: var(--fs-24);
+  font-weight: var(--fw-head);
+  line-height: 1;
+  letter-spacing: var(--tracking-head);
+}
+
+.cp-summary__from,
+.cp-summary__price small {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-14);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* «от» и «₽/чел.» в размер цены, а не мелким шрифтом рядом с крупной цифрой. */
+.cp-summary__from {
+  font-size: 0.72em;
+}
+
+.cp-summary__share {
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-circle);
+  background: var(--fill-1);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .cp-summary__share:hover {
+    background: var(--fill-2);
+  }
+}
+
+.cp-summary__share:active {
+  background: var(--fill-3);
+}
+
+.cp-summary__share svg {
+  width: var(--sp-20);
+  height: var(--sp-20);
+}
+
+/* Цена, кнопка и «поделиться» в одну строку: кнопка по размеру текста, а не во всю ширину. */
+.cp-summary > .btn {
+  flex: 0 0 auto;
+  order: 2;
+  justify-content: center;
+  max-width: none;
+  padding-inline: var(--sp-24);
+}
+
+.cp-summary__share {
+  flex: 0 0 auto;
+  order: 3;
+}
+
+/* ---------- Вкладки разделов: перенесены с корпсайта один в один ----------
+   (components/tour/tour.css, «Вкладки разделов»). Вкладки «с линией» из дизайн-системы:
+   серая линия под рядом (рисуется тенью самой полосы, прокрутка её не обрезает),
+   у выбранной вкладки оранжевая планка по линии, которая переезжает от вкладки
+   к вкладке (.tourtabs__ink). Наведение: текст оранжевый и под ним серая планка.
+   Селекторы с префиксом .tourtabs, чтобы пилюли хедера (.tab) их не задевали. */
+.tourtabs {
+  min-width: 0;
+  scroll-margin-top: var(--sp-72);
+}
+
+.tourtabs .tourtabs__bar {
+  position: relative;
+  display: flex;
+  gap: var(--sp-24);
+  max-width: 100%;
+  margin-top: var(--sp-24);
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-shadow: inset 0 calc(var(--bw-tab-line) * -1) 0 var(--fill-3);
+}
+
+.tourtabs .tourtabs__bar::-webkit-scrollbar {
+  display: none;
+}
+
+.tourtabs .tourtabs__bar .tab {
+  position: relative;
+  flex: none;
+  display: block;
+  height: var(--sp-52);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-16);
+  font-weight: 500;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-tab-color) var(--ease);
+}
+
+.tourtabs .tourtabs__bar .tab::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--bw-3);
+  border-radius: var(--bw-3) var(--bw-3) 0 0;
+  background: var(--fill-3);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease), background-color var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .tourtabs .tourtabs__bar .tab:hover {
+    background: transparent;
+    color: var(--brand);
+  }
+
+  .tourtabs .tourtabs__bar .tab:hover::after {
+    opacity: 1;
+  }
+}
+
+.tourtabs .tourtabs__bar .tab[aria-selected="true"],
+.tourtabs .tourtabs__bar .tab[aria-selected="true"]:hover {
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* У выбранной вкладки своей планки нет: её рисует общий переезжающий элемент. */
+.tourtabs .tourtabs__bar .tab[aria-selected="true"]::after {
+  opacity: 0;
+}
+
+.tourtabs .tourtabs__ink {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: block;
+  height: var(--bw-3);
+  border-radius: var(--bw-3) var(--bw-3) 0 0;
+  background: var(--brand-gradient);
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+.tourtabs .tourtabs__ink.is-ready {
+  transition:
+    transform var(--dur-tab) var(--ease-tab),
+    width var(--dur-tab) var(--ease-tab),
+    opacity 200ms var(--ease);
+}
+
+/* Кольцо фокуса — планка под вкладкой, а не рамка вокруг (как на корпсайте). */
+.tourtabs .tourtabs__bar .tab:focus {
+  outline: none;
+}
+
+.tourtabs .tourtabs__bar .tab:focus-visible::after {
+  background: var(--brand);
+  opacity: 1;
+}
+
+/* Виден один раздел. Его заголовок читает только скринридер: роль заголовка играет вкладка. */
+.tourtabs .tourtabs__panel:not(.is-active) {
+  display: none;
+}
+
+.tourtabs__panel > section > h2:first-child {
+  position: absolute;
+  width: var(--bw-1);
+  height: var(--bw-1);
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tourtabs__panel {
+  padding-top: var(--sp-24);
+  scroll-margin-top: var(--sp-128);
+}
+
+/* Новый раздел появляется мягко: лёгкий подъём снизу и проявление. */
+@keyframes tourtab-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sp-10));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tourtabs .tourtabs__panel.is-active {
+  animation: tourtab-in var(--dur-tab-panel) var(--ease-tab) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tourtabs .tourtabs__panel.is-active {
+    animation: none;
+  }
+
+  .tourtabs .tourtabs__ink.is-ready {
+    transition: none;
+  }
+}
+
+/* «Написать в МАКС» — в правой части строки вкладок (показывается, когда задана ссылка). */
+.tourtabs__max {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  gap: var(--sp-6);
+  height: var(--sp-42);
+  margin-left: auto;
+  padding: 0 var(--sp-10) 0 var(--sp-4);
+  border: var(--bw-3) solid var(--brand);
+  border-radius: var(--sp-16);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-14);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.tourtabs__max img {
+  flex: none;
+  width: var(--sp-32);
+  height: var(--sp-32);
+}
+
+@media (hover: hover) {
+  .tourtabs__max:hover {
+    background: var(--brand-soft);
+  }
+}
+
+/* ---------- Тело ---------- */
+.cp {
+  display: grid;
+  gap: var(--sp-56);
+  padding-top: var(--sp-24);
+  padding-bottom: var(--sp-64);
+}
+
+.cp > section {
+  min-width: 0;
+  scroll-margin-top: var(--sp-112);
+}
+
+.cp h2 {
+  margin: 0 0 var(--sp-24);
+  color: var(--title-color);
+  font-size: var(--title-size);
+  line-height: var(--lh-tight);
+  text-align: center;
+}
+
+.cp h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-20);
+  font-stretch: 100%;
+  font-weight: 500;
+  letter-spacing: var(--tracking-body);
+  line-height: var(--lh-tight);
+}
+
+.cp p {
+  text-align: left;
+}
+
+/* ---------- Программа по дням ---------- */
+.cp-program {
+  display: grid;
+  gap: var(--sp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-day {
+  min-width: 0;
+}
+
+.cp-day__card {
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cp-day__head {
+  display: grid;
+  grid-template-columns: minmax(var(--sp-96), auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-20);
+  min-height: var(--sp-72);
+  padding: var(--sp-12) var(--sp-20);
+  border-radius: 0;
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .cp-day__head:hover {
+    background: var(--brand-soft);
+  }
+}
+
+.cp-day__card.is-open > .cp-day__head {
+  background: var(--brand-soft);
+}
+
+.cp-day__meta {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.cp-day__no {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-head);
+  white-space: nowrap;
+}
+
+.cp-day__meta time {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.cp-day__title {
+  color: var(--ink-title);
+  font-size: var(--fs-18);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+  overflow-wrap: anywhere;
+}
+
+.cp-day__toggle {
+  display: grid;
+  place-items: center;
+  width: var(--sp-32);
+  height: var(--sp-32);
+  border-radius: var(--r-circle);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+}
+
+.cp-day__card.is-open .cp-day__toggle {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.cp-day__body {
+  margin: 0;
+  padding: var(--sp-20);
+  border-top: var(--bw-1) solid var(--line);
+  list-style: none;
+}
+
+.cp-visit {
+  position: relative;
+  display: grid;
+  gap: var(--sp-10);
+  min-width: 0;
+}
+
+.cp-visit + .cp-visit {
+  margin-top: var(--sp-20);
+}
+
+.cp-day__body:has(.cp-visit + .cp-visit) .cp-visit {
+  padding-inline-start: var(--sp-28);
+}
+
+/* Вертикальная линия дня: точка у каждой остановки. */
+.cp-visit:not(:only-child)::before {
+  content: "";
+  position: absolute;
+  top: var(--sp-8);
+  left: var(--sp-4);
+  width: var(--sp-10);
+  height: var(--sp-10);
+  border: var(--bw-2) solid var(--brand);
+  border-radius: var(--r-circle);
+  background: var(--surface);
+}
+
+.cp-visit:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: var(--sp-18);
+  bottom: calc(var(--sp-24) * -1);
+  left: var(--sp-8);
+  width: var(--bw-2);
+  background: var(--brand-tint-2);
+}
+
+.cp-visit__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-12);
+}
+
+.cp-visit .cp-visit__head h3 {
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-18);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.cp-visit__head > span {
+  padding: 0 var(--sp-10);
+  border-radius: var(--r-pill);
+  background: var(--fill-1);
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+  line-height: var(--sp-24);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-visit:only-child .cp-visit__head h3 {
+  position: absolute;
+  width: var(--bw-1);
+  height: var(--bw-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cp-visit:only-child .cp-visit__head:not(:has(> span)) {
+  display: none;
+}
+
+.cp-visit__text {
+  display: grid;
+  gap: var(--sp-8);
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+  overflow-wrap: anywhere;
+}
+
+/* Набор фото (PhotoSet.tsx): все снимки видны сразу, без листания. */
+.photoset {
+  --photo-w: calc(var(--sp-40) * 4);
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photoset li {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  /* Заглушка, пока фото не пришло (как скелетон выдачи на корпсайте); готовое фото закрывает её целиком. */
+  background: var(--fill-2);
+}
+
+/* Блик заглушки едет через transform на отдельном слое (композитор). Раньше анимировался background-position: бесконечная
+   перерисовка шла и под загруженными фото, на странице круиза это 4 с работы отрисовки на слабом телефоне. */
+.photoset li::before,
+.skel::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 400%;
+  background: linear-gradient(90deg, var(--fill-2) 25%, var(--surface) 37%, var(--fill-2) 63%);
+  animation: photo-shimmer var(--dur-slower) ease infinite;
+  will-change: transform;
+}
+
+@keyframes photo-shimmer {
+  0% {
+    transform: translateX(-75%);
+  }
+
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photoset li::before,
+  .skel::before {
+    animation: none;
+  }
+}
+
+.photoset img {
+  object-fit: cover;
+}
+
+/* Плитка «+N»: затемнение с числом свёрнутых фото, нажатие раскрывает остальные. */
+.photoset__more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: var(--scrim);
+  color: var(--white);
+  cursor: pointer;
+  transition: background-color var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .photoset__more:hover {
+    background: var(--glass);
+  }
+}
+
+.photoset__more-count {
+  font-family: var(--font-head);
+  font-size: var(--fs-22);
+  font-weight: var(--fw-head);
+}
+
+/* Раскрытые фото: ровная плитка по три без крупного первого кадра (правило мозаики для первого li здесь не нужно).
+   Flex вместо сетки: неполный последний ряд растягивается на всю ширину, без дыры справа. */
+.photoset--mosaic.photoset--rest {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--sp-8);
+}
+
+.photoset--mosaic.photoset--rest li {
+  flex: 1 1 calc((100% - var(--sp-8) * 2) / 3);
+  grid-column: auto;
+  border-radius: var(--r-sm);
+}
+
+.photoset__less {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  margin-top: var(--sp-8);
+  padding: 0 var(--sp-12);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--fill-1);
+  color: var(--ink);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .photoset__less:hover {
+    background: var(--brand-pink);
+  }
+}
+
+/* Остановка: ряд миниатюр одного размера (3:2) под текстом: фото города иллюстрирует остановку, а не заменяет её. */
+.photoset--strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+
+.photoset--strip li {
+  flex: 0 0 var(--photo-w);
+}
+
+/* Теплоход: первое фото крупно во всю ширину, остальные плиткой по три. */
+.photoset--mosaic {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-8);
+  margin: 0;
+}
+
+.photoset--mosaic li:first-child {
+  grid-column: 1 / -1;
+  border-radius: var(--r-md);
+}
+
+.cp-visit__lead {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.cp-visit__lead-group {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.cp-visit__text .cp-visit__address {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.cp-visit__text h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-16);
+}
+
+.cp-visit__list {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+  padding-inline-start: var(--sp-20);
+}
+
+.cp-visit__list li::marker {
+  color: var(--brand);
+}
+
+.cp-visit__sub {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.cp-visit__sub > h4 {
+  margin: var(--sp-4) 0 0;
+  color: var(--ink);
+  font-size: var(--fs-16);
+  font-weight: 500;
+}
+
+/* ---------- Экскурсии ----------
+   Плоская карточка внутри остановки: название, условия и цена на виду, текст целиком под ними. */
+.cp-day__excursions {
+  display: grid;
+  gap: var(--sp-8);
+  margin-top: var(--sp-4);
+}
+
+.cp-day__excursions ul {
+  display: grid;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-day__excursions-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.cp-exc {
+  display: grid;
+  gap: var(--sp-12);
+  padding: var(--sp-16) var(--sp-20);
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+}
+
+.cp-exc__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-16);
+}
+
+.cp-exc__name {
+  grid-column: 1;
+  color: var(--ink);
+  font-size: var(--fs-18);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.cp-exc__meta {
+  grid-column: 1;
+  color: var(--muted);
+  font-family: var(--font-cond);
+  font-size: var(--fs-13);
+}
+
+.cp-exc__price {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--ink);
+  font-size: var(--fs-15);
+  font-weight: 500;
+  text-align: right;
+}
+
+.cp-exc__price.is-included {
+  padding: var(--sp-2) var(--sp-8);
+  border-radius: var(--r-xs);
+  background: var(--success-soft);
+  color: var(--success-ink);
+  font-size: var(--fs-14);
+  font-weight: 400;
+}
+
+.cp-exc__body {
+  display: grid;
+  gap: var(--sp-8);
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+}
+
+.cp-exc__body p {
+  margin: 0;
+}
+
+/* ---------- Маршрут ---------- */
+.route-overview__card {
+  max-width: calc(var(--sp-112) * 8);
+  margin-inline: auto;
+  padding: var(--sp-12) var(--sp-28);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.route-overview__stops {
+  --route-marker: var(--sp-36);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-overview__stops li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--route-marker) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-16);
+  min-height: var(--sp-64);
+  padding-block: var(--sp-12);
+}
+
+.route-overview__stops li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  bottom: -50%;
+  left: calc(var(--route-marker) / 2 - var(--bw-route) / 2);
+  width: var(--bw-route);
+  background: var(--brand-tint-2);
+}
+
+.route-overview__stops li:not(:first-child) {
+  border-top: var(--bw-1) solid var(--line);
+}
+
+.route-overview__marker {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--route-marker);
+  height: var(--route-marker);
+  border-radius: var(--r-circle);
+  background: var(--brand-tint);
+  color: var(--ink);
+  font-size: var(--fs-14);
+  font-weight: 700;
+}
+
+.route-overview__stops li:first-child .route-overview__marker,
+.route-overview__stops li:last-child .route-overview__marker {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.route-overview__marker svg {
+  width: var(--sp-24);
+  height: var(--sp-24);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-overview__point {
+  display: grid;
+  gap: var(--sp-2);
+  overflow-wrap: anywhere;
+}
+
+.route-overview__point strong {
+  font-size: var(--fs-18);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+}
+
+.route-overview__label {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.route-overview__time {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-12);
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.route-overview__time time {
+  color: var(--ink);
+}
+
+/* Маршрут «змейкой» (от 721 px): ряды по четыре остановки, нечётные идут справа налево, на краю линия
+   поворачивается и спускается к следующему ряду. Линия идёт через центры маркеров. Высота ряда
+   фиксирована (--row-h), поэтому поворот ровно соединяет центры маркеров соседних рядов. */
+@media (min-width: 721px) {
+  .route-overview__card {
+    max-width: none;
+    padding: var(--sp-28) var(--sp-16);
+  }
+
+  .route-overview__stops {
+    --route-marker: var(--sp-40);
+    --row-h: calc(var(--sp-8) * 18);
+    --line-y: calc(var(--route-marker) / 2 - var(--bw-route) / 2);
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  }
+
+  .route-overview__stops li {
+    grid-column: var(--c);
+    grid-row: var(--r);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-8);
+    height: var(--row-h);
+    min-height: 0;
+    padding: 0 var(--sp-8);
+    border-top: 0;
+    text-align: center;
+  }
+
+  .route-overview__stops li:not(:first-child) {
+    border-top: 0;
+  }
+
+  .route-overview__stops li:not(:last-child)::before {
+    content: none;
+  }
+
+  /* Линия к следующей остановке в том же ряду. */
+  .route-overview__stops li.has-next::after {
+    content: "";
+    position: absolute;
+    top: var(--line-y);
+    left: 50%;
+    width: 100%;
+    height: var(--bw-route);
+    background: var(--brand-tint-2);
+  }
+
+  .route-overview__stops li[data-dir="rtl"].has-next::after {
+    right: 50%;
+    left: auto;
+  }
+
+  /* Поворот на краю: от центра маркера вбок, вниз на ряд и назад к маркеру следующего ряда. */
+  .route-overview__stops li.is-turn::after {
+    width: 50%;
+    height: calc(var(--row-h) + var(--bw-route));
+    border: var(--bw-route) solid var(--brand-tint-2);
+    border-left: 0;
+    border-radius: 0 var(--r-xl) var(--r-xl) 0;
+    background: none;
+  }
+
+  .route-overview__stops li[data-dir="rtl"].is-turn::after {
+    border-right: 0;
+    border-left: var(--bw-route) solid var(--brand-tint-2);
+    border-radius: var(--r-xl) 0 0 var(--r-xl);
+  }
+
+  .route-overview__marker {
+    flex: none;
+  }
+
+  .route-overview__point {
+    justify-items: center;
+    min-width: 0;
+  }
+
+  .route-overview__point strong {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--fs-16);
+  }
+
+  .route-overview__time {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--fs-13);
+  }
+}
+
+/* ---------- Теплоход ---------- */
+.cp-ship {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--sp-24);
+}
+
+.cp-ship__cover {
+  min-width: 0;
+}
+
+.cp-ship__details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-12);
+  min-width: 0;
+}
+
+.cp-ship__details .btn {
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: var(--hit);
+  text-align: center;
+  white-space: normal;
+}
+
+.cp-ship__details p,
+.cp-specs dd {
+  overflow-wrap: anywhere;
+}
+
+.cp-card {
+  display: grid;
+  gap: var(--sp-12);
+  padding: var(--sp-24);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cp-card p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.cp-card .disc > .disc__head {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  color: var(--ink);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cp-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-12);
+  margin: 0;
+}
+
+.cp-specs > div {
+  padding: var(--sp-12) var(--sp-16);
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+}
+
+.cp-specs dt {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.cp-specs dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.cp-decks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-decks li {
+  padding: 0 var(--sp-12);
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  font-size: var(--fs-14);
+  line-height: var(--sp-28);
+}
+
+/* ---------- Каюты ----------
+   Строка из трёх колонок: фото 3:2 (280), описание, цена (200) с линией-разделителем.
+   Ведёт глаз цена. Удобства — одна спокойная строка через точки, остальное за «Ещё N».
+   Кнопка вторичная (tinted): главная кнопка экрана одна, в карточках их нет. */
+.cp-cabins {
+  display: grid;
+  gap: var(--sp-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-cabin {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr) minmax(0, 200px);
+  align-items: stretch;
+  gap: var(--sp-24);
+  padding: var(--sp-20);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cp-cabin:not(:has(.cp-cabin__photo)) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 200px);
+}
+
+.cp-cabin__photo {
+  align-self: start;
+  min-width: 0;
+}
+
+.cp-cabin__body {
+  display: grid;
+  gap: var(--sp-8);
+  align-content: start;
+  min-width: 0;
+}
+
+.cp .cp-cabin__body h3 {
+  color: var(--ink-title);
+  font-size: var(--fs-22);
+  line-height: 1.2;
+}
+
+.cp-cabin__body p {
+  max-width: var(--prose);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+  overflow-wrap: anywhere;
+}
+
+/* Факты (номера кают, площадь, вместимость): значки с иконками. */
+.cp-cabin__facts,
+.cp-cabin__services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-cabin__facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: 0 var(--sp-12) 0 var(--sp-8);
+  border-radius: var(--r-pill);
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-size: var(--fs-14);
+  line-height: var(--sp-28);
+}
+
+.cp-cabin__facts svg {
+  flex: none;
+  width: var(--sp-16);
+  height: var(--sp-16);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Удобства: несколько серых тегов, остальное в подробном описании. */
+.cp-cabin__services li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: 0 var(--sp-10);
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: var(--ink-2);
+  font-family: var(--font-cond);
+  font-size: var(--fs-13);
+  line-height: var(--sp-26);
+}
+
+.cp-cabin__services .cp-cabin__services-more {
+  background: var(--fill-1);
+  color: var(--muted);
+}
+
+/* «Подробное описание»: ссылка-действие с треугольником. */
+.cp-cabin__body > .disc > .disc__head {
+  justify-content: flex-start;
+  width: fit-content;
+  min-height: var(--hit);
+  padding: 0;
+  color: var(--ink);
+  font-size: var(--fs-14);
+  font-weight: 500;
+}
+
+.cp-cabin__body > .disc > .disc__head .disc__arrow {
+  margin-left: 0;
+}
+
+.cp-cabin__detail {
+  display: grid;
+  gap: var(--sp-8);
+  padding-bottom: var(--sp-8);
+}
+
+/* Цена и действие: отдельная колонка с линией слева. */
+.cp-cabin__price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-4);
+  padding-left: var(--sp-24);
+  border-left: var(--bw-1) solid var(--line);
+}
+
+.cp-cabin__price .badge {
+  margin-bottom: var(--sp-8);
+}
+
+.cp-cabin__from {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.cp-cabin__price b {
+  font-family: var(--font-head);
+  font-size: var(--fs-28);
+  font-weight: var(--fw-head);
+  letter-spacing: var(--tracking-head);
+  line-height: 1.05;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-cabin__price s {
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+/* Вторичная кнопка (tinted): подложка brand-soft, наведение розовое, нажатие персиковое, рамки нет. */
+.cp-cabin__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--hit);
+  margin-top: auto;
+  padding: 0 var(--sp-12);
+  border-radius: var(--r-control);
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-head);
+  text-align: center;
+  transition: background-color var(--dur-base) var(--ease);
+}
+
+/* Кнопка прижата к низу колонки (margin-top: auto), на уровне низа фото. Минимальный зазор над ней даёт поле у цены:
+   раньше здесь стоял margin-top: 16px у самой кнопки, он перебивал auto, и кнопка висела под ценой. */
+.cp-cabin__price b:has(+ .cp-cabin__cta),
+.cp-cabin__price s:has(+ .cp-cabin__cta) {
+  margin-bottom: var(--sp-12);
+}
+
+@media (hover: hover) {
+  .cp-cabin__cta:hover {
+    background: var(--brand-pink);
+  }
+}
+
+.cp-cabin__cta:active {
+  background: var(--peach);
+}
+
+.cp-dues {
+  margin: var(--sp-16) 0 0;
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+/* ---------- Что включено ---------- */
+.cp-included {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cp-included:not(:has(.cp-included__group + .cp-included__group)) {
+  grid-template-columns: 1fr;
+}
+
+.cp-included__group {
+  min-width: 0;
+  padding: var(--sp-24);
+}
+
+.cp-included__group + .cp-included__group {
+  border-inline-start: var(--bw-1) solid var(--line);
+}
+
+.cp-included__group[data-kind="extra"] {
+  background: var(--bg-alt);
+}
+
+.cp-included__group h3 {
+  margin-bottom: var(--sp-12);
+  font-family: var(--font-body);
+  font-size: var(--fs-18);
+  font-weight: 500;
+}
+
+.cp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-10);
+  padding-block: var(--sp-12);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.cp-list li + li {
+  border-top: var(--bw-1) solid var(--line);
+}
+
+.cp-list li svg {
+  width: var(--sp-22);
+  height: var(--sp-22);
+  padding: var(--sp-2);
+  border-radius: var(--r-circle);
+  background: var(--success-soft);
+  color: var(--success-ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cp-included__group[data-kind="extra"] svg {
+  background: var(--fill-2);
+  color: var(--muted);
+}
+
+/* ---------- Скидки и условия ---------- */
+.cp-terms__group {
+  display: grid;
+  gap: var(--sp-12);
+  padding: var(--sp-24);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cp-terms__group + .cp-terms__group {
+  margin-top: var(--sp-16);
+}
+
+.cp-discounts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-discounts li {
+  display: grid;
+  grid-template-columns: var(--sp-68) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-12);
+  padding-block: var(--sp-12);
+}
+
+.cp-discounts li + li {
+  border-top: var(--bw-1) solid var(--line);
+}
+
+.cp-discounts h4 {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-16);
+  line-height: var(--lh-tight);
+}
+
+.cp-discounts p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cp-discounts__dates {
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.cp-discounts__amount {
+  padding: var(--sp-4) var(--sp-6);
+  border-radius: var(--r-xs);
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+}
+
+.cp-discounts__amount[data-surcharge="true"] {
+  background: var(--fill-2);
+}
+
+.cp-offers {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.cp-offer {
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+}
+
+.cp-offer .disc__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  min-height: var(--sp-52);
+  padding: var(--sp-12) var(--sp-16);
+  border-radius: var(--r-md);
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .cp-offer .disc__head:hover {
+    background: var(--brand-pink);
+  }
+}
+
+.cp-offer__body {
+  display: grid;
+  gap: var(--sp-8);
+  padding: 0 var(--sp-16) var(--sp-16);
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+}
+
+.cp-offer__body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cp-docs .btn {
+  gap: var(--sp-8);
+}
+
+.cp-docs .btn svg {
+  flex: none;
+  width: var(--sp-20);
+  height: var(--sp-20);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cp-docs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-12);
+}
+
+.cp-program-notice {
+  display: grid;
+  gap: var(--sp-6);
+  padding: var(--sp-16);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cp-program-notice a {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: var(--hit);
+}
+
+/* ---------- Другие даты ---------- */
+.departure-dates__lead {
+  margin-bottom: var(--sp-20);
+  color: var(--muted);
+  font-size: var(--fs-14);
+  text-align: center;
+}
+
+.departure-dates__list {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: var(--sp-8);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  list-style: none;
+}
+
+.departure-dates__list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto calc(var(--sp-40) * 3);
+  align-items: center;
+  gap: var(--sp-20);
+  min-height: var(--sp-72);
+  padding: var(--sp-12) var(--sp-16);
+  border-radius: var(--r-sm);
+}
+
+.departure-dates__when {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.departure-dates__when b {
+  font-size: var(--fs-16);
+  font-weight: 700;
+}
+
+.departure-dates__when small {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.departure-dates__price {
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.departure-dates__price .cruise-price {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: var(--fs-20);
+  font-weight: var(--fw-head);
+}
+
+.departure-dates__current {
+  background: var(--brand-soft);
+}
+
+.departure-dates__current .badge {
+  justify-self: end;
+}
+
+/* Переход: пилюля с настоящей стрелкой со стержнем, не символ в тексте. */
+.departure-dates__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  gap: var(--sp-8);
+  min-height: var(--hit);
+  padding: 0 var(--sp-20);
+  border-radius: var(--r-control);
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-head);
+  transition: background-color var(--dur-base) var(--ease);
+}
+
+.departure-dates__link svg {
+  width: var(--sp-18);
+  height: var(--sp-18);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+  .departure-dates__link:hover {
+    background: var(--brand-pink);
+  }
+
+  .departure-dates__list li:not(.departure-dates__current):hover {
+    background: var(--fill-1);
+  }
+}
+
+/* ---------- Заявка ---------- */
+.cp-booking {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cp-booking__intro,
+.cp-booking__form {
+  min-width: 0;
+  padding: var(--sp-32);
+}
+
+.cp-booking__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-10);
+  border-start-start-radius: inherit;
+  border-end-start-radius: inherit;
+  background: var(--brand-soft);
+  overflow-wrap: anywhere;
+}
+
+.cp .cp-booking__intro h2 {
+  margin-bottom: var(--sp-4);
+  text-align: left;
+}
+
+.cp-booking__route {
+  color: var(--ink);
+  font-size: var(--fs-22);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+}
+
+.cp-booking__trip {
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.cp-booking__price {
+  margin-top: var(--sp-6);
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: var(--fs-24);
+  font-weight: var(--fw-head);
+}
+
+.cp-booking__note {
+  margin-top: var(--sp-6);
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.cp-booking__photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-top: auto;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+}
+
+.cp-booking__photo > img {
+  object-fit: cover;
+}
+
+.cp-booking__intro:has(.cp-booking__photo) .cp-booking__note {
+  margin-bottom: var(--sp-12);
+}
+
+.cp-booking__form .lead-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cp-booking__form .lead-form > :not(.lead-form__contact) {
+  grid-column: 1 / -1;
+}
+
+.cp-booking__form .lead-form > button {
+  justify-self: start;
+}
+
+.lead-form {
+  display: grid;
+  gap: var(--sp-16);
+}
+
+.lead-form .consent,
+.sea-request .consent {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--sp-10);
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.lead-form .consent input,
+.sea-request .consent input {
+  flex: none;
+  margin-top: var(--sp-2);
+}
+
+.lead-form__ok {
+  padding: var(--sp-16);
+  border-radius: var(--r-md);
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
+/* ---------- Закреплённая панель на телефоне: стекло по дизайн-системе ---------- */
+.cr-mobile-action {
+  display: none;
+}
+
+/* ---------- Морские круизы: подбор ---------- */
+.sea-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: var(--sp-40);
+  padding-bottom: var(--sp-64);
+}
+
+.sea-intro {
+  padding: var(--sp-24) 0;
+}
+
+.sea-intro h2,
+.sea-request h2,
+.sea-request__success h2 {
+  margin-bottom: var(--sp-20);
+  color: var(--title-color);
+  font-size: var(--fs-28);
+  text-align: center;
+}
+
+.sea-intro > p {
+  color: var(--muted);
+}
+
+.sea-intro__eyebrow {
+  margin-bottom: var(--sp-16);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+.sea-intro__steps {
+  display: grid;
+  gap: var(--sp-24);
+  margin: var(--sp-32) 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sea;
+}
+
+.sea-intro__steps li {
+  display: grid;
+  grid-template-columns: var(--sp-40) minmax(0, 1fr);
+  column-gap: var(--sp-16);
+  counter-increment: sea;
+}
+
+.sea-intro__steps li::before {
+  content: counter(sea);
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: var(--sp-40);
+  height: var(--sp-40);
+  border-radius: var(--r-circle);
+  background: var(--brand-gradient);
+  color: var(--on-brand);
+  font-family: var(--font-head);
+}
+
+.sea-intro__steps span {
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.sea-intro__existing {
+  margin-bottom: var(--sp-24);
+  padding: var(--sp-20);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.sea-intro__existing p {
+  margin-top: var(--sp-8);
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.sea-intro__river {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+}
+
+.sea-request,
+.sea-request__success {
+  display: grid;
+  gap: var(--sp-16);
+  min-width: 0;
+  padding: var(--sp-28);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.sea-request__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-16);
+}
+
+.sea-request .field {
+  min-width: 0;
+}
+
+.sea-request > .btn {
+  width: 100%;
+  max-width: none;
+  white-space: normal;
+}
+
+.sea-request__note {
+  color: var(--muted);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+/* ---------- Планшет ---------- */
+@media (max-width: 960px) {
+  .cp-top {
+    grid-template: "intro" "gallery" "summary" / minmax(0, 1fr);
+    gap: var(--sp-16);
+  }
+
+  /* Одна колонка: обёртки раскрываются, intro и summary снова сами элементы сетки (название, фото, цена). */
+  .cp-top__side,
+  .cp-top__fit,
+  .cp-top__fit[data-flow="natural"] {
+    display: contents;
+  }
+
+  .cp-top__gallery .cp-gallery__viewport {
+    aspect-ratio: 16 / 9;
+  }
+
+  .cp-intro__title {
+    font-size: var(--fs-34);
+  }
+
+  .cp-summary {
+    align-self: auto;
+  }
+
+  .cp-ship {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-cabin:has(.cp-cabin__photo) {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+
+  .cp-cabin__price {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-4) var(--sp-16);
+    padding: var(--sp-16) 0 0;
+    border-top: var(--bw-1) solid var(--line);
+    border-left: 0;
+  }
+
+  .cp-cabin__cta {
+    width: auto;
+    margin: 0 0 0 auto;
+    padding-inline: var(--sp-24);
+  }
+
+  /* В строку цена и кнопка встают рядом: поле под ценой из широкой раскладки здесь не нужно. */
+  .cp-cabin__price b,
+  .cp-cabin__price s {
+    margin-bottom: 0;
+  }
+
+  .cp-included {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-included__group + .cp-included__group {
+    border-inline-start: 0;
+    border-top: var(--bw-1) solid var(--line);
+  }
+
+  .sea-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-24);
+  }
+
+  .sea-layout > .sea-request,
+  .sea-layout > .sea-request__success {
+    order: -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .cp-booking {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-booking__intro,
+  .cp-booking__form {
+    padding: var(--sp-24);
+  }
+
+  .cp-booking__intro {
+    border-end-start-radius: 0;
+    border-start-end-radius: inherit;
+  }
+
+  .cp-booking__photo {
+    display: none;
+  }
+
+  .cp-booking__intro:has(.cp-booking__photo) .cp-booking__note {
+    margin-bottom: 0;
+  }
+
+}
+
+@media (max-width: 600px) {
+  .cp-top__gallery .cp-gallery__viewport {
+    aspect-ratio: 16 / 10;
+  }
+
+  .cp-cabin:has(.cp-cabin__photo),
+  .cp-cabin:not(:has(.cp-cabin__photo)) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-16);
+    padding: var(--sp-16);
+  }
+
+  .cp-cabin__price {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-4);
+  }
+
+  .cp-cabin__cta {
+    width: 100%;
+    margin: var(--sp-12) 0 0;
+  }
+
+  .sea-request {
+    padding: var(--sp-20);
+  }
+
+  .sea-request__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .departure-dates__list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--sp-8) var(--sp-12);
+  }
+
+  .departure-dates__when {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Телефон ---------- */
+@media (max-width: 560px) {
+  .photoset--strip {
+    --photo-w: calc(50% - var(--sp-4));
+  }
+
+  .photoset--mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .photoset--mosaic.photoset--rest li {
+    flex-basis: calc((100% - var(--sp-8)) / 2);
+  }
+
+  .cp {
+    gap: var(--sp-44);
+    padding-top: var(--sp-12);
+  }
+
+  .cp-intro {
+    gap: var(--sp-8);
+  }
+
+  .cp-intro__title {
+    font-size: var(--fs-28);
+  }
+
+  .cp-intro__facts > div {
+    padding: var(--sp-10) var(--sp-12);
+  }
+
+  .cp-summary {
+    padding: var(--sp-16);
+  }
+
+  .cp-summary > .btn {
+    flex: 1 1 100%;
+    order: 4;
+  }
+
+  /* Узкий экран: цена не должна распирать страницу, единица измерения уходит на вторую строку. */
+  .cp-summary__price b,
+  .cp-summary__price .cruise-price {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .cp-intro__facts dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tourtabs__panel {
+    padding-top: var(--sp-24);
+  }
+
+  .cp-program {
+    gap: var(--sp-8);
+  }
+
+  .cp-day__head {
+    grid-template:
+      "meta toggle" auto
+      "route toggle" auto / minmax(0, 1fr) auto;
+    gap: var(--sp-4) var(--sp-10);
+    padding: var(--sp-10) var(--sp-12);
+  }
+
+  .cp-day__meta {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: meta;
+    align-items: baseline;
+    gap: var(--sp-2) var(--sp-8);
+  }
+
+  .cp-day__title {
+    grid-area: route;
+    font-size: var(--fs-16);
+  }
+
+  .cp-day__toggle {
+    grid-area: toggle;
+  }
+
+  .cp-day__body {
+    padding: var(--sp-16) var(--sp-12);
+  }
+
+  .cp-day__body:has(.cp-visit + .cp-visit) .cp-visit {
+    padding-inline-start: var(--sp-22);
+  }
+
+    .cp-exc__head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-exc__price {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    text-align: left;
+  }
+
+  .cp-specs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-included__group {
+    padding: var(--sp-16);
+  }
+
+  .route-overview__card {
+    padding-inline: var(--sp-14);
+  }
+
+  .route-overview__stops {
+    --route-marker: var(--sp-32);
+  }
+
+  .route-overview__stops li {
+    grid-template-columns: var(--route-marker) minmax(0, 1fr);
+    gap: var(--sp-2) var(--sp-12);
+  }
+
+  .route-overview__marker {
+    grid-row: 1 / span 2;
+  }
+
+  .route-overview__time {
+    grid-column: 2;
+    justify-content: flex-start;
+    gap: var(--sp-8);
+  }
+
+  .route-overview__time:empty {
+    display: none;
+  }
+
+  .cp-booking__intro,
+  .cp-booking__form {
+    padding: var(--sp-16);
+  }
+
+  .cp-booking__form .lead-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-terms__group {
+    padding: var(--sp-16);
+  }
+
+  /* Цена и «Оставить заявку» всегда под рукой, пока основная кнопка ушла с экрана.
+     Стекло: заливка и размытие (blur — в public/assets/css/glass-blur.css). */
+  .cr-mobile-action {
+    position: fixed;
+    right: var(--sp-12);
+    bottom: calc(var(--sp-76) + env(safe-area-inset-bottom));
+    left: var(--sp-12);
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-12);
+    padding: var(--sp-10) var(--sp-10) var(--sp-10) var(--sp-16);
+    border-radius: var(--r-chrome);
+    background: var(--glass);
+    box-shadow: var(--shadow-chrome-glass-scrolled);
+    color: var(--white);
+  }
+
+  .cr-mobile-action b {
+    display: block;
+    font-family: var(--font-head);
+    font-size: var(--fs-20);
+    font-weight: var(--fw-head);
+    white-space: nowrap;
+  }
+
+  .cr-mobile-action .cruise-price__unit {
+    color: inherit;
+    opacity: 0.8;
+  }
+
+  body:has(.cookie-consent) .cr-mobile-action,
+  body:has(.lead-form :focus) .cr-mobile-action {
+    display: none;
+  }
+
+  body:has(.cr-mobile-action) .cp {
+    padding-bottom: var(--sp-120);
+  }
+}
+
+
+/* Узкая правая колонка (планшет в две колонки): цена с «поделиться» сверху, кнопка строкой ниже. */
+@media (min-width: 961px) and (max-width: 1200px) {
+  .cp-summary > .btn {
+    flex: 1 1 100%;
+    order: 4;
+  }
+}
+
+/* ---------- Скелет страницы круиза (loading.tsx) ---------- */
+.skel {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+}
+
+.skel--photo {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-lg);
+}
+
+.skel--line {
+  height: var(--sp-16);
+  border-radius: var(--r-pill);
+}
+
+.skel--title {
+  height: var(--sp-34);
+}
+
+/* ---------- Длинный текст: четыре строки, затухание и «Читать полностью» (ReadMore.tsx) ---------- */
+.readmore {
+  --rm-h: calc(var(--sp-24) * 4);
+  display: grid;
+  gap: var(--sp-4);
+  justify-items: start;
+  min-width: 0;
+}
+
+.readmore__body {
+  width: 100%;
+  height: var(--rm-h);
+  overflow: hidden;
+}
+
+.readmore:not(.is-open) .readmore__body {
+  mask-image: linear-gradient(to bottom, var(--black) 45%, transparent 100%);
+}
+
+.readmore.is-open .readmore__body {
+  height: auto;
+}
+
+.readmore__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: var(--hit);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.readmore__btn .caret {
+  color: var(--muted);
+}
+
+.readmore.is-open .readmore__btn .caret {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+  .readmore__btn:hover {
+    color: var(--brand-ink);
+  }
+}
+
+/* Иконка удобства (SVG Infoflot, линейная 20×20) внутри значка. */
+.cp-cabin__services img {
+  flex: none;
+  width: var(--sp-16);
+  height: var(--sp-16);
+}
+
+/* Свободные каюты категории: номера по палубам. */
+/* Свободные каюты: заголовок с общим числом, по строке на палубу — «Палуба №4» и номера кают зелёными «табличками»,
+   остальные за «+N». */
+/* Блок свёрнут (Disclosure): заголовок «Свободные каюты» со счётчиком, палубы под ним по нажатию. */
+.cp-free__head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.cp-free__head b {
+  color: var(--success-ink);
+  font-weight: 500;
+}
+
+.cp-free__head span {
+  padding: 0 var(--sp-8);
+  border-radius: var(--r-pill);
+  background: var(--success-ink);
+  color: var(--white);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: var(--sp-20);
+}
+
+.cp-free__decks {
+  display: grid;
+  gap: var(--sp-6);
+  margin: var(--sp-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-free__decks > li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-10);
+}
+
+/* Палуба: «Палуба №4» одной строкой, высота как у табличек кают, чтобы строки были ровными. */
+.cp-free__deck {
+  display: inline-flex;
+  align-items: center;
+  min-width: calc(var(--sp-40) * 2 + var(--sp-16));
+  min-height: var(--sp-26);
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+  white-space: nowrap;
+}
+
+.cp-free__cabins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}
+
+/* Номер каюты: табличка на двери — моноширинные цифры, зелёная рамка свободной каюты. */
+.cp-free__cabin,
+.cp-free__more summary {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--sp-44);
+  height: var(--sp-26);
+  padding: 0 var(--sp-6);
+  border: var(--bw-1) solid color-mix(in srgb, var(--success-ink) 35%, transparent);
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--success-ink) 7%, var(--surface));
+  color: var(--ink);
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-free__more {
+  display: contents;
+}
+
+.cp-free__more summary {
+  border-style: dashed;
+  background: var(--surface);
+  color: var(--success-ink);
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.cp-free__more summary::-webkit-details-marker {
+  display: none;
+}
+
+.cp-free__more[open] summary {
+  display: none;
+}
+
+/* Маршрут под заголовком, когда заголовок — название программы. */
+.cp-intro__route {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-16);
+  line-height: 1.45;
+}
+
+/* «Важно» из Infoflot над вкладками: визы, документы, особые условия. */
+/* Блок стоит в сетке .cp (шаг 56 px), а у полосы вкладок свой отступ сверху 24 px: отрицательный отступ снизу
+   оставляет до вкладок 16 px. */
+.cp-important {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-16);
+  margin-bottom: calc(var(--sp-16) - var(--sp-56) - var(--sp-24));
+  padding: var(--sp-16) var(--sp-20);
+  border: var(--bw-2) solid var(--peach);
+  border-radius: var(--r-md);
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+/* Значок «важно» (Lucide badge-alert): крупно (48 px), по вертикальному центру блока, контуром фирменного цвета. */
+.cp-important__icon {
+  flex: none;
+  width: var(--sp-48);
+  height: var(--sp-48);
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cp-important b {
+  display: block;
+  margin-bottom: var(--sp-4);
+}
+
+.cp-important p {
+  margin: 0;
+}
+
+.cp-important p + p {
+  margin-top: var(--sp-6);
+}
+
+/* Анонс круиза (описание и строка под маршрутом из Infoflot): текст вне программы по дням, в подложке цвета плашки
+   «Речной круиз», чтобы не сливался с программой. */
+.cp-program-lead {
+  display: grid;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-20);
+  padding: var(--sp-16) var(--sp-20);
+  border-radius: var(--r-md);
+  background: var(--brand-tint);
+  color: var(--ink);
+}
+
+.cp-program-lead p {
+  margin: 0;
+}
+
+.cp-program-lead__note {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Команда судна: фото в круге, должность и имя. */
+.cp-crew {
+  display: grid;
+  gap: var(--sp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-crew li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+}
+
+.cp-crew__photo {
+  position: relative;
+  flex: none;
+  width: var(--sp-56);
+  height: var(--sp-56);
+  overflow: hidden;
+  border-radius: var(--r-circle);
+  background: var(--fill-2);
+}
+
+.cp-crew__photo img {
+  object-fit: cover;
+}
+
+.cp-crew small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.cp-crew b {
+  font-weight: 500;
+}
+
+/* Схема палуб: на всю ширину вкладки, светлая подложка, прокрутка вбок для узких экранов. */
+.cp-scheme {
+  overflow-x: auto;
+  padding: var(--sp-16);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cp-scheme img {
+  display: block;
+  width: 100%;
+  min-width: calc(var(--sp-40) * 18);
+  height: auto;
+}
+
+.cp-scheme__open {
+  margin: var(--sp-12) 0 0;
+  font-size: var(--fs-14);
+}
+
+.cp-scheme__open a {
+  color: var(--brand-ink);
+  font-weight: 500;
+}
+
+/* Описание судна по разделам Infoflot («Размещение», «Питание»…): заголовок раздела и его абзацы. */
+.cp-ship-section + .cp-ship-section {
+  margin-top: var(--sp-16);
+}
+
+.cp-ship-section h3 {
+  margin: 0 0 var(--sp-6);
+  font-size: var(--fs-16);
+}
+
+.cp-ship-section p {
+  margin: 0;
+}
+
+.cp-ship-section p + p {
+  margin-top: var(--sp-8);
+}
+
+/* Переключатель «Свободные каюты» / «Подробное описание» (CabinPanels.tsx): кнопки в строку, открыта одна панель. */
+.cabin-panels__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8) var(--sp-24);
+}
+
+.cabin-panels__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-10);
+  min-height: var(--sp-32);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-15);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cabin-panels__toggle .caret {
+  color: var(--muted);
+}
+
+.cabin-panels__toggle[aria-expanded="true"] .caret {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+  .cabin-panels__toggle:hover {
+    color: var(--brand-ink);
+  }
+}
+
+.cabin-panels__panel {
+  margin-top: var(--sp-10);
+}
+
+/* Пункт «включено / отдельно»: текст, ссылка на PDF Infoflot и свёрнутые подробности (подпункты, таблица сборов). */
+.cp-list__body {
+  display: grid;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.cp-list__link {
+  color: var(--brand-ink);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cp-list__more .disc__head {
+  justify-content: flex-start;
+  width: auto;
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+/* Подпункты внутри пункта: без галочек, рамок и сетки родительского списка. */
+.cp-list .cp-list__sub {
+  display: grid;
+  gap: var(--sp-4);
+  margin: var(--sp-6) 0 0;
+  padding: 0 0 0 var(--sp-16);
+  list-style: disc;
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+}
+
+.cp-list .cp-list__sub li {
+  display: list-item;
+  padding: 0;
+  border: 0;
+}
+
+/* ---------- «Рекомендуем» и «Смотрите также» под формой заявки (CruiseSimilar.tsx, SimilarRail.tsx) ----------
+   Перенесено с корпсайта (components/tour/tour.css, .tour-similar и .sim-rail). Отличия по правилам этого сайта:
+   у названия при наведении нет подчёркивания, между длительностью и ценой нет точки-разделителя. */
+.cp-cross {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+/* Лента с копиями для бесконечного листания очень широкая: без min-width: 0 секция растягивалась на всю ленту,
+   заголовок уезжал вправо, а лента начиналась со сдвигом. */
+.cp-cross > section {
+  min-width: 0;
+}
+
+/* Под «Смотрите также» сразу крошки: нижний отступ страницы круиза меньше обычного. */
+.cp:has(> .cp-cross) {
+  padding-bottom: var(--sp-16);
+}
+
+.cruise-similar__title {
+  margin: 0 0 var(--sp-8);
+  color: var(--title-color);
+  font-size: clamp(22px, 2.2vw, 28px);
+  text-align: center;
+}
+
+.sim-rail {
+  --rail-arrow-top: calc(50% - var(--sp-8));
+  position: relative;
+}
+
+.sim-rail__list {
+  --fade: 56px;
+  display: flex;
+  gap: var(--sp-16);
+  margin: 0;
+  /* Поля вокруг — под тень карточек: лента обрезает всё за своей рамкой. */
+  padding: var(--sp-8) var(--sp-4) var(--sp-24);
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--sp-4);
+  scrollbar-width: none;
+  outline: none;
+}
+
+.sim-rail__list.is-fade-right {
+  mask-image: linear-gradient(to right, var(--black) calc(100% - var(--fade)), transparent 100%);
+}
+
+.sim-rail__list.is-fade-left {
+  mask-image: linear-gradient(to right, transparent 0, var(--black) var(--fade));
+}
+
+.sim-rail__list.is-fade-left.is-fade-right {
+  mask-image: linear-gradient(to right, transparent 0, var(--black) var(--fade), var(--black) calc(100% - var(--fade)), transparent 100%);
+}
+
+.sim-rail__list::-webkit-scrollbar {
+  display: none;
+}
+
+.sim-rail__list:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--sp-4);
+  border-radius: var(--r-md);
+}
+
+.sim-rail__list > li {
+  flex: 0 0 260px;
+  height: 300px;
+  scroll-snap-align: start;
+}
+
+@media (max-width: 560px) {
+  .sim-rail__list {
+    --fade: 28px;
+    gap: var(--sp-12);
+    margin-inline: calc(var(--sp-16) * -1);
+    padding-inline: var(--sp-16);
+    scroll-padding-inline: var(--sp-16);
+  }
+
+  .sim-rail__list > li {
+    flex-basis: min(74vw, 280px);
+  }
+}
+
+.cruise-similar__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  height: 100%;
+  padding-bottom: var(--sp-12);
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+}
+
+.cruise-similar__img {
+  position: relative;
+  flex: none;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--bg-alt);
+}
+
+.cruise-similar__img img {
+  object-fit: cover;
+}
+
+.cruise-similar__name {
+  display: -webkit-box;
+  margin: var(--sp-6) var(--sp-12) 0;
+  overflow: hidden;
+  color: var(--ink-title);
+  font-size: var(--fs-15);
+  font-weight: 500;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cruise-similar__route {
+  display: -webkit-box;
+  margin: 0 var(--sp-12);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-13);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+@media (hover: hover) {
+  .cruise-similar__name:hover {
+    color: var(--brand-ink);
+  }
+}
+
+.cruise-similar__name:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--sp-2);
+  border-radius: var(--r-xs);
+}
+
+/* Низ карточки: длительность и цена слева, кнопка перехода справа. */
+.cruise-similar__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  margin: auto var(--sp-12) 0;
+}
+
+.cruise-similar__meta {
+  display: grid;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.cruise-similar__price {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.cruise-similar__go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--sp-38);
+  height: var(--sp-38);
+  border-radius: var(--r-circle);
+  background: var(--brand-gradient);
+  color: var(--on-brand);
+  box-shadow: var(--shadow-iconbtn-rest);
+  transition: box-shadow var(--dur-slow) var(--ease);
+}
+
+.cruise-similar__go svg {
+  width: var(--sp-18);
+  height: var(--sp-18);
+}
+
+@media (hover: hover) {
+  .cruise-similar__go:hover {
+    box-shadow: var(--shadow-iconbtn-hover);
+  }
+}
+
+/* «Смотрите также» — пилюли, как .landing-about__links на корпсайте. */
+.cp-related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.cp-related span {
+  margin-right: var(--sp-4);
+}
+
+.cp-related a {
+  padding: var(--sp-6) var(--sp-14);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--brand) 13%, transparent);
+  color: var(--ink);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .cp-related a:hover {
+    background: var(--brand-pink);
+  }
+}
+
+.cp-related a:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--sp-2);
+}

@@ -1,19 +1,34 @@
+import { parsePortProgram, type ProgramBlock } from "./program";
+
 /* Живые данные круиза из Infoflot API для страницы /kruiz/[id]: программа с портами, фото городов и экскурсиями,
    каюты с описаниями, фото и удобствами, теплоход (описание, характеристики, палубы, фото), включено в цену,
    скидки и спецпредложения, документы. Только на сервере: ключ INFOFLOT_KEY не попадает в браузер.
    Каждый вызов кэшируется (круиз и каюты 10 минут, теплоход час). Не ответил API - страница строится из каталога. */
 
+import { cleanTitle } from "@/lib/lightspeed/catalog.mjs";
+
 const BASE = "https://restapi.infoflot.com";
 
-async function call<T>(path: string, revalidate = 600): Promise<T | null> {
+/* Кэш живых данных заезда (каюты, цены, программа) короткий: 2 минуты. Свободные каюты быстро расходятся, а менеджер
+   подтверждает наличие вручную; судно (редко меняется) кэшируется на час, см. fetchCruiseDetails. */
+async function call<T>(path: string, revalidate = 120): Promise<T | null> {
   const key = process.env.INFOFLOT_KEY;
   if (!key) return null;
-  try {
-    const res = await fetch(`${BASE}${path}`, { headers: { "x-api-key": key }, next: { revalidate }, signal: AbortSignal.timeout(20_000) });
-    return res.ok ? ((await res.json()) as T) : null;
-  } catch {
-    return null;
+  /* Один повтор, но только если первая попытка упала быстро (сброс соединения, 5xx, 429): тогда страница не остаётся без
+     программы и кают из-за случайного сбоя. Если API молчал до таймаута, второй раз ждать пользователя не заставляем. */
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const started = Date.now();
+    try {
+      const res = await fetch(`${BASE}${path}`, { headers: { "x-api-key": key }, next: { revalidate }, signal: AbortSignal.timeout(10_000) });
+      if (res.ok) return (await res.json()) as T;
+      if (res.status < 500 && res.status !== 429) return null;
+    } catch {
+      /* сеть или таймаут: решаем ниже по времени */
+    }
+    if (Date.now() - started > 3_000) return null;
+    await new Promise((resolve) => setTimeout(resolve, 400));
   }
+  return null;
 }
 
 /* ---------- Типы для страницы ---------- */
@@ -36,7 +51,7 @@ export type Port = {
   arrival: string | null;
   departure: string | null;
   timeHidden: boolean;
-  text: string[];
+  program: ProgramBlock[];
   photos: string[];
   excursions: Excursion[];
 };
@@ -44,12 +59,26 @@ export type Port = {
 export type CabinCategory = {
   id: string;
   name: string;
+  hotel: boolean;
   text: string[];
   price: number;
   oldPrice: number | null;
   discount: number;
   services: string[];
+  /** Иконка удобства из Infoflot по его названию (как в services), если есть. */
+  serviceIcons: Record<string, string>;
   photos: string[];
+  /** Свободные каюты этой категории: номер и палуба (статус каюты 0 в /cruises/{id}/cabins). */
+  freeCabins: { name: string; deck: string }[];
+};
+
+export type CruiseDiscount = {
+  name: string;
+  amount: number;
+  start?: string;
+  end?: string;
+  text: string[];
+  surcharge: boolean;
 };
 
 export type ShipInfo = {
@@ -63,29 +92,48 @@ export type ShipInfo = {
   photos: { url: string; caption: string }[];
   video: string | null;
   operator: string;
+  /** Описание по разделам: вступление (title null), затем «Размещение», «Питание» и т. д. */
+  sections: { title: string | null; text: string[] }[];
+  /** Тип судна из Infoflot («Судно на воздушной подушке (дневное)», «Ледокол»). */
+  type: string;
+  /** Капитан, круиз-директор, шеф ресторана (с фото, если есть). */
+  crew: { role: string; name: string; photo: string | null }[];
 };
 
 export type Offer = { title: string; text: string[] };
 
+/** Пункт «включено / оплачивается отдельно»: главная строка, подробности (подпункты, скрытая таблица сборов) и ссылка на PDF. */
+export type TermItem = { text: string; details: string[]; link: string | null };
+
 export type CruiseDetails = {
+  shipCover?: string;
   ports: Port[];
-  include: string[];
-  additional: string[];
+  include: TermItem[];
+  additional: TermItem[];
   cabins: CabinCategory[];
   dues: { port?: number; service?: number; fuel?: number } | null;
   ship: ShipInfo | null;
   gallery: string[];
   offers: Offer[];
-  discounts: string[];
+  discounts: CruiseDiscount[];
   docs: { pdf?: string; doc?: string; map?: string };
   capacity: { total: number; free: number } | null;
   childAge: string | null;
+  /** Название программы («Байкальская экспедиция»), если у круиза оно есть. */
+  title: string | null;
+  nights: number | null;
+  /** Описание круиза, строка под маршрутом («Русскоязычный сервис на борту») и «Важно» (визы, документы). */
+  description: string[];
+  routeNote: string | null;
+  important: string[];
+  /** Схема палуб: SVG круиза или судна и картинка PNG судна. */
+  deckScheme: { svg: string | null; image: string | null } | null;
 };
 
 /* ---------- Очистка текста ---------- */
 
-const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", quot: '"', laquo: "«", raquo: "»", ndash: "–", mdash: "—", hellip: "…", lt: "<", gt: ">", apos: "'", bull: "•", middot: "·", deg: "°", sup2: "²", euro: "€" };
-const decode = (s: string) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&(\w+);/g, (m, n) => ENTITIES[n] ?? m);
+const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", quot: '"', laquo: "«", raquo: "»", ndash: "–", mdash: "—", hellip: "…", lt: "<", gt: ">", apos: "'", bull: "•", middot: "·", deg: "°", sup2: "²", sup3: "³", euro: "€", asymp: "≈", times: "×", plusmn: "±", minus: "−", le: "≤", ge: "≥", ne: "≠", rarr: "→", larr: "←", copy: "©", reg: "®", trade: "™", frac12: "½", frac14: "¼", frac34: "¾", ensp: " ", emsp: " ", thinsp: " ", shy: "", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", bdquo: "„", sect: "§", para: "¶" };
+const decode = (s: string) => s.replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&(\w+);/g, (m, n) => ENTITIES[n] ?? m);
 
 /** HTML из API -> абзацы обычного текста. Чужую разметку на страницу не пускаем. */
 export function paragraphs(html: string | null | undefined): string[] {
@@ -127,6 +175,7 @@ type RawExcursion = {
   included?: number | boolean; timeStart?: string; timeEnd?: string; images?: unknown;
 };
 type RawCruise = {
+  ship?: { photo?: { path?: string } };
   timetable?: {
     place?: string; dateArrival?: string | null; dateDeparture?: string | null; description?: string | null; hideDate?: boolean; hideTime?: boolean;
     excursions?: RawExcursion[] | null; cityImages?: { filename?: string }[] | null;
@@ -136,18 +185,22 @@ type RawCruise = {
   include?: string; additional?: string;
   photos?: unknown[];
   sug?: { title?: string; descr?: string }[];
-  discounts?: { type?: { name?: string }; values?: { amount?: number }[] }[];
+  discounts?: { type?: { name?: string }; values?: { amount?: number; title?: string; description?: string; timeStart?: string; timeEnd?: string }[] }[];
   timetablePdf?: string; timetableDoc?: string; map?: string;
   cabinCapacity?: { total?: number; free?: number };
   childAge?: string | null;
+  beautifulName?: string | null; nights?: number | null; description?: string | null; routeBottomText?: string | null; important?: string | null;
 };
 type RawCabins = {
   prices?: Record<string, {
     type_name?: string; type_description?: string;
-    prices?: { default?: number; main_bottom?: { adult?: number } | number; discount_percent?: number };
-    services?: { name?: string }[] | Record<string, { name?: string }>;
+    prices?: { default?: number; main_bottom?: { adult?: number } | number; default_currencies?: { rub?: number }; main_bottom_currencies?: { rub?: number }; discount_percent?: number };
+    services?: { name?: string; icon?: string }[] | Record<string, { name?: string; icon?: string }>;
   }>;
   cruiseDues?: { portDueSize?: number; serviceDueSize?: number; fuelDueSize?: number } | null;
+  /* Каюты поштучно: статус 0 — свободна (сверено с cabinCapacity.free). */
+  cabins?: Record<string, { name?: string; type_id?: number; deck?: string; status?: number }> | { name?: string; type_id?: number; deck?: string; status?: number }[];
+  svgScheme?: { url?: string } | null;
 };
 type RawShip = {
   name?: string; stars?: number; operatorBrandName?: string; operatorName?: string; descriptionBig?: string; description?: string; video?: string;
@@ -155,9 +208,71 @@ type RawShip = {
   decks?: { name?: string; position?: number }[];
   photos?: { filename?: string; description?: string }[];
   cabinTypes?: { id?: number; photos?: string[] }[];
+  typeName?: string;
+  captain?: string; criuseDirector?: string; restaurantDirector?: string;
+  files?: {
+    scheme?: { path?: string } | null;
+    captainPhoto?: { path?: string } | null; cruiseDirectorPhoto?: { path?: string } | null; restaurantDirectorPhoto?: { path?: string } | null;
+  };
+  svgScheme?: { url?: string } | null;
 };
 
-const lines = (items?: { title?: string }[]) => (items ?? []).map((i) => plain(i.title)).filter(Boolean);
+const usefulLines = (items: string[]) => [...new Set(items.map((item) => item.replace(/^[•–—-]\s+/, "").trim()).filter((item) => /[\p{L}\p{N}]/u.test(item)))];
+/* Пункт Infoflot — это кусок HTML: первая строка — сам пункт, дальше подпункты «•», скрытый аккордеон (например, таблица
+   портовых сборов по сезонам) и ссылка «(ознакомиться)» на PDF. Раньше всё резалось в плоский список, и каждая строка таблицы
+   становилась отдельным пунктом с галочкой. Теперь один пункт API — один пункт на сайте, остальное в подробностях. */
+const OPEN_LINK = /\s*\(\s*ознакомиться\s*\)\s*/giu;
+function termItems(items?: { title?: string }[]): TermItem[] {
+  const out: TermItem[] = [];
+  for (const item of items ?? []) {
+    const html = item.title ?? "";
+    const href = html.match(/href="(https?:\/\/[^"]+)"/u)?.[1]?.replace(/&amp;/g, "&") ?? null;
+    const rows = usefulLines(paragraphs(html)).map((l) => l.replace(OPEN_LINK, " ").replace(/^[•·]\s*/u, "").trim()).filter(Boolean);
+    if (!rows.length) continue;
+    const [text, ...details] = rows;
+    if (out.some((t) => t.text === text)) continue;
+    out.push({ text: text.replace(/[:\s]+$/u, ""), details, link: href });
+  }
+  return out;
+}
+const asTerms = (lines: string[]): TermItem[] => lines.map((text) => ({ text, details: [], link: null }));
+
+/* Описание судна Infoflot: заголовки разделов — отдельные <strong>…<br></strong> вне абзацев («РАЗМЕЩЕНИЕ», «ПИТАНИЕ»).
+   Внутри абзацев <strong> тоже бывает («На завтрак:»), но без <br> перед закрытием — его не трогаем.
+   Заголовки капсом приводим к обычному виду: «Размещение». Пустые разделы отбрасываем. */
+const SECTION_HEAD = /<strong>\s*(?:<span[^>]*>)?([^<]*)(?:<\/span>)?\s*<br\s*\/?>\s*<\/strong>/giu;
+function shipSections(html: string | null | undefined): { title: string | null; text: string[] }[] {
+  if (!html) return [];
+  const out: { title: string | null; text: string[] }[] = [];
+  let title: string | null = null;
+  let last = 0;
+  const push = (chunk: string) => {
+    const text = usefulLines(paragraphs(chunk));
+    if (text.length) out.push({ title, text });
+  };
+  for (const m of html.matchAll(SECTION_HEAD)) {
+    push(html.slice(last, m.index));
+    const raw = plain(m[1]);
+    title = raw ? (raw === raw.toUpperCase() ? raw[0] + raw.slice(1).toLowerCase() : raw) : null;
+    last = m.index! + m[0].length;
+  }
+  push(html.slice(last));
+  return out;
+}
+
+/* Шаблонные описания Infoflot приходят парами строк «Экскурсии, включенные в стоимость» / «Нет»: подпись без точки и короткое
+   значение. Склеиваем в одну строку «Экскурсии, включенные в стоимость: нет», иначе в анонсе висит отдельное «Нет». */
+function labelPairs(lines: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const label = lines[i], value = lines[i + 1];
+    if (value && !/[.!?:;»"]$/u.test(label) && label.length <= 60 && value.length <= 40 && !/[.!?]$/u.test(value)) {
+      out.push(`${label}: ${value[0].toLowerCase()}${value.slice(1)}`);
+      i++;
+    } else out.push(label);
+  }
+  return out;
+}
 
 /* ---------- Загрузка ---------- */
 
@@ -174,7 +289,7 @@ export async function fetchCruiseDetails(id: number, shipId?: number): Promise<C
     arrival: t.hideDate ? null : (t.dateArrival?.slice(0, 16).replace(" ", "T") ?? null),
     departure: t.hideDate ? null : (t.dateDeparture?.slice(0, 16).replace(" ", "T") ?? null),
     timeHidden: !!t.hideTime,
-    text: paragraphs(t.description),
+    program: parsePortProgram(t.description, t.place ?? ""),
     photos: (t.cityImages ?? []).map((p) => p.filename).filter((u): u is string => !!u).slice(0, 4),
     excursions: (t.excursions ?? []).map((e) => ({
       id: e.id ?? 0,
@@ -190,37 +305,52 @@ export async function fetchCruiseDetails(id: number, shipId?: number): Promise<C
     })).filter((e) => e.name),
   }));
 
+  const freeByType = new Map<string, { name: string; deck: string }[]>();
+  for (const k of Array.isArray(cab?.cabins) ? cab.cabins : Object.values(cab?.cabins ?? {})) {
+    if (k.status !== 0 || k.type_id == null || !k.name) continue;
+    const list = freeByType.get(String(k.type_id)) ?? [];
+    list.push({ name: String(k.name), deck: plain(k.deck) });
+    freeByType.set(String(k.type_id), list);
+  }
   const cabinPhotos = new Map((s?.cabinTypes ?? []).map((t) => [String(t.id), (t.photos ?? []).slice(0, 6)]));
   const cabins: CabinCategory[] = Object.entries(cab?.prices ?? {})
     .map(([cid, p]) => {
       const mb = p.prices?.main_bottom;
-      const main = typeof mb === "number" ? mb : mb?.adult;
-      const def = p.prices?.default;
-      const price = main ?? def ?? 0;
+      const main = p.prices?.main_bottom_currencies?.rub ?? (typeof mb === "number" ? mb : mb?.adult);
+      const def = p.prices?.default_currencies?.rub ?? p.prices?.default;
+      const price = main && main > 0 ? main : def ?? 0;
       const services = Array.isArray(p.services) ? p.services : Object.values(p.services ?? {});
+      const serviceIcons: Record<string, string> = {};
+      for (const x of services) { const n = plain(x.name); if (n && x.icon) serviceIcons[n] = x.icon; }
+      /* «Смотреть видеопрезентацию каюты» — ссылка в HTML, после разбора остаётся текстом без ссылки: убираем. */
+      const text = usefulLines(paragraphs(p.type_description)).filter((line) => !/^смотреть\s+видео/iu.test(line));
       return {
         id: cid,
-        name: p.type_name ?? "Каюта",
-        text: paragraphs(p.type_description),
+        name: plain(p.type_name) || "Каюта",
+        hotel: /размещени\p{L}*\s+в\s+[^.!?]*(?:гостиниц|отел)/iu.test(text.join(" ")),
+        text,
         price,
         oldPrice: def && price && def > price ? def : null,
         discount: Math.round(p.prices?.discount_percent ?? 0),
-        services: [...new Set(services.map((x) => plain(x.name)).filter(Boolean))],
+        services: usefulLines(services.map((x) => plain(x.name))),
+        serviceIcons,
         photos: cabinPhotos.get(cid) ?? [],
+        freeCabins: (freeByType.get(cid) ?? []).sort((a, b) => a.name.localeCompare(b.name, "ru", { numeric: true })),
       };
     })
     .filter((x) => x.price > 0)
     .sort((a, b) => a.price - b.price);
 
-  const inc = lines(c?.includedInPrice?.items);
-  const add = lines(c?.notIncludedInPrice?.items);
+  const inc = termItems(c?.includedInPrice?.items);
+  const add = termItems(c?.notIncludedInPrice?.items);
   const d = cab?.cruiseDues;
   const tech = s?.techSpecifications;
 
   return {
+    shipCover: c?.ship?.photo?.path,
     ports,
-    include: inc.length ? inc : paragraphs(c?.include),
-    additional: add.length ? add : paragraphs(c?.additional),
+    include: inc.length ? inc : asTerms(usefulLines(paragraphs(c?.include))),
+    additional: add.length ? add : asTerms(usefulLines(paragraphs(c?.additional))),
     cabins,
     dues: d ? { port: d.portDueSize, service: d.serviceDueSize, fuel: d.fuelDueSize } : null,
     ship: s
@@ -235,18 +365,43 @@ export async function fetchCruiseDetails(id: number, shipId?: number): Promise<C
           photos: (s.photos ?? []).map((p) => ({ url: p.filename ?? "", caption: plain(p.description) })).filter((p) => p.url),
           video: s.video || null,
           operator: plain(s.operatorBrandName || s.operatorName || ""),
+          sections: shipSections(s.descriptionBig || s.description),
+          type: plain(s.typeName),
+          crew: [
+            { role: "Капитан", name: plain(s.captain), photo: s.files?.captainPhoto?.path ?? null },
+            { role: "Круиз-директор", name: plain(s.criuseDirector), photo: s.files?.cruiseDirectorPhoto?.path ?? null },
+            { role: "Шеф ресторана", name: plain(s.restaurantDirector), photo: s.files?.restaurantDirectorPhoto?.path ?? null },
+          ].filter((m) => m.name),
         }
       : null,
     gallery: (c?.photos ?? []).map(photoUrl).filter((u): u is string => !!u),
     offers: (c?.sug ?? []).map((o) => ({ title: plain(o.title), text: paragraphs(o.descr) })).filter((o) => o.title && o.text.length),
-    discounts: (c?.discounts ?? [])
-      .map((x) => {
-        const amounts = [...new Set((x.values ?? []).map((v) => v.amount).filter((a): a is number => typeof a === "number"))].sort((a, b) => a - b);
-        return x.type?.name && amounts.length ? `${x.type.name}: ${amounts.length > 1 ? `${amounts[0]}–${amounts[amounts.length - 1]}` : amounts[0]}%` : "";
-      })
-      .filter(Boolean),
+    discounts: (c?.discounts ?? []).flatMap(({ type, values }) => (values ?? []).flatMap((value) => {
+      const name = plain(value.title) || plain(type?.name);
+      if (!name || typeof value.amount !== "number" || value.amount === 0) return [];
+      return [{ name, amount: value.amount, start: value.timeStart?.slice(0, 10), end: value.timeEnd?.slice(0, 10),
+        text: usefulLines(paragraphs(value.description)), surcharge: /доплат|нацен/iu.test(name) }];
+    })),
     docs: { pdf: c?.timetablePdf, doc: c?.timetableDoc, map: c?.map },
     capacity: c?.cabinCapacity?.total ? { total: c.cabinCapacity.total, free: c.cabinCapacity.free ?? 0 } : null,
     childAge: c?.childAge ?? null,
+    title: cleanTitle(plain(c?.beautifulName)),
+    nights: c?.nights || null,
+    ...(() => {
+      /* Анонс не повторяет «Важно»: Infoflot кладёт одну и ту же фразу про визу и туда, и в строку под маршрутом. */
+      const important = usefulLines(paragraphs(c?.important));
+      const known = important.join(" ").toLowerCase();
+      const fresh = (text: string) => text.split(/(?<=[.!?])\s+/u).filter((x) => x && !known.includes(x.replace(/[.!?]$/u, "").toLowerCase())).join(" ").trim();
+      const routeNote = fresh(plain(c?.routeBottomText)) || null;
+      /* И описание не повторяет строку под маршрутом (бывает одна и та же фраза в обоих полях). */
+      const description = labelPairs(usefulLines(paragraphs(c?.description))).map(fresh)
+        .filter((x) => x && !(routeNote && routeNote.toLowerCase().includes(x.replace(/[.!?]$/u, "").toLowerCase())));
+      return { important, description, routeNote };
+    })(),
+    deckScheme: (() => {
+      const svg = cab?.svgScheme?.url || s?.svgScheme?.url || null;
+      const image = s?.files?.scheme?.path || null;
+      return svg || image ? { svg: svg ? encodeURI(decodeURI(svg)) : null, image } : null;
+    })(),
   };
 }

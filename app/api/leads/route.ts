@@ -8,7 +8,7 @@ const KINDS: LeadKind[] = ["callback", "question", "custom", "cruise"];
 const LIMIT = 300;
 const FIELDS: (keyof LeadFields)[] = [
   "name", "phone", "email", "comment", "date", "count", "where", "question", "contact",
-  "cruiseId", "cruise", "cabin", "adults", "children",
+  "cruiseId", "cruise", "cabin", "cabinNumber", "deck", "adults", "children",
 ];
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");

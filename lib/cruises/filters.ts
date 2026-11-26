@@ -6,15 +6,30 @@ export type Filters = {
   daysMin?: number;
   daysMax?: number;
   priceMax?: number;
+  /** Фильтры колонок таблицы: подстрока в маршруте и в названии судна. */
+  routeText?: string;
+  shipText?: string;
   city: number[];
   river: number[];
   ship: number[];
   point: number[];
-  sort: "date" | "price" | "days";
+  sort: Sort;
   page: number;
   /** Вид круиза: пресет посадочной (в адрес не попадает). По умолчанию - речные. */
   sea?: boolean;
 };
+
+/** Сортировки выдачи (значения те же, что понимает lightspeed: lib/lightspeed/catalog.mjs). */
+export const SORTS = [
+  { value: "date", label: "По дате отправления" },
+  { value: "price", label: "Сначала дешевле" },
+  { value: "price-desc", label: "Сначала дороже" },
+  { value: "days", label: "Сначала короткие" },
+  { value: "days-desc", label: "Сначала длинные" },
+  { value: "discount", label: "С большей скидкой" },
+] as const;
+export type Sort = (typeof SORTS)[number]["value"];
+const isSort = (v: string | undefined): v is Sort => SORTS.some((s) => s.value === v);
 
 export const EMPTY: Filters = { city: [], river: [], ship: [], point: [], sort: "date", page: 1 };
 export const PAGE_SIZE = 24;
@@ -29,6 +44,13 @@ export function filterError(f: Filters): string | null {
 }
 
 export type Params = Record<string, string | string[] | undefined>;
+
+export type CatalogView = "grid" | "list" | "table";
+
+/* «compact» был третьим видом до таблицы: старые ссылки открывают таблицу. */
+export function catalogView(value: Params[string] | null): CatalogView {
+  return value === "list" ? "list" : value === "table" || value === "compact" ? "table" : "grid";
+}
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const num = (v: string | undefined) => {
@@ -47,11 +69,13 @@ export function fromParams(p: Params | URLSearchParams): Filters {
     daysMin: num(get("dn_ot")),
     daysMax: num(get("dn_do")),
     priceMax: num(get("cena_do")),
+    routeText: get("marshrut")?.trim() || undefined,
+    shipText: get("sudno")?.trim() || undefined,
     city: ids(get("gorod")),
     river: ids(get("reka")),
     ship: ids(get("teplohod")),
     point: ids(get("port")),
-    sort: sort === "price" || sort === "days" ? sort : "date",
+    sort: isSort(sort) ? sort : "date",
     page: Math.max(1, num(get("page")) ?? 1),
   };
 }
@@ -69,6 +93,8 @@ export function toParams(f: Filters, preset: Partial<Filters> = {}): URLSearchPa
   put("dn_ot", f.daysMin, preset.daysMin);
   put("dn_do", f.daysMax, preset.daysMax);
   put("cena_do", f.priceMax, preset.priceMax);
+  put("marshrut", f.routeText, preset.routeText);
+  put("sudno", f.shipText, preset.shipText);
   put("gorod", f.city, preset.city);
   put("reka", f.river, preset.river);
   put("teplohod", f.ship, preset.ship);
@@ -85,6 +111,8 @@ export function toQuery(f: Filters, today: string) {
     daysMin: f.daysMin,
     daysMax: f.daysMax,
     priceMax: f.priceMax,
+    routeText: f.routeText,
+    shipText: f.shipText,
     minFree: 1,
     sea: f.sea ?? false,
     city: f.city,

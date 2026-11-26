@@ -1,0 +1,99 @@
+/* Модалка заявки на круиз (CruiseLeadModal.tsx). Окно, поля и кнопки — общие .cbm (CallbackModal.css),
+   здесь только карточка «что выбрано» над формой и сноска про детский тариф. */
+
+.clm__summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sp-12);
+  align-items: start;
+  margin-bottom: var(--sp-16);
+  padding: var(--sp-12);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+}
+
+.clm__photo {
+  width: 96px;
+  height: 72px;
+  border-radius: var(--r-sm);
+  object-fit: cover;
+}
+
+.clm__info {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+  line-height: 1.35;
+}
+
+.clm__info > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.clm__route {
+  color: var(--ink);
+  font-size: var(--fs-15);
+  line-height: 1.3;
+}
+
+.clm__muted {
+  color: var(--muted);
+}
+
+/* Выбранное человеком (категория, номер каюты) — заметнее остального. */
+.clm__pick {
+  color: var(--ink);
+}
+
+.clm__price {
+  display: grid;
+  justify-items: end;
+  gap: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.clm__price b {
+  color: var(--ink);
+  font-size: var(--fs-18);
+  line-height: 1.2;
+}
+
+.clm__price small {
+  color: var(--muted);
+  font-size: var(--fs-12);
+}
+
+.clm__total {
+  margin-top: var(--sp-4);
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.clm__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+@media (max-width: 560px) {
+  .clm__summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .clm__photo {
+    display: none;
+  }
+
+  .clm__price {
+    justify-items: start;
+    text-align: left;
+  }
+}

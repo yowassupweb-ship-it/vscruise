@@ -1,90 +1,141 @@
-import Image from "next/image";
-
 import Price from "@/components/cruise/Price";
 import { dateRu, plural } from "@/lib/cruises/format";
 import type { Excursion, Port } from "@/lib/cruises/api";
+import Disclosure from "./Disclosure";
+import PhotoSet from "./PhotoSet";
+import PortProgram from "./PortProgram";
+import ReadMore from "./ReadMore";
 
 const time = (iso: string | null) => (iso ? iso.slice(11, 16) : "");
 
-function Visit({ port }: { port: Port }) {
+export function PortTime({ port }: { port: Pick<Port, "arrival" | "departure" | "timeHidden"> }) {
   const a = time(port.arrival), d = time(port.departure);
-  if (port.timeHidden || !a) return null;
+  if (port.timeHidden || (!a && !d)) return null;
   /* Начало и конец в 00:00/23:59 - служебные значения целого дня в порту, не время отхода. */
   const wholeDay = a === "00:00" && (d === "23:59" || d === "00:00");
   if (wholeDay) return <span>Стоянка весь день</span>;
-  return a === d ? <span>{a}</span> : <span>{a} — {d || "…"}</span>;
+  return !a || !d || a === d ? <span>{a || d}</span> : <span>{a} — {d}</span>;
 }
 
+/* Текст программы маршрута показывается целиком: его читают подряд, разворачивать каждый абзац — слишком много нажатий.
+   Длинные описания экскурсий (от этого числа знаков) сворачиваются: четыре строки и «Читать полностью», иначе одна
+   экскурсия занимает пол-экрана. День по-прежнему сворачивается целиком (Disclosure). */
+const LONG_EXCURSION = 600;
+const textLength = (lines: string[]) => lines.reduce((n, l) => n + l.length, 0);
+
+/* Текст экскурсии приходит строками, пункты начинаются с «•»: собираем их в список, подписи с двоеточием выделяем. */
+function ExcursionText({ lines }: { lines: string[] }) {
+  const nodes = [];
+  for (let i = 0; i < lines.length; i++) {
+    const bullet = (t: string) => /^[•·]\s*/.test(t);
+    if (bullet(lines[i])) {
+      const items = [];
+      while (i < lines.length && bullet(lines[i])) items.push(lines[i++].replace(/^[•·]\s*/, ""));
+      i--;
+      nodes.push(<ul className="cp-visit__list" key={i}>{items.map((t, k) => <li key={k}>{t}</li>)}</ul>);
+    } else {
+      nodes.push(<p className={lines[i].endsWith(":") ? "cp-visit__lead" : undefined} key={i}>{lines[i]}</p>);
+    }
+  }
+  return <>{nodes}</>;
+}
+
+/* Экскурсия: плоская карточка. Название, условия и цена всегда на виду, под ними текст целиком. */
 function ExcursionItem({ e }: { e: Excursion }) {
   const meta = [e.kind, e.length && `${e.length}`, e.start && e.end && e.start !== e.end ? `${e.start}–${e.end}` : ""].filter(Boolean).join(" · ");
   return (
     <li className="cp-exc">
-      <details>
-        <summary>
-          <span className="cp-exc__name">{e.name}</span>
-          <span className="cp-exc__meta">{meta}</span>
-          <span className={`cp-exc__price${e.included ? " is-included" : ""}`}>
-            {e.included ? "Включена в стоимость" : e.priceAdult > 0 ? <>за доп. плату: <Price value={e.priceAdult} /></> : "по запросу"}
-          </span>
-        </summary>
-        <div className="cp-exc__body">
-          {e.text.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-          {!e.included && e.priceChild > 0 && <p className="cp-exc__child">Детям: <Price value={e.priceChild} /></p>}
-        </div>
-      </details>
+      <div className="cp-exc__head">
+        <span className="cp-exc__name">{e.name}</span>
+        {meta && <span className="cp-exc__meta">{meta}</span>}
+        <span className={`cp-exc__price${e.included ? " is-included" : ""}`}>
+          {e.included ? "Включена в стоимость" : e.priceAdult > 0 ? <Price value={e.priceAdult} /> : "Цена по запросу"}
+        </span>
+      </div>
+      {(e.text.length > 0 || (!e.included && e.priceChild > 0)) && (() => {
+        const body = (
+          <div className="cp-exc__body">
+            <ExcursionText lines={e.text} />
+            {!e.included && e.priceChild > 0 && <p className="cp-exc__child">Детям: <Price value={e.priceChild} /></p>}
+          </div>
+        );
+        return textLength(e.text) > LONG_EXCURSION ? <ReadMore>{body}</ReadMore> : body;
+      })()}
     </li>
   );
 }
 
-/* Программа по портам: день, город, время стоянки, описание порта, фото города и экскурсии. Экскурсии свёрнуты,
-   текст раскрывается без скриптов (details), поэтому страница полностью читается и без JS. */
+function PortVisit({ port }: { port: Port }) {
+  const paid = port.excursions.filter((excursion) => !excursion.included).length;
+  return (
+    <li className="cp-visit">
+      <div className="cp-visit__head">
+        <h3>{port.place}</h3>
+        <PortTime port={port} />
+      </div>
+      {port.program.length > 0 && <div className="cp-visit__text"><PortProgram blocks={port.program} /></div>}
+      <PhotoSet photos={[...new Set(port.photos)]} label={`Фото: ${port.place}`} />
+      {port.excursions.length > 0 && (
+        <div className="cp-day__excursions">
+          <p className="cp-day__excursions-title">
+            {port.excursions.length} {plural(port.excursions.length, "вариант экскурсии", "варианта экскурсий", "вариантов экскурсий")}
+            {paid > 0 && (paid === port.excursions.length ? " за дополнительную плату" : ", часть за дополнительную плату")}
+          </p>
+          <ul>
+            {port.excursions.map((excursion, index) => (
+              <ExcursionItem key={`${excursion.id}-${index}`} e={excursion} />
+            ))}
+          </ul>
+        </div>
+      )}
+    </li>
+  );
+}
+
 export default function CruiseProgram({ ports, startDay }: { ports: Port[]; startDay: string }) {
-  if (!ports.length) return null;
   const base = Date.parse(`${startDay}T00:00:00Z`);
-  const dayNo = (p: Port) => (p.arrival ? Math.round((Date.parse(`${p.arrival.slice(0, 10)}T00:00:00Z`) - base) / 86_400_000) + 1 : null);
+  /* Фото города привязаны к остановке и повторяются при каждом заходе (отправление и возвращение в тот же город):
+     показываем снимок один раз, при первом упоминании. */
+  const shown = new Set<string>();
+  const stops = ports.map((port) => {
+    const fresh = [...new Set(port.photos)].filter((url) => !shown.has(url));
+    fresh.forEach((url) => shown.add(url));
+    return { ...port, photos: fresh };
+  });
+  const days: { date: string | undefined; ports: Port[] }[] = [];
+  for (const port of stops) {
+    const date = port.arrival?.slice(0, 10);
+    const previous = days.at(-1);
+    if (date && previous?.date === date) previous.ports.push(port);
+    else days.push({ date, ports: [port] });
+  }
 
   return (
     <ol className="cp-program">
-      {ports.map((p, i) => {
-        const n = dayNo(p);
-        const paid = p.excursions.filter((e) => !e.included).length;
+      {days.map(({ date, ports: visits }, index) => {
+        const number = date ? Math.round((Date.parse(`${date}T00:00:00Z`) - base) / 86_400_000) + 1 : 0;
+        const day = number > 0 ? number : null;
+        const places = [...new Set(visits.map(({ place }) => place).filter(Boolean))].join(" — ") || "Программа дня";
         return (
-          <li key={i} className="cp-day">
-            <div className="cp-day__head">
-              <span className="cp-day__no">{n && n > 0 ? `День ${n}` : `Порт ${i + 1}`}</span>
-              <h3>{p.place}</h3>
-              <p className="cp-day__when">
-                {p.arrival && <span>{dateRu(p.arrival.slice(0, 10), false)}</span>}
-                <Visit port={p} />
-              </p>
-            </div>
-            {p.photos.length > 0 && (
-              <ul className="cp-day__photos" aria-label={`Фото: ${p.place}`}>
-                {p.photos.map((src) => (
-                  <li key={src}>
-                    <Image src={src} alt={`${p.place}`} fill sizes="(max-width: 640px) 50vw, 180px" quality={60} />
-                  </li>
-                ))}
-              </ul>
-            )}
-            {p.text.map((t, k) => (
-              <p key={k} className="cp-day__text">{t}</p>
-            ))}
-            {p.excursions.length > 0 && (
-              <div className="cp-day__excursions">
-                <p className="cp-day__excursions-title">
-                  {p.excursions.length} {plural(p.excursions.length, "вариант экскурсии", "варианта экскурсий", "вариантов экскурсий")}
-                  {paid > 0 ? ", часть за дополнительную плату" : ""}
-                </p>
-                <ul>
-                  {p.excursions.map((e) => (
-                    <ExcursionItem key={e.id || e.name} e={e} />
-                  ))}
-                </ul>
-              </div>
-            )}
+          <li key={index} className="cp-day">
+            <Disclosure
+              className="cp-day__card"
+              headClassName="cp-day__head"
+              defaultOpen={index === 0}
+              summary={
+                <>
+                  <span className="cp-day__meta">
+                    <span className="cp-day__no">{day ? `День ${day}` : `Этап ${index + 1}`}</span>
+                    {date && <time dateTime={date}>{dateRu(date, false)}</time>}
+                  </span>
+                  <span className="cp-day__title">{places}</span>
+                </>
+              }
+            >
+              <ol className="cp-day__body" aria-label="Остановки дня">
+                {visits.map((port, visit) => <PortVisit key={visit} port={port} />)}
+              </ol>
+            </Disclosure>
           </li>
         );
       })}

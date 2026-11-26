@@ -2,17 +2,17 @@
    Без кружка-подложки: пустое — серый контур с полупрозрачной белой
    заливкой (heart-glass.png), отмеченное — красное (heart-red.png).
    Тень держит сердце на светлом небе. Без scale() при наведении: он дёргал сердце
-   на дробных пикселях. Кнопка 28×28 — область нажатия больше самого
+   на дробных пикселях. Кнопка 44×44 (--hit) — область нажатия больше самого
    сердца. */
 .fav-btn {
   position: absolute;
-  top: var(--sp-10);
-  right: var(--sp-10);
+  top: var(--sp-2);
+  right: var(--sp-2);
   z-index: 2;
   display: grid;
   place-items: center;
-  width: var(--sp-28);
-  height: var(--sp-28);
+  width: var(--hit);
+  height: var(--hit);
   padding: 0;
   border: 0;
   border-radius: 50%;

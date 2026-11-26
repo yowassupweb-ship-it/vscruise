@@ -1,0 +1,18 @@
+# Обновление каталога круизов: Infoflot -> data/cruises.json -> индекс lightspeed в /var/lib/site-cruise/lightspeed.
+# Приложение подхватывает новый указатель само (проверка раз в 30 с). При сбое прежний каталог остаётся.
+[Unit]
+Description=site-cruise: обновление каталога из Infoflot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/site-cruise/current
+EnvironmentFile=/etc/site-cruise.env
+Environment=LIGHTSPEED_DIR=/var/lib/site-cruise/lightspeed
+Environment=NODE_OPTIONS=--max-old-space-size=256
+MemoryMax=420M
+Nice=10
+ExecStart=/usr/bin/node scripts/refresh.mjs --once

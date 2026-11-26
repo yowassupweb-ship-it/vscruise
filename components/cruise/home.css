@@ -1,0 +1,511 @@
+/* ============================================================
+   Главная. Ведёт глаз заголовок первого экрана (Flex, 46 px,
+   более чем в 2,5 раза крупнее основного текста), следом строка
+   поиска. Секции на холсте, содержимое — в белых блоках.
+   ============================================================ */
+
+.hero-c {
+  padding: var(--sp-16) 0 var(--sp-24);
+}
+
+/* ---------- Заголовок страницы под баннером: баннер с кораблями остаётся чистым ---------- */
+.home-intro {
+  margin-top: var(--sp-32);
+  text-align: center;
+}
+
+.home-intro h1 {
+  margin: 0 0 var(--sp-8);
+  color: var(--title-color);
+  font-size: var(--fs-hero);
+  line-height: var(--lh-tight);
+}
+
+.home-intro p {
+  color: var(--muted);
+  font-size: var(--fs-18);
+}
+
+@media (max-width: 600px) {
+  .home-intro {
+    margin-top: var(--sp-24);
+  }
+
+  .home-intro p {
+    font-size: var(--fs-16);
+  }
+}
+
+/* ---------- Поиск лежит на нижнем краю баннера ---------- */
+.hero-c .cp-gallery--banner {
+  margin-bottom: 0;
+}
+
+.hero-c .cruise-search {
+  position: relative;
+  z-index: 2;
+  margin-top: calc(var(--sp-48) * -1);
+  padding-inline: var(--sp-16);
+}
+
+@media (max-width: 600px) {
+  .hero-c .cruise-search {
+    margin-top: calc(var(--sp-32) * -1);
+    padding-inline: var(--sp-8);
+  }
+}
+
+/* ---------- Фото-плитки: быстрый выбор и мозаика направлений ---------- */
+.photo-tile {
+  position: relative;
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--bg-alt);
+  box-shadow: var(--shadow-card);
+  color: var(--white);
+  transition: box-shadow var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .photo-tile:hover {
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+.photo-tile__media {
+  position: absolute;
+  inset: 0;
+}
+
+.photo-tile__media img {
+  object-fit: cover;
+}
+
+.photo-tile__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--black) 72%, transparent) 0%, transparent 78%);
+  pointer-events: none;
+}
+
+.photo-tile__body {
+  position: absolute;
+  right: var(--sp-16);
+  bottom: var(--sp-16);
+  left: var(--sp-16);
+  display: grid;
+  gap: var(--sp-2);
+  padding-right: var(--sp-48);
+}
+
+.photo-tile__body b {
+  font-family: var(--font-head);
+  font-size: var(--fs-20);
+  font-weight: var(--fw-head);
+  line-height: var(--lh-tight);
+  text-shadow: var(--text-shadow-hero);
+}
+
+.photo-tile__body small {
+  font-size: var(--fs-13);
+  opacity: 0.92;
+  text-shadow: var(--text-shadow-hero);
+}
+
+.photo-tile__go {
+  position: absolute;
+  right: var(--sp-12);
+  bottom: var(--sp-12);
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: var(--r-circle);
+  background: var(--glass);
+  color: var(--white);
+  transition: background-color var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .photo-tile:hover .photo-tile__go {
+    background: var(--brand);
+  }
+}
+
+.photo-tile__go svg {
+  width: var(--sp-20);
+  height: var(--sp-20);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Ряд из четырёх: карточки. Фото сверху, название, подпись и кнопка под ним на белом: поверх фото кораблей
+   текст не читается, а по дизайн-системе поверх карточек ничего не лежит. */
+.home-promos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-16);
+  margin-top: var(--sp-24);
+}
+
+.photo-tile--promo {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.photo-tile--promo .photo-tile__media {
+  position: relative;
+  inset: auto;
+  flex: none;
+  aspect-ratio: 3 / 2;
+}
+
+.photo-tile--promo .photo-tile__media::after {
+  display: none;
+}
+
+.photo-tile--promo .photo-tile__body {
+  position: static;
+  flex: 1 1 auto;
+  padding: var(--sp-14) var(--sp-16) 0;
+}
+
+.photo-tile--promo .photo-tile__body b {
+  color: var(--ink-title);
+  font-size: var(--fs-20);
+  text-shadow: none;
+}
+
+.photo-tile--promo .photo-tile__body small {
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: var(--fs-14);
+  opacity: 1;
+  text-shadow: none;
+}
+
+.photo-tile--promo .photo-tile__body {
+  padding-bottom: var(--sp-16);
+}
+
+/* Кнопка поверх фото: только при наведении и фокусе. Над фото лёгкое затемнение, чтобы она читалась на любом снимке. */
+.photo-tile--promo .photo-tile__media::after {
+  display: block;
+  background: color-mix(in srgb, var(--black) 26%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+.photo-tile__pill {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  height: var(--hit);
+  margin: auto;
+  padding: 0 var(--sp-24);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-head);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .photo-tile--promo:hover .photo-tile__pill,
+  .photo-tile--promo:hover .photo-tile__media::after {
+    opacity: 1;
+  }
+}
+
+.photo-tile--promo:focus-visible .photo-tile__pill,
+.photo-tile--promo:focus-visible .photo-tile__media::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-tile__pill,
+  .photo-tile--promo .photo-tile__media::after {
+    transition: none;
+  }
+}
+
+/* Блок главной: заголовок и содержимое. */
+.home-block {
+  padding-top: var(--sp-48);
+}
+
+.home-block > h2 {
+  margin-bottom: var(--sp-24);
+  color: var(--title-color);
+  font-size: var(--title-size);
+  line-height: var(--lh-tight);
+  text-align: center;
+}
+
+/* Мозаика направлений: большая плитка 2x2 и мелкие, как на корпсайте. */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: calc(var(--sp-40) * 3 + var(--sp-8));
+  gap: var(--sp-16);
+}
+
+.bento .photo-tile:nth-child(1) {
+  grid-column: 1 / 3;
+  grid-row: 1 / 3;
+}
+
+.bento .photo-tile:nth-child(4) {
+  grid-column: 3 / 5;
+}
+
+.bento .photo-tile:nth-child(5) {
+  grid-column: 1 / 3;
+}
+
+.bento .photo-tile:nth-child(6) {
+  grid-column: 3 / 5;
+  grid-row: span 2;
+}
+
+.bento .photo-tile:nth-child(1) .photo-tile__body b,
+.bento .photo-tile:nth-child(6) .photo-tile__body b {
+  font-size: var(--fs-28);
+}
+
+.home-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-8);
+  margin: var(--sp-24) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sp-40);
+  padding: 0 var(--sp-16);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  font-size: var(--fs-14);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .home-more a:hover {
+    background: var(--brand-pink);
+  }
+}
+
+.home-departures {
+  padding-block: var(--sp-48) 0;
+}
+
+.home-departures > h2 {
+  margin-bottom: var(--sp-32);
+  color: var(--title-color);
+  font-size: var(--title-size);
+  line-height: var(--lh-tight);
+  text-align: center;
+}
+
+/* ---------- Подборки: горящие места, месяцы, бюджет ---------- */
+.sec__lead {
+  margin: calc(var(--sp-8) * -1) 0 var(--sp-24);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* «Горящие» предложения: четыре фото-плитки одной высоты. */
+.hot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-auto-rows: calc(var(--sp-40) * 6);
+  gap: var(--sp-16);
+}
+
+.hot .photo-tile__body b {
+  width: max-content;
+  max-width: 100%;
+  padding: 0 var(--sp-10);
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: var(--fs-14);
+  line-height: var(--sp-26);
+  text-shadow: none;
+}
+
+.hot .photo-tile__body {
+  gap: var(--sp-4);
+}
+
+/* Бюджет: белые карточки-ссылки с крупным словом и цифрами. */
+.picks {
+  display: grid;
+  gap: var(--sp-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picks--budget {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.pick {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--sp-4);
+  height: 100%;
+  padding: var(--sp-20);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  transition: box-shadow var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .pick:hover {
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+.pick b {
+  font-family: var(--font-head);
+  font-size: var(--fs-24);
+  font-weight: var(--fw-head);
+  line-height: var(--lh-tight);
+}
+
+.pick small {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.pick__meta {
+  margin-top: var(--sp-8);
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+}
+
+.pick__price {
+  color: var(--brand-ink);
+  font-size: var(--fs-15);
+  font-weight: 500;
+}
+
+/* ---------- Вопросы ---------- */
+.faq {
+  max-width: var(--container-sm);
+}
+
+.faq .disc {
+  margin-bottom: var(--sp-8);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.faq .disc__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  min-height: var(--sp-56);
+  padding: var(--sp-12) var(--sp-20);
+  border-radius: var(--r-md);
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .faq .disc__head:hover {
+    background: var(--brand-soft);
+  }
+}
+
+.faq p {
+  margin: 0;
+  padding: 0 var(--sp-20) var(--sp-20);
+  color: var(--ink-2);
+}
+
+/* ---------- Планшет и телефон ---------- */
+@media (max-width: 960px) {
+  .home-promos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: calc(var(--sp-40) * 3);
+  }
+
+  .bento .photo-tile:nth-child(n) {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .bento .photo-tile:nth-child(1) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero-c {
+    padding-top: var(--sp-8);
+  }
+
+  .home-promos {
+    gap: var(--sp-8);
+  }
+
+  .photo-tile--promo .photo-tile__body {
+    padding: var(--sp-12) var(--sp-12) 0;
+  }
+
+  .photo-tile--promo .photo-tile__body b {
+    font-size: var(--fs-16);
+  }
+
+  .photo-tile--promo .photo-tile__body small {
+    font-size: var(--fs-13);
+  }
+
+
+  .bento {
+    gap: var(--sp-8);
+    grid-auto-rows: calc(var(--sp-40) * 3 - var(--sp-8));
+  }
+}
+
+/* Блок «Не нашли подходящий круиз?»: компактнее общего .cta из ds.css (зеркало корпсайта, там 48 px сверху и снизу). */
+.sec .cta {
+  padding: var(--sp-32) var(--sp-24);
+}

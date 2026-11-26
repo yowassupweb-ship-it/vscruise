@@ -14,9 +14,11 @@
     "refresh": "node scripts/refresh.mjs --once",
     "docker:up": "docker compose up -d --build",
     "docker:logs": "docker compose logs -f",
-    "infoflot:photos": "node scripts/infoflot/photos.mjs"
+    "infoflot:photos": "node scripts/infoflot/photos.mjs",
+    "lint:design": "node scripts/lint-design.mjs"
   },
   "dependencies": {
+    "htmlparser2": "^12.0.0",
     "next": "^16.4.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

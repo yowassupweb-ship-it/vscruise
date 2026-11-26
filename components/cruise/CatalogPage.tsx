@@ -6,9 +6,9 @@ import Link from "next/link";
 import { JsonLd, breadcrumbs, itemListNode, webPageNode } from "@/lib/schema";
 import { OG_COMMON, SITE_URL, DEFAULT_OG_IMAGES, IS_PROD_DEPLOYMENT } from "@/lib/site";
 import { MIN_INDEXABLE, allLandings, cruisePath, type Landing } from "@/lib/cruises/landings";
-import { fromParams, toQuery, withPreset, type Params } from "@/lib/cruises/filters";
+import { catalogView, fromParams, toQuery, withPreset, type Params } from "@/lib/cruises/filters";
 import { dateRu, plural, rubPerPerson } from "@/lib/cruises/format";
-import { getCatalog, getDict, todayIso } from "@/lib/cruises/server";
+import { dictFor, getCatalog, getDict, todayIso } from "@/lib/cruises/server";
 import CatalogApp, { type Result } from "./CatalogApp";
 
 /* Страница выдачи и посадочные. Стратегия корпсайта: адрес посадочной чистый, пресет фильтров
@@ -45,7 +45,8 @@ export default async function CatalogPage({ landing, searchParams }: { landing: 
   const [catalog, dict, sp] = await Promise.all([getCatalog(), getDict(), searchParams]);
   const today = todayIso();
   const userFilters = fromParams(sp);
-  const initial = catalog.search(toQuery(withPreset(userFilters, landing.preset), today)) as Result;
+  /* Карточки склеены по судну, маршруту и длительности (group); base ниже считает заезды: на нём пороги индексации и текст «N заездов». */
+  const initial = catalog.search({ ...toQuery(withPreset(userFilters, landing.preset), today), group: true }) as Result;
   const base = await baseResult(landing);
   const nearest = (catalog.search({ ...toQuery(withPreset({ ...fromParams({}) }, landing.preset), today), limit: 1 }) as Result).items[0];
 
@@ -84,20 +85,22 @@ export default async function CatalogPage({ landing, searchParams }: { landing: 
         <p className="cat-head__lead">Выберите направление, даты и {sea ? "лайнер" : "теплоход"}</p>
       </div>
 
-      <div className="container">
+      <div className="container container--wide">
         <CatalogApp
+          key={landing.path}
           basePath={landing.path}
           preset={landing.preset}
-          dict={dict}
+          dict={dictFor(catalog, sea)}
           initial={initial}
           initialFilters={userFilters}
+          initialView={catalogView(sp.view)}
           today={today}
         />
       </div>
 
       <section className="container catalog-about" aria-label="О направлении">
         <p>{base.count > 0
-          ? `${base.count} ${plural(base.count, "заезд", "заезда", "заездов")} в продаже${nearest ? `: ближайший отправляется ${dateRu(nearest.start)}` : ""}${base.price ? `, цены от ${rubPerPerson(base.price.min)}` : ""}. ${landing.description}`
+          ? `${base.count.toLocaleString("ru-RU")} ${plural(base.count, "заезд", "заезда", "заездов")} в продаже${nearest ? `: ближайший отправляется ${dateRu(nearest.start)}` : ""}${base.price ? `, цены от ${rubPerPerson(base.price.min)}` : ""}. ${landing.description}`.replace(/\.\.\s/g, ". ")
           : `${landing.description} Сейчас в продаже заездов нет — позвоните, подберём похожий маршрут.`}</p>
       </section>
       {!sea && (riverLinks.length > 0 || cityLinks.length > 0) && (

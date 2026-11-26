@@ -1,0 +1,49 @@
+# site-cruise: круизный сайт (Next standalone) за nginx. Порт 3006, только localhost.
+#
+# Установка (см. deploy/push.sh, он делает всё сам):
+#   cp deploy/site-cruise.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now site-cruise
+#
+# Окружение: /etc/site-cruise.env (права 600, в репозиторий не кладётся):
+#   INFOFLOT_KEY=...
+#   NEXT_PUBLIC_SITE_URL=https://cruise.shar-os.ru
+#   SEO_INDEXING_ENABLED=false
+
+[Unit]
+Description=site-cruise (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/site-cruise/current
+EnvironmentFile=/etc/site-cruise.env
+Environment=NODE_ENV=production
+Environment=PORT=3006
+Environment=HOSTNAME=127.0.0.1
+# Каталог круизов: обновлятор пишет сюда, приложение берёт самый свежий из этого каталога и вшитого seed-data.
+Environment=LIGHTSPEED_DIR=/var/lib/site-cruise/lightspeed
+Environment=LIGHTSPEED_SEED_DIR=/var/www/site-cruise/current/seed-data
+Environment=LEADS_DIR=/var/lib/site-cruise/leads
+# sharp для next/image лежит вне релиза: ставится один раз и переживает выкладки.
+Environment=NODE_PATH=/var/www/site-cruise/native/node_modules
+StateDirectory=site-cruise
+
+ExecStart=/usr/bin/node server.js
+# Старые релизы удаляются сами при каждом старте (то есть при каждой выкладке): остаются текущий и предыдущий.
+ExecStartPost=-/usr/local/bin/site-cruise-cleanup
+# Сервер на 1 ГБ делит память с корпсайтом: потолок держит этот сервис в рамках, не роняя соседа.
+Environment=NODE_OPTIONS=--max-old-space-size=256
+MemoryHigh=330M
+MemoryMax=420M
+CPUWeight=60
+Nice=8
+TasksMax=256
+LimitNOFILE=8192
+
+Restart=always
+RestartSec=3
+SuccessExitStatus=143
+
+[Install]
+WantedBy=multi-user.target

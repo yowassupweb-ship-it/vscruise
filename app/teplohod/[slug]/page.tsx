@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import CatalogPage, { catalogMetadata } from "@/components/cruise/CatalogPage";
 import { shipPath, type Landing } from "@/lib/cruises/landings";
+import { starsText } from "@/lib/cruises/format";
 import { getDict } from "@/lib/cruises/server";
 import type { Params } from "@/lib/cruises/filters";
 
@@ -20,7 +21,7 @@ async function landingFor(slug: string): Promise<Landing | null> {
     kind: "static",
     h1: `Теплоход «${ship.name}»: круизы и цены`,
     title: `Теплоход «${ship.name}»: расписание круизов и цены`,
-    description: `Речные круизы на теплоходе «${ship.name}»${ship.stars ? ` (${ship.stars}★)` : ""}${ship.operator ? `, оператор: ${ship.operator}` : ""}. Даты отправления, маршруты, цены и свободные каюты.`,
+    description: `Речные круизы на теплоходе «${ship.name}»${ship.stars ? ` (${starsText(ship.stars)})` : ""}${ship.operator ? `, оператор: ${ship.operator}` : ""}. Даты отправления, маршруты, цены и свободные каюты.`,
     label: ship.name,
     preset: { ship: [ship.id] },
   };

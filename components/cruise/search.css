@@ -1,0 +1,978 @@
+/* ============================================================
+   Поиск круиза: одна строка фильтров на главной и в выдаче.
+   Каждый фильтр — раскрывающаяся панель. Восемь состояний
+   у каждой кнопки: обычное, наведение, фокус, нажатие, открыто,
+   выбрано, загрузка (disabled пока каталог грузится), ошибка.
+   ============================================================ */
+
+.cruise-search {
+  position: relative;
+  margin: 0;
+}
+
+.cruise-search__frame {
+  position: relative;
+  z-index: 80;
+  max-width: var(--cruise-search-w);
+  margin: 0 auto;
+  padding: var(--sp-4);
+  border: var(--bw-1) solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-res-bar);
+}
+
+/* Открытая панель поднимает всю рамку над соседними блоками страницы. */
+.cruise-search__frame:has(details[open]) {
+  z-index: var(--z-overlay);
+}
+
+.cruise-search__filters {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr)
+    148px; /* как «Найти» и «Найдено» на корпе (--u × 37): фиксированная ширина, от подписи и числа не зависит и ничего не двигает */
+  gap: var(--sp-6);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cruise-search__filters:disabled {
+  opacity: var(--opacity-disabled);
+}
+
+
+/* ---------- Фильтр-кнопка ---------- */
+.cruise-filter {
+  position: relative;
+  min-width: 0;
+}
+
+/* Разделитель между фильтрами. */
+.cruise-filter + .cruise-filter::before,
+.cruise-search__count::before {
+  content: "";
+  position: absolute;
+  top: var(--sp-8);
+  bottom: var(--sp-8);
+  left: calc(var(--sp-6) / -2);
+  width: var(--bw-1);
+  background: var(--fill-3);
+  pointer-events: none;
+}
+
+.cruise-filter > summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-8);
+  min-width: 0;
+  min-height: var(--sp-48);
+  padding: 0 var(--sp-12);
+  border-radius: calc(var(--r-control) - var(--sp-4));
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-15);
+  font-weight: 400;
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
+}
+
+.cruise-filter > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) {
+  .cruise-filter > summary:hover {
+    background: var(--hover-soft);
+  }
+}
+
+.cruise-filter > summary:active {
+  background: var(--fill-2);
+}
+
+.cruise-filter[open] > summary {
+  position: relative;
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cruise-filter__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cruise-filter.has-value > summary {
+  font-weight: 500;
+}
+
+/* Стрелка в строке: маленький серый треугольник, как на корпсайте. */
+.cruise-filter > summary .caret {
+  width: var(--sp-10);
+  height: var(--sp-6);
+  color: var(--muted);
+}
+
+.filter-selected-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--sp-20);
+  height: var(--sp-20);
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-circle);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: var(--fs-12);
+}
+
+/* ---------- Итог и действие ---------- */
+.cruise-search__count {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  min-width: 0;
+  min-height: var(--sp-48);
+  padding: 0 var(--sp-8);
+  color: var(--ink-2);
+  font-size: var(--fs-15);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Число заездов: фирменный градиент, как «Найдено» на корпсайте. */
+.cruise-search__count b {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-family: var(--font-head);
+  font-size: var(--fs-20);
+  font-weight: var(--fw-head);
+}
+
+.cruise-search__action {
+  position: relative;
+  display: grid;
+  align-items: center;
+  padding: 0 0 0 var(--sp-4);
+}
+
+/* Разделитель перед кнопкой такой же, как перед «Найдено» в выдаче: строка выглядит одинаково на главной и в выдаче. */
+.cruise-search__action::before {
+  content: "";
+  position: absolute;
+  top: var(--sp-8);
+  bottom: var(--sp-8);
+  left: calc(var(--sp-6) / -2);
+  width: var(--bw-1);
+  background: var(--fill-3);
+  pointer-events: none;
+}
+
+/* Высота кнопки равна высоте ячеек фильтров (48): рамка не становится выше. */
+.cruise-search__action .btn {
+  justify-content: center;
+  gap: var(--sp-8);
+  width: 100%;
+  max-width: none;
+  height: var(--sp-48);
+  min-height: var(--sp-48);
+  padding-inline: var(--sp-12);
+}
+
+/* ---------- Панель фильтра ---------- */
+.cruise-filter__panel {
+  position: absolute;
+  top: calc(100% + var(--sp-6));
+  left: 0;
+  z-index: var(--z-dropdown);
+  width: var(--cruise-panel-w);
+  max-width: calc(100vw - var(--sp-32));
+  max-height: min(var(--cruise-popup-h), 60vh);
+  overflow: auto;
+  padding: var(--sp-8);
+  border: var(--bw-1) solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+}
+
+/* Тонкая полоса прокрутки без стрелок, с отступом сверху и снизу, чтобы скругление окна не срезало её концы.
+   Chrome, Edge, Safari: ::-webkit-scrollbar (только он умеет отступы дорожки; стандартный scrollbar-width в Chrome
+   отключил бы эти правила, поэтому он ниже только для браузеров без ::-webkit-scrollbar, то есть Firefox). */
+.cruise-filter__panel::-webkit-scrollbar {
+  width: var(--sp-10);
+}
+
+.cruise-filter__panel::-webkit-scrollbar-track {
+  margin-block: var(--sp-14);
+  background: transparent;
+}
+
+.cruise-filter__panel::-webkit-scrollbar-thumb {
+  border: var(--sp-2) solid transparent;
+  border-right-width: var(--sp-4);
+  border-radius: var(--r-pill);
+  background: var(--fill-3);
+  background-clip: padding-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .cruise-filter__panel {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fill-3) transparent;
+  }
+}
+
+.cruise-filter:nth-last-child(-n + 2) .cruise-filter__panel {
+  right: 0;
+  left: auto;
+}
+
+.cruise-filter__panel:has(.cal) {
+  width: calc(var(--sp-40) * 8 + var(--sp-24));
+  padding: var(--sp-12);
+}
+
+/* Бюджет: одно поле, окну не нужна ширина списков (380) — примерно вдвое уже. */
+.cruise-filter__panel:has(.filter-budget) {
+  width: calc(var(--sp-40) * 5 + var(--sp-20));
+  padding: var(--sp-16);
+}
+
+.filter-panel-title {
+  margin: var(--sp-4) 0 var(--sp-12);
+  font-family: var(--font-head);
+  font-size: var(--fs-16);
+  text-align: center;
+}
+
+.filter-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-8);
+  padding: 0 var(--sp-8);
+  color: var(--muted);
+}
+
+.filter-search > svg {
+  flex: none;
+  width: var(--sp-18);
+  height: var(--sp-18);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.cruise-search .filter-search .inp {
+  height: var(--hit);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.filter-choice-list {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+/* Строка выбора: чекбокс слева, название, счётчик справа. Наведение розовое, выбранное закрашивает чекбокс. */
+.filter-choice {
+  display: grid;
+  grid-template-columns: var(--sp-20) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-12);
+  width: 100%;
+  min-height: var(--hit);
+  padding: var(--sp-8) var(--sp-12);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-15);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .filter-choice:hover {
+    background: var(--brand-pink);
+  }
+}
+
+.filter-choice small {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.filter-choice__box {
+  display: grid;
+  place-items: center;
+  width: var(--sp-20);
+  height: var(--sp-20);
+  border: var(--bw-2) solid var(--gray-mid);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  color: var(--on-brand);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.filter-choice__box svg {
+  width: var(--sp-14);
+  height: var(--sp-14);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.filter-choice.is-selected .filter-choice__box {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+.filter-choice.is-selected .filter-choice__box svg {
+  opacity: 1;
+}
+
+.filter-choice.is-empty {
+  color: var(--gray-mid);
+  cursor: default;
+}
+
+.filter-choice.is-empty:hover {
+  background: transparent;
+}
+
+.filter-choice:focus-visible {
+  outline-offset: calc(var(--bw-3) * -1);
+}
+
+.filter-date-fields {
+  display: grid;
+  gap: var(--sp-16);
+}
+
+.filter-date-fields label,
+.filter-budget,
+.cruise-filter__panel .cat-row label {
+  display: grid;
+  gap: var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+/* Поля в выпадающих панелях компактнее полей форм: 40 px, без тени, текст 15. */
+.filter-budget .inp,
+.cruise-filter__panel .cat-row .inp {
+  height: var(--sp-40);
+  padding: 0 var(--sp-12);
+  border-radius: var(--r-sm);
+  box-shadow: none;
+  font-size: var(--fs-15);
+}
+
+.cat-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-8);
+}
+
+.duration-picker {
+  padding: var(--sp-8);
+}
+
+.duration-picker__label {
+  margin: var(--sp-16) 0 var(--sp-8);
+  color: var(--muted);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+.filter-quick-choices {
+  display: flex;
+  gap: var(--sp-6);
+  margin-bottom: var(--sp-4);
+}
+
+.filter-quick-choices button {
+  flex: 1;
+  min-height: var(--sp-36);
+  padding: var(--sp-6) var(--sp-8);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  color: var(--ink);
+  font-size: var(--fs-14);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .filter-quick-choices button:hover {
+    background: var(--brand-pink);
+  }
+}
+
+.filter-quick-choices button.is-selected {
+  background: var(--peach);
+  color: var(--on-peach);
+}
+
+/* Действия панели: маленькие кнопки справа, акцентная последней. */
+.filter-panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-8);
+  padding-top: var(--sp-16);
+}
+
+/* ---------- Сброс: крестик в заполненном фильтре и общая ссылка над строкой (как на корпсайте) ---------- */
+.cruise-filter__clear {
+  position: absolute;
+  top: 50%;
+  right: var(--sp-8);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: var(--sp-20);
+  height: var(--sp-20);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-circle);
+  background: var(--fill-2);
+  color: var(--ink-2);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
+}
+
+/* Зона нажатия 44 px при видимом кружке 20 px. */
+.cruise-filter__clear::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--hit) - var(--sp-20)) / -2);
+}
+
+.cruise-filter__clear svg {
+  width: var(--sp-12);
+  height: var(--sp-12);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+@media (hover: hover) {
+  .cruise-filter__clear:hover {
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+}
+
+.cruise-filter.has-value > summary {
+  padding-inline: var(--sp-12) var(--sp-32);
+}
+
+.cruise-filter__clear:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+/* «Сбросить всё»: над строкой справа, оранжевым текстом. На главной (строка лежит на баннере) под строкой. */
+/* «Сбросить всё» над правым краем строки поиска (над «Найдено»): строка уже формы и стоит по центру,
+   поэтому отступ справа — половина разницы ширин плюс внутренний отступ. */
+.cruise-search__reset {
+  position: absolute;
+  top: calc(var(--sp-32) * -1);
+  right: calc((100% - min(100%, var(--cruise-search-w))) / 2 + var(--sp-8));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-height: var(--sp-32);
+  padding: 0 var(--sp-8);
+  border: 0;
+  background: none;
+  color: var(--brand-ink);
+  font-size: var(--fs-14);
+  cursor: pointer;
+}
+
+.cruise-search__reset::before {
+  content: "";
+  position: absolute;
+  inset: calc((var(--hit) - var(--sp-32)) / -2) 0;
+}
+
+.cruise-search__reset svg {
+  width: var(--sp-18);
+  height: var(--sp-18);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.cruise-search--home .cruise-search__reset {
+  position: static;
+  display: flex;
+  margin: var(--sp-4) var(--sp-12) 0 auto;
+}
+
+.cruise-search__reset:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+/* ---------- Выпадающий список (сортировка, размещение) ---------- */
+.cruise-select {
+  position: relative;
+  min-width: 0;
+}
+
+.cruise-select.is-open {
+  z-index: var(--z-dropdown);
+}
+
+.cruise-select__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  width: 100%;
+  min-height: var(--sp-48);
+  padding: var(--sp-8) var(--sp-16);
+  border: var(--bw-1) solid var(--fill-3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-field);
+  color: var(--ink);
+  font-size: var(--fs-15);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .cruise-select__trigger:not(:disabled):hover {
+    border-color: var(--brand);
+  }
+}
+
+.cruise-select__trigger > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cruise-select__trigger:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.cruise-select__menu {
+  position: absolute;
+  top: calc(100% + var(--sp-6));
+  right: 0;
+  left: 0;
+  z-index: var(--z-dropdown);
+  max-height: min(var(--cruise-popup-h), 60vh);
+  overflow: auto;
+  padding: var(--sp-8);
+  border: var(--bw-1) solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+
+.cruise-select__option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--sp-20);
+  align-items: center;
+  gap: var(--sp-12);
+  width: 100%;
+  min-height: var(--hit);
+  padding: var(--sp-8) var(--sp-12);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-15);
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .cruise-select__option:hover {
+    background: var(--brand-pink);
+  }
+}
+
+.cruise-select__option.is-focused {
+  background: var(--brand-pink);
+}
+
+.cruise-select__option[aria-selected="true"] {
+  background: var(--peach);
+  color: var(--on-peach);
+}
+
+.cruise-select__option > svg {
+  visibility: hidden;
+  width: var(--sp-20);
+  height: var(--sp-20);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cruise-select__option[aria-selected="true"] > svg {
+  visibility: visible;
+}
+
+/* Сортировка: строка «Сортировка: По дате ▾», без рамки и подложки, как на корпсайте. */
+.cat__sort .cruise-select {
+  width: auto;
+}
+
+.cat__sort .cruise-select__trigger {
+  width: auto;
+  min-height: var(--hit);
+  padding: 0 var(--sp-4);
+  gap: var(--sp-8);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.cat__sort .cruise-select__trigger .caret {
+  width: var(--sp-10);
+  height: var(--sp-6);
+  color: var(--muted);
+}
+
+@media (hover: hover) {
+  .cat__sort .cruise-select__trigger:not(:disabled):hover {
+    border-color: transparent;
+    color: var(--brand-ink);
+  }
+}
+
+.cat__sort .cruise-select__menu {
+  right: auto;
+  min-width: calc(var(--sp-40) * 6);
+}
+
+/* ---------- Планшет и телефон ---------- */
+@media (max-width: 960px) {
+  .cruise-search__filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cruise-search__count,
+  .cruise-search__action {
+    grid-column: 1 / -1;
+  }
+
+  .cruise-filter:nth-child(3n + 1)::before {
+    display: none;
+  }
+
+  .cruise-search__count::before,
+  .cruise-search__action::before {
+    top: calc(var(--sp-6) / -2);
+    right: var(--sp-12);
+    bottom: auto;
+    left: var(--sp-12);
+    width: auto;
+    height: var(--bw-1);
+  }
+
+  .cruise-filter:nth-child(3) .cruise-filter__panel {
+    right: 0;
+    left: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .cruise-search__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cruise-filter + .cruise-filter::before {
+    top: calc(var(--sp-6) / -2);
+    right: var(--sp-12);
+    bottom: auto;
+    left: var(--sp-12);
+    width: auto;
+    height: var(--bw-1);
+  }
+
+  .cruise-filter:nth-child(3n + 1)::before {
+    display: block;
+  }
+
+  .cruise-filter:first-child::before {
+    display: none;
+  }
+
+  /* Панель раскрывается внутри потока: выпадашка не должна обрезаться краем экрана. */
+  .cruise-filter__panel,
+  .cruise-filter:nth-last-child(-n + 2) .cruise-filter__panel,
+  .cruise-filter:nth-child(3) .cruise-filter__panel {
+    position: relative;
+    top: auto;
+    right: auto;
+    left: auto;
+    width: auto;
+    max-width: none;
+    max-height: 60vh;
+    margin-top: var(--sp-8);
+  }
+}
+
+.cat-help {
+  margin: 0;
+  padding: var(--sp-12);
+  color: var(--muted);
+  font-size: var(--fs-14);
+  text-align: center;
+}
+
+/* ---------- Календарь дат (DatePicker.tsx) ---------- */
+.cal {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.cal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-4);
+}
+
+.cal__head b {
+  font-family: var(--font-head);
+  font-size: var(--fs-18);
+  font-weight: var(--fw-head);
+}
+
+.cal__nav {
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-circle);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .cal__nav:not(:disabled):hover {
+    background: var(--brand-pink);
+  }
+}
+
+.cal__nav:disabled {
+  color: var(--gray-mid);
+  cursor: default;
+}
+
+.cal__nav svg {
+  width: var(--sp-18);
+  height: var(--sp-18);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cal__week,
+.cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal__week span {
+  color: var(--muted);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+.cal__grid {
+  row-gap: var(--sp-2);
+}
+
+/* День: число и под ним цена в тысячах. Дни без заездов приглушены и не нажимаются. */
+.cal__day {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--sp-2);
+  height: calc(var(--sp-48) + var(--sp-4));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-15);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.cal__day small {
+  color: var(--muted);
+  font-size: var(--fs-12);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .cal__day:not(:disabled):hover {
+    background: var(--brand-pink);
+  }
+}
+
+.cal__day:disabled {
+  color: var(--gray-mid);
+  cursor: default;
+}
+
+.cal__day.is-today {
+  box-shadow: inset 0 0 0 var(--bw-1) var(--fill-3);
+}
+
+.cal__day.is-range {
+  border-radius: 0;
+  background: var(--brand-soft);
+}
+
+.cal__day.is-edge {
+  background: var(--peach);
+  color: var(--on-peach);
+}
+
+.cal__day.is-edge small {
+  color: var(--on-peach);
+}
+
+.cal__day:focus-visible {
+  outline-offset: calc(var(--bw-3) * -1);
+}
+
+.cal__foot {
+  margin: 0;
+  padding-top: var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+/* Класс судна в списке «Теплоход»: звёзды сразу за названием, по середине строки и в размер подписи. */
+.filter-choice .fleet-stars {
+  margin-left: var(--sp-6);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.filter-choice .fleet-stars svg {
+  width: var(--sp-12);
+  height: var(--sp-12);
+  transform: translateY(-1px);
+}
+
+/* Фильтр по классу над списком судов: «Все» и кнопки «число и звезда». */
+.filter-class {
+  display: flex;
+  gap: var(--sp-6);
+  margin: var(--sp-4) 0 var(--sp-8);
+}
+
+.filter-class button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  min-height: var(--sp-36);
+  padding: 0 var(--sp-8);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  color: var(--ink);
+  font-size: var(--fs-14);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.filter-class svg {
+  width: var(--sp-12);
+  height: var(--sp-12);
+  fill: var(--brand);
+}
+
+@media (hover: hover) {
+  .filter-class button:hover {
+    background: var(--brand-pink);
+  }
+}
+
+.filter-class button.is-selected {
+  background: var(--peach);
+  color: var(--on-peach);
+}
+
+/* Скелетон фильтров, пока грузится каталог (CatalogApp, .cat--loading): подписи кнопок и сортировки становятся
+   серыми плашками с бликом. Блик на transform (композитор), как у заглушек фото (keyframes photo-shimmer в page.css). */
+.cat--loading :is(.cruise-filter__value, .cruise-select__trigger > span:first-child) {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: transparent;
+}
+
+.cat--loading :is(.cruise-filter__value, .cruise-select__trigger > span:first-child)::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 400%;
+  background: linear-gradient(90deg, var(--fill-2) 25%, var(--surface) 37%, var(--fill-2) 63%);
+  animation: photo-shimmer var(--dur-slower) ease infinite;
+}
+
+.cat--loading :is(.cruise-filter, .cruise-select) .caret {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat--loading :is(.cruise-filter__value, .cruise-select__trigger > span:first-child)::before {
+    animation: none;
+  }
+}

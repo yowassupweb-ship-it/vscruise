@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import "@/styles/fonts.css";
 import localFont from "next/font/local";
 import { preload } from "react-dom";
 
 import "./globals.css";
 import "@/styles/ds.css";
-import CallbackModal from "@/components/CallbackModal/CallbackModal";
-import ShareModal from "@/components/ShareModal/ShareModal";
-import AskQuestionModal from "@/components/AskQuestionModal/AskQuestionModal";
+import LazyModals from "@/components/LazyModals";
 import CookieConsent from "@/components/CookieConsent/CookieConsent";
 import Header from "@/components/Header/Header";
 import Footer from "@/components/Footer/Footer";
@@ -27,8 +27,29 @@ import "@/components/ConsentTextModal/ConsentTextModal.css";
 import "@/components/ContactsModal/ContactsModal.css";
 import "@/components/Reveal/Reveal.css";
 import "@/styles/modals.css";
-import "@/components/cruise/cruise.css";
+import "@/styles/cruise-tokens.css";
+import "@/components/cruise/base.css";
+import "@/components/cruise/disclosure.css";
+import "@/components/cruise/home.css";
+import "@/components/cruise/search.css";
+import "@/components/cruise/catalog.css";
+import "@/components/cruise/page.css";
+import "@/components/cruise/fleet.css";
 import { JsonLd, siteGraph } from "@/lib/schema";
+
+/* glass-blur.css живёт в /public в обход сборщика (Lightning CSS выбрасывает беспрефиксный backdrop-filter, см. сам файл).
+   Отдельным <link> в body он блокировал отрисовку и приходил последним из стилей (на медленной сети +0,4 с к первой отрисовке).
+   Встраиваем его текст в HTML как есть: сборщик не трогает содержимое <style>. 1 КБ без комментариев. */
+const GLASS_CSS = (() => {
+  try {
+    return readFileSync(path.join(/* turbopackIgnore: true */ process.cwd(), "public/assets/css/glass-blur.css"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  } catch {
+    return "";
+  }
+})();
 
 /* Шрифты — как в корпсайте: Roboto (текст), Roboto Flex 600 (крупные заголовки и цифры),
    Roboto Condensed (бейджи и мелкие подписи), курсив — только когда встретился. */
@@ -82,7 +103,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       {ls.indexUrl && <meta name="lightspeed" content={ls.indexUrl} />}
       {ls.catalogUrl && <meta name="lightspeed-catalog" content={ls.catalogUrl} />}
       <body>
-        <link rel="stylesheet" href="/assets/css/glass-blur.css" />
+        {GLASS_CSS ? <style dangerouslySetInnerHTML={{ __html: GLASS_CSS }} /> : <link rel="stylesheet" href="/assets/css/glass-blur.css" />}
         <JsonLd data={siteGraph()} />
         <a className="skip-link" href="#main">
           Перейти к содержимому
@@ -90,12 +111,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <Header />
         <main id="main">{children}</main>
         <Footer />
-        <CallbackModal />
-        <ShareModal />
-        <AskQuestionModal />
+        <LazyModals />
         <CookieConsent />
       </body>
     </html>
   );
 }
-import "@/styles/cruise-design.css";

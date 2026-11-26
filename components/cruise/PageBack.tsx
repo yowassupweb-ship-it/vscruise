@@ -4,7 +4,7 @@ import {useRouter} from "next/navigation";
 type Entry={key:string;url?:string;index:number};
 export default function PageBack({listing=false}:{listing?:boolean}){
  const router=useRouter();
- return <Link className="tourpage__back" href={listing?"/kruizy":"/"} onClick={e=>{
+ return <Link className="page-back" href={listing?"/kruizy":"/"} onClick={e=>{
   if(!listing||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   e.preventDefault();
   const nav=(window as unknown as {navigation?:{entries:()=>Entry[];currentEntry:Entry;traverseTo:(key:string)=>void}}).navigation;

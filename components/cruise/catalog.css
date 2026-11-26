@@ -1,0 +1,1083 @@
+/* ============================================================
+   Выдача и карточка заезда. Анатомия карточки — по дизайн-системе
+   «Карточка тура»: фото 3:2, бейдж скидки слева, избранное справа,
+   дата и срок, маршрут Roboto Medium 19, теплоход, цена Flex,
+   действие. Ведёт глаз цена: самый крупный и тяжёлый элемент.
+   ============================================================ */
+
+/* ---------- Шапка выдачи ---------- */
+.cat-head {
+  padding-top: var(--sp-16);
+}
+
+.cat-head__title {
+  margin: 0 0 var(--sp-8);
+}
+
+.cat-head__lead {
+  max-width: var(--prose);
+  margin: 0 auto var(--sp-32);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Описание направления под выдачей: мелким приглушённым текстом по левому краю сетки. */
+.catalog-about {
+  padding-bottom: var(--sp-24);
+  color: var(--muted);
+  font-size: var(--fs-14);
+  line-height: 1.55;
+}
+
+.catalog-about p {
+  max-width: 90ch;
+  margin: 0;
+}
+
+/* ---------- Панель: сортировка и вид ---------- */
+.cat {
+  padding-bottom: var(--sp-40);
+}
+
+.cat__list {
+  min-width: 0;
+  margin-top: var(--sp-32);
+  scroll-margin-top: var(--sp-112);
+}
+
+.cat__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12) var(--sp-16);
+  margin-bottom: var(--sp-24);
+}
+
+.cat__sort {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+/* Переключатель вида: иконки в белой пилюле, выбранная — оранжевая (как на корпсайте). */
+/* Переключатель вида: компактная «пилюля» из трёх круглых кнопок 34 px. */
+.cat__views {
+  display: inline-flex;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cat__views button {
+  display: grid;
+  place-items: center;
+  width: var(--sp-34);
+  height: var(--sp-34);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.cat__views svg {
+  width: var(--sp-16);
+  height: var(--sp-16);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+  .cat__views button:not([aria-pressed="true"]):hover {
+    background: var(--fill-1);
+    color: var(--ink);
+  }
+}
+
+.cat__views button[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+/* ---------- Сетка ---------- */
+.cat__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--sp-20);
+}
+
+.cat__grid[data-view="list"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-16);
+}
+
+.cat__empty {
+  display: grid;
+  gap: var(--sp-12);
+  justify-items: center;
+  text-align: center;
+}
+
+/* Пагинация: круглые кнопки 40 px со стрелками по краям, текущая страница фирменным цветом, пропуски многоточием. */
+.cat__pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+  margin-top: var(--sp-32);
+}
+
+.cat__page {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--sp-40);
+  height: var(--sp-40);
+  padding: 0 var(--sp-8);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  font-size: var(--fs-15);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  a.cat__page:hover {
+    background: var(--brand-pink);
+  }
+}
+
+.cat__page.is-current {
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 500;
+}
+
+.cat__page--gap {
+  min-width: var(--sp-24);
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.cat__page--arrow svg {
+  width: var(--sp-18);
+  height: var(--sp-18);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+span.cat__page--arrow {
+  opacity: 0.4;
+}
+
+.home-departures__all {
+  margin-top: var(--sp-32);
+  text-align: center;
+}
+
+/* ---------- Карточка ---------- */
+/* overflow не режем: список дат при наведении на «+N» может выйти за карточку. Скругление фото — у самого фото. */
+.cruise-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) {
+  .cruise-card:hover {
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+/* Карточка с открытым списком дат — над соседями, иначе список уходит под карточку следующего ряда. */
+.cruise-card:has(.cruise-card__dates:is(:hover, :focus-within)) {
+  z-index: 3;
+}
+
+/* Появление карточек: мягкий подъём на 12 px с проявлением, лесенкой по 50 мс (первые восемь, дальше без задержки).
+   Только opacity и transform: место под карточкой занято сразу, макет не сдвигается. Новые карточки после смены фильтров
+   монтируются заново (ключ — id заезда) и появляются так же. */
+@media (prefers-reduced-motion: no-preference) {
+  .cruise-card {
+    animation: card-in var(--dur-slow) var(--ease) both;
+  }
+
+  .cruise-card:nth-child(2) { animation-delay: 50ms; }
+  .cruise-card:nth-child(3) { animation-delay: 100ms; }
+  .cruise-card:nth-child(4) { animation-delay: 150ms; }
+  .cruise-card:nth-child(5) { animation-delay: 200ms; }
+  .cruise-card:nth-child(6) { animation-delay: 250ms; }
+  .cruise-card:nth-child(7) { animation-delay: 300ms; }
+  .cruise-card:nth-child(8) { animation-delay: 350ms; }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sp-12));
+  }
+}
+
+.cruise-card:focus-within {
+  box-shadow: var(--shadow-lift);
+}
+
+.cruise-card__media {
+  position: relative;
+  flex: none;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  background: var(--bg-alt);
+}
+
+.cruise-card__photo-link {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.cruise-card__photo-link:focus-visible {
+  outline-offset: calc(var(--bw-3) * -1);
+}
+
+.cruise-card__media img {
+  object-fit: cover;
+  transition: transform var(--dur-slow) var(--ease);
+}
+
+/* Наведение на карточку: фото слегка приближается внутри рамки (overflow: hidden у __media). Только transform: без перерисовки. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cruise-card:hover .cruise-card__media img {
+    transform: scale(1.05);
+  }
+}
+
+.cruise-card__illustration {
+  position: absolute;
+  inset: 0;
+  background: var(--river-sky);
+}
+
+.cruise-card__illustration > span {
+  position: absolute;
+  left: var(--sp-12);
+  bottom: var(--sp-8);
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+
+.cruise-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Скидка стоит рядом с ценой, а не на фото: градиент, белый текст — фирменное решение. */
+.cruise-card__disc {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  height: var(--sp-24);
+  padding: 0 var(--sp-8);
+  border-radius: var(--r-xs);
+  background: var(--brand-gradient);
+  color: var(--on-brand);
+  font-family: var(--font-cond);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-cond);
+  white-space: nowrap;
+}
+
+.cruise-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-width: 0;
+  padding: var(--sp-16) var(--sp-16) 0;
+}
+
+.cruise-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  color: var(--ink);
+  font-size: var(--fs-15);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.cruise-card__duration {
+  padding: 0 var(--sp-8);
+  border-radius: var(--r-xs);
+  background: var(--fill-1);
+  color: var(--ink-2);
+  font-family: var(--font-cond);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-cond);
+  line-height: var(--sp-24);
+  white-space: nowrap;
+}
+
+/* Маршрут — обычный Roboto Medium, три строки запасены: ровный ритм сетки. */
+/* С названием программы заголовок короткий: резерв высоты под три строки маршрута снимаем, маршрут идёт сразу под ним.
+   Общая высота блока остаётся близкой к карточкам без названия (строка названия + две строки маршрута). */
+.cruise-card__title:has(+ .cruise-card__route) {
+  min-height: 0;
+  -webkit-line-clamp: 1;
+}
+
+/* Маршрут второй строкой, когда заголовок — название программы: мельче, приглушённо, не больше двух строк. */
+.cruise-card__route {
+  min-height: calc(2 * 1.35em);
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-14);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cruise-card__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(3 * 1.25em);
+  margin: 0;
+  color: var(--ink-title);
+  font-family: var(--font-body);
+  font-size: var(--fs-17);
+  font-weight: 500;
+  font-stretch: 100%;
+  letter-spacing: var(--tracking-body);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cruise-card__title a {
+  color: inherit;
+}
+
+.cruise-card__title a:focus-visible {
+  border-radius: var(--r-xs);
+}
+
+.cruise-card__ship {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+  line-height: 1.35;
+}
+
+/* Склеенный круиз: заезды на другие даты, чтобы было видно, что карточка не одна дата. */
+
+.cruise-card__ship svg {
+  flex: none;
+  width: var(--sp-18);
+  height: var(--sp-18);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cruise-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cruise-card__tags li {
+  padding: 0 var(--sp-10);
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: var(--ink-2);
+  font-family: var(--font-cond);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-cond);
+  line-height: var(--sp-26);
+}
+
+/* Низ карточки: линия, цена, действие. Кнопка прижата к низу блока цены: со скидкой и без неё стрелки стоят на одной линии
+   (по центру они прыгали вверх у карточек с плашкой «Скидка до N%»). */
+.cruise-card__booking {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  margin: var(--sp-14) var(--sp-16) var(--sp-16);
+  padding-top: var(--sp-14);
+}
+
+.cruise-card__booking::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--bw-1);
+  background: var(--line);
+}
+
+.cruise-card__foot {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.cruise-card__priceline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-6);
+  white-space: nowrap;
+}
+
+.cruise-card__from {
+  color: var(--muted);
+  font-size: var(--fs-16);
+}
+
+.cruise-card__price {
+  font-family: var(--font-head);
+  font-size: var(--fs-21);
+  font-weight: var(--fw-head);
+  font-stretch: 100%;
+  letter-spacing: var(--tracking-head);
+  line-height: 1;
+}
+
+/* Наличие: слово и иконка, не только цвет. */
+.cruise-card__free {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  color: var(--success-ink);
+  font-size: var(--fs-13);
+  line-height: 1.3;
+}
+
+.cruise-card__free svg {
+  flex: none;
+  width: var(--sp-16);
+  height: var(--sp-16);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cruise-card__free.is-low {
+  color: var(--warning-ink);
+}
+
+.cruise-card__free.is-none {
+  color: var(--danger-ink);
+}
+
+/* Переход: круглая оранжевая стрелка 44 px, на телефоне и в списке — пилюля. */
+.cruise-card__go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-8);
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: var(--r-pill);
+  background: var(--brand-gradient);
+  color: var(--on-brand);
+  box-shadow: var(--shadow-iconbtn-rest);
+  transition: box-shadow var(--dur-slow) var(--ease);
+}
+
+.cruise-card__go svg {
+  flex: none;
+  width: var(--sp-20);
+  height: var(--sp-20);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cruise-card__go-label {
+  display: none;
+  font-family: var(--font-head);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-head);
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .cruise-card__go:hover {
+    box-shadow: var(--shadow-iconbtn-hover);
+  }
+}
+
+.cruise-card__go:active {
+  filter: brightness(0.94);
+}
+
+@media (max-width: 700px) {
+  .cruise-card__go {
+    width: auto;
+    padding: 0 var(--sp-16);
+  }
+
+  .cruise-card__go-label {
+    display: inline;
+  }
+}
+
+/* ---------- Вид «Список» и «Компактно» ---------- */
+.cat__grid[data-view="list"] .cruise-card {
+  display: grid;
+  grid-template-columns: var(--cruise-row-photo) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-16);
+  padding: var(--sp-12);
+}
+
+/* Список: фото, текст по центру высоты и отдельная колонка цены с линией слева, чтобы заголовок не упирался в цену. */
+.cat__grid[data-view="list"] .cruise-card {
+  --cruise-row-photo: 240px;
+  grid-template-columns: var(--cruise-row-photo) minmax(0, 1fr) calc(var(--sp-40) * 5);
+  gap: var(--sp-24);
+  padding: var(--sp-16);
+}
+
+.cat__grid[data-view="list"] .cruise-card__body {
+  align-self: center;
+  gap: var(--sp-8);
+}
+
+.cat__grid[data-view="list"] .cruise-card__media {
+  border-radius: var(--r-sm);
+}
+
+.cat__grid[data-view="list"] .cruise-card__body {
+  padding: 0;
+  gap: var(--sp-6);
+}
+
+.cat__grid[data-view="list"] .cruise-card__title {
+  min-height: 0;
+  -webkit-line-clamp: 2;
+}
+
+.cat__grid[data-view="list"] .cruise-card__meta {
+  justify-content: flex-start;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.cat__grid[data-view="list"] .cruise-card__booking {
+  margin: 0;
+  padding: 0;
+}
+
+.cat__grid[data-view="list"] .cruise-card__booking::before {
+  display: none;
+}
+
+.cat__grid[data-view="list"] .cruise-card__booking {
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--sp-12);
+  align-self: stretch;
+  padding-left: var(--sp-24);
+  border-left: var(--bw-1) solid var(--line);
+  text-align: right;
+}
+
+.cat__grid[data-view="list"] .cruise-card__foot {
+  justify-items: end;
+}
+
+.cat__grid[data-view="list"] .cruise-card__go {
+  width: auto;
+  padding: 0 var(--sp-20);
+}
+
+.cat__grid[data-view="list"] .cruise-card__go-label {
+  display: inline;
+}
+
+/* Список на широком экране: текст, подписи и кнопка стоят на общей нижней линии, на уровне низа фото.
+   Слева сверху дата, заголовок, судно, а метки рек прижаты к низу. Справа сверху скидка и цена, а подпись «Осталась N кают» и кнопка прижаты к низу.
+   Нижние края меток и кнопки совпадают с нижним краем карточки (за вычетом одного и того же отступа). */
+@media (min-width: 641px) {
+  .cat__grid[data-view="list"] .cruise-card {
+    align-items: stretch;
+  }
+
+  .cat__grid[data-view="list"] .cruise-card__media {
+    align-self: start;
+  }
+
+  .cat__grid[data-view="list"] .cruise-card__body {
+    align-self: stretch;
+  }
+
+  .cat__grid[data-view="list"] .cruise-card__tags {
+    margin-top: auto;
+    padding-top: var(--sp-4);
+  }
+
+  .cat__grid[data-view="list"] .cruise-card__booking {
+    justify-content: flex-start;
+    gap: var(--sp-8);
+  }
+
+  /* Блок цены растворяется в колонке: скидка и цена остаются сверху, подпись о каютах уходит вниз вместе с кнопкой. */
+  .cat__grid[data-view="list"] .cruise-card__foot {
+    display: contents;
+  }
+
+  .cat__grid[data-view="list"] .cruise-card__free {
+    margin-top: auto;
+  }
+
+  /* Прижатие к низу блока кнопок — в cruise-lead-button.css (.cruise-card__actions). */
+}
+
+@media (max-width: 960px) {
+  .cat__grid[data-view="list"] .cruise-card {
+    --cruise-row-photo: 160px;
+    grid-template-columns: var(--cruise-row-photo) minmax(0, 1fr) calc(var(--sp-40) * 4);
+    gap: var(--sp-16);
+    padding: var(--sp-12);
+  }
+
+  .cat__grid[data-view="list"] .cruise-card__booking {
+    padding-left: var(--sp-16);
+  }
+}
+
+@media (max-width: 640px) {
+  .cat__grid[data-view="list"] .cruise-card {
+    grid-template-columns: var(--cruise-row-photo) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .cat__grid[data-view="list"] .cruise-card {
+    --cruise-row-photo: 112px;
+  }
+
+  .cat__grid[data-view="list"] .cruise-card__booking,
+  .cat__grid[data-view="list"] .cruise-card__booking {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .cat__grid[data-view="list"] .cruise-card {
+    grid-template-columns: var(--cruise-row-photo) minmax(0, 1fr);
+    padding: var(--sp-12);
+  }
+
+  .cat__grid[data-view="list"] .cruise-card__go {
+    width: auto;
+  }
+}
+
+/* ---------- Перелинковка внизу выдачи: компактные чипы под небольшими заголовками ---------- */
+.cat-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--sp-24) var(--sp-40);
+  padding-bottom: var(--sp-24);
+}
+
+.cat-links h2 {
+  margin: 0 0 var(--sp-10);
+  font-size: var(--fs-16);
+}
+
+.cat-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cat-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sp-32);
+  padding: 0 var(--sp-12);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--fs-13);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .cat-links a:hover {
+    border-color: var(--brand-pink);
+    background: var(--brand-pink);
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 560px) {
+  .cat__bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cat__sort {
+    justify-content: space-between;
+  }
+
+  .cat__views {
+    justify-self: end;
+  }
+
+  .cat__grid {
+    gap: var(--sp-20);
+  }
+}
+
+/* ---------- Таблица (CruiseTable.tsx) ---------- */
+/* Таблица на всю ширину окна: выходит за контейнер страницы (margin по половине разницы), углов и боковых теней нет.
+   100vw в Windows включает полосу прокрутки, лишние ~8 px по краям срезает overflow-x: clip у html (base.css),
+   поэтому внутренний отступ строк по краям 32 px. */
+.cat-table-wrap {
+  margin-inline: calc(50% - 50vw);
+  overflow-x: auto;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.cat-table {
+  width: 100%;
+  min-width: calc(var(--sp-40) * 21);
+  border-collapse: collapse;
+  font-size: var(--fs-14);
+}
+
+.cat-table th {
+  padding: var(--sp-14) var(--sp-12) var(--sp-6);
+  color: var(--muted);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cat-table td {
+  padding: var(--sp-12);
+  border-top: var(--bw-1) solid var(--line);
+  vertical-align: middle;
+}
+
+.cat-table th:first-child,
+.cat-table td:first-child {
+  padding-left: var(--sp-32);
+}
+
+.cat-table th:last-child,
+.cat-table td:last-child {
+  padding-right: var(--sp-32);
+}
+
+.cat-table__num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+th.cat-table__num {
+  text-align: right;
+}
+
+/* Строка фильтров под заголовками: без линии сверху, поля на всю ширину колонки. */
+.cat-table__filters td {
+  padding-top: 0;
+  padding-bottom: var(--sp-12);
+  border-top: 0;
+}
+
+.cat-table__filter {
+  width: 100%;
+  min-width: 0;
+  height: var(--sp-34);
+  padding: 0 var(--sp-10);
+  border: var(--bw-1) solid var(--fill-3);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-13);
+}
+
+.cat-table__filter:focus-visible {
+  border-color: var(--brand);
+  outline: none;
+  box-shadow: var(--ring-soft);
+}
+
+select.cat-table__filter {
+  min-width: calc(var(--sp-40) * 2 + var(--sp-8));
+}
+
+.cat-table__filter::placeholder {
+  color: var(--muted);
+}
+
+/* Сортируемый заголовок: текст и двойная стрелка; активное направление подсвечено. */
+.cat-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cat-table__sort svg {
+  width: var(--sp-12);
+  height: var(--sp-12);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.5;
+}
+
+.cat-table__sort[data-dir] {
+  color: var(--ink);
+}
+
+.cat-table__sort[data-dir] svg {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .cat-table__sort:hover {
+    color: var(--ink);
+  }
+
+  .cat-table tbody tr:hover {
+    background: var(--brand-soft);
+  }
+}
+
+.cat-table tbody tr {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.cat-table__date {
+  white-space: nowrap;
+}
+
+.cat-table__date small {
+  display: block;
+  color: var(--brand-ink);
+  font-size: var(--fs-12);
+}
+
+.cat-table__route a {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.cat-table__ship {
+  white-space: nowrap;
+}
+
+.cat-table__ship .fleet-stars {
+  margin-left: var(--sp-6);
+  vertical-align: middle;
+}
+
+.cat-table__ship .fleet-stars svg {
+  width: var(--sp-12);
+  height: var(--sp-12);
+}
+
+.cat-table__price {
+  font-variant-numeric: tabular-nums;
+}
+
+.cat-table__price .cruise-price > span:first-child {
+  font-family: var(--font-head);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-head);
+}
+
+.cat-table__disc {
+  margin-right: var(--sp-6);
+  padding: 0 var(--sp-6);
+  border-radius: var(--r-pill);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+
+.cat-table__go a {
+  display: grid;
+  place-items: center;
+  width: var(--sp-32);
+  height: var(--sp-32);
+  border-radius: var(--r-pill);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.cat-table__go svg {
+  width: var(--sp-16);
+  height: var(--sp-16);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cat-table__empty {
+  padding: var(--sp-32) var(--sp-20);
+  color: var(--muted);
+  text-align: center;
+}
+
+.cat-table__route small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-12);
+}
+
+/* «+ 2 даты» рядом с датой отправления: акцентом, без отдельной строки. */
+/* Дата со склеенными датами — одна плашка по образцу «8 дней» (Roboto Condensed), светлого фирменного оттенка,
+   «+N дат» оранжевым. При наведении или фокусе — список всех дат группы. */
+.cruise-card__dates {
+  position: relative;
+  display: inline-flex;
+  gap: var(--sp-4);
+  padding: 0 var(--sp-8);
+  border-radius: var(--r-xs);
+  background: var(--brand-tint);
+  color: var(--ink);
+  font-family: var(--font-cond);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-cond);
+  line-height: var(--sp-24);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.cruise-card__plus {
+  color: var(--brand-ink);
+  font-weight: 500;
+}
+
+.cruise-card__dates:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Список дат: всплывает под плашкой, ссылки на каждый заезд, открытый отмечен. */
+.cruise-card__pop {
+  position: absolute;
+  top: calc(100% + var(--sp-6));
+  left: 0;
+  z-index: 5;
+  display: grid;
+  min-width: calc(var(--sp-40) * 5);
+  padding: var(--sp-6);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+  font-family: var(--font-body);
+  font-size: var(--fs-14);
+  font-weight: 400;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-fast) var(--ease), visibility var(--dur-fast);
+}
+
+.cruise-card__dates:is(:hover, :focus-within) .cruise-card__pop {
+  opacity: 1;
+  visibility: visible;
+}
+
+.cruise-card__pop a {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  padding: var(--sp-4) var(--sp-8);
+  border-radius: var(--r-xs);
+  color: var(--ink);
+}
+
+.cruise-card__pop a small {
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.cruise-card__pop a.is-current {
+  background: var(--brand-tint);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .cruise-card__pop a:hover {
+    background: var(--fill-1);
+  }
+}
+
+.cruise-card__pop-more {
+  padding: var(--sp-4) var(--sp-8);
+  color: var(--muted);
+  font-size: var(--fs-13);
+}

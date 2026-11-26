@@ -1,0 +1,285 @@
+/* Полноширинные блоки (таблица выдачи) задают ширину через 100vw, а в Windows она включает полосу прокрутки:
+   без этого появилась бы горизонтальная прокрутка на несколько пикселей. clip, а не hidden: не ломает position: sticky. */
+html {
+  overflow-x: clip;
+}
+
+/* ============================================================
+   Круизы: общие элементы. Только токены. Правила компании:
+   ничего не сдвигается при наведении (только цвет и тень),
+   раскрытие показывает закрашенный треугольник, а не шеврон,
+   стрелки перехода — только со стержнем.
+   ============================================================ */
+
+/* ---------- Треугольник раскрытия ---------- */
+.caret {
+  flex: none;
+  display: inline-block;
+  width: var(--sp-14);
+  height: var(--sp-8);
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transition: transform var(--dur-base) var(--ease);
+}
+
+details[open] > .disc__head .caret,
+.disc.is-open > .disc__head .caret,
+.is-open > button .caret {
+  transform: rotate(180deg);
+}
+
+/* Выдача шире обычного контейнера. */
+.container--wide {
+  max-width: var(--container-wide);
+}
+
+/* ---------- Заголовки секций: один размер на сайте ---------- */
+/* Секции главной: по половине зазора сверху и снизу, чтобы между соседями был один --section-gap (до 76 px),
+   а не два подряд (было до 152 px пустоты между блоками). Секция с фоном — полный отступ внутри фона, снаружи без
+   отступа: фон сам отделяет её от соседей. */
+.sec {
+  padding: calc(var(--section-gap) / 2) 0;
+}
+
+.sec--alt {
+  padding-block: var(--section-gap);
+  background: var(--bg-alt);
+}
+
+/* Последняя секция страницы: снизу только отступ подвала (44 px), без своего. */
+main > .sec:last-child,
+main > :last-child > .sec:last-child {
+  padding-bottom: 0;
+}
+
+.sec > .container > h2,
+.cat-head__title,
+.cat__empty h2,
+.prose-page h1 {
+  color: var(--title-color);
+  font-size: var(--title-size);
+  line-height: var(--lh-tight);
+  text-align: center;
+}
+
+.sec > .container > h2 {
+  margin-bottom: var(--sp-24);
+}
+
+/* ---------- Цена ----------
+   Цифры — Flex с табличными цифрами, единица измерения мелко. */
+.cruise-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-4);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cruise-price__unit {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: max(0.7em, var(--fs-13));
+  font-weight: 400;
+}
+
+/* ---------- Назад и крошки ---------- */
+.page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: var(--hit);
+  color: var(--muted);
+  font-size: var(--fs-16);
+  font-weight: 500;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.page-back svg {
+  width: var(--sp-22);
+  height: var(--sp-18);
+}
+
+@media (hover: hover) {
+  .page-back:hover {
+    color: var(--ink);
+  }
+}
+
+.page-trail {
+  padding-top: var(--sp-8);
+  padding-bottom: var(--sp-10);
+}
+
+/* Страница заканчивается крошками: до подвала ровно 10 px (отступ крошек), свой отступ подвала (44 px, footer.css —
+   зеркало корпсайта) здесь убираем. */
+main:has(.page-trail:last-child) + .foot {
+  margin-top: 0;
+}
+
+.crumbs {
+  color: var(--muted);
+  font-size: var(--fs-13);
+  line-height: 1.4;
+}
+
+.crumbs ol {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crumbs li {
+  flex: none;
+  white-space: nowrap;
+}
+
+.crumbs li[aria-current] {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crumbs li + li::before {
+  content: "/";
+  margin: 0 var(--sp-8);
+  opacity: 0.6;
+}
+
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+}
+
+/* ---------- Статус загрузки каталога ---------- */
+.catalog-status {
+  display: grid;
+  gap: var(--sp-12);
+  justify-items: start;
+  margin-bottom: var(--sp-20);
+  padding: var(--sp-20);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Плитки: реки и города ---------- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--sp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  min-height: var(--sp-56);
+  padding: var(--sp-12) var(--sp-20);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--dur-base) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+.tile small {
+  padding: 0 var(--sp-8);
+  border-radius: var(--r-xs);
+  background: var(--fill-1);
+  color: var(--ink-2);
+  font-family: var(--font-cond);
+  font-size: var(--fs-13);
+  line-height: var(--sp-24);
+}
+
+@media (hover: hover) {
+  .tile:hover {
+    background: var(--brand-soft);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+.tile:active {
+  background: var(--brand-pink);
+}
+
+/* ---------- Текстовые страницы ---------- */
+.prose-page {
+  max-width: var(--prose);
+  padding-top: var(--sp-32);
+  padding-bottom: var(--sp-64);
+}
+
+.prose-page h1 {
+  margin-bottom: var(--sp-24);
+}
+
+.prose-page h2 {
+  margin: var(--sp-32) 0 var(--sp-12);
+  font-size: var(--fs-24);
+}
+
+.prose-page ul {
+  padding-left: var(--sp-24);
+}
+
+.prose-page li::marker {
+  color: var(--brand);
+}
+
+.office {
+  margin-bottom: var(--sp-16);
+  padding: var(--sp-24);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.office h2 {
+  margin-top: 0;
+}
+
+/* ---------- Мобильные поля ---------- */
+@media (max-width: 560px) {
+  .sec > .container > h2 {
+    margin-bottom: var(--sp-24);
+  }
+
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Ссылки-действия: без подчёркивания ----------
+   Подчёркивание не используем. Ссылка отличается весом и цветом ink; при наведении текст (и стрелка
+   раскрытия) становятся оранжевыми, без подложки, как у ссылок-действий на корпсайте. */
+.crumbs a,
+.cp-intro__vessel a,
+.cp-card .disc > .disc__head,
+.cp-cabin__body > .disc > .disc__head,
+.cp-program-notice a,
+.sea-intro__river,
+.cruise-search__reset {
+  transition: color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .crumbs a:hover,
+  .cp-intro__vessel a:hover,
+  .cp-card .disc > .disc__head:hover,
+  .cp-cabin__body > .disc > .disc__head:hover,
+  .cp-program-notice a:hover,
+  .sea-intro__river:hover,
+  .cruise-search__reset:hover {
+    color: var(--brand-ink);
+  }
+}

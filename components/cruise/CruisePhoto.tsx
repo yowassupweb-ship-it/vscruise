@@ -8,5 +8,8 @@ import photoAssets from "@/lib/cruises/photo-assets.json";
 export default function CruisePhoto({ src, alt, priority = false, sizes }: { src?: string; alt: string; priority?: boolean; sizes: string }) {
   const [failed, setFailed] = useState(false);
   const resolved = src ? (photoAssets as Record<string,string>)[src] || src : undefined;
-  return <><div className="cruise-card__illustration" aria-hidden={!!src && !failed}><CruiseScene compact /><span>{failed || !src ? "Иллюстрация · фото недоступно" : "Иллюстрация"}</span></div>{resolved && !failed && <Image src={resolved} alt={alt} fill sizes={sizes} quality={70} preload={priority} onError={() => setFailed(true)} />}</>;
+  /* Запасная картинка (SVG-сцена, 1,8 КБ разметки) только когда фото нет или оно не загрузилось. Раньше она лежала под каждым фото:
+     на главной это 22 копии и 39 КБ HTML, которые никто не видел (под загруженным фото её не видно, пока грузится, виден фон). */
+  if (!resolved || failed) return <div className="cruise-card__illustration"><CruiseScene compact /><span>Иллюстрация · фото недоступно</span></div>;
+  return <>{<Image src={resolved} alt={alt} fill sizes={sizes} quality={70} preload={priority} onError={() => setFailed(true)} />}</>;
 }

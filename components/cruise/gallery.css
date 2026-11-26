@@ -1,0 +1,259 @@
+/* ============================================================
+   Галерея: «пачка» фото. Впереди одно, за ним выглядывают два.
+   Стрелки по бокам (44 px), счётчик справа внизу, на телефоне
+   листается смахиванием. Точек нет: номер фото в счётчике.
+   ============================================================ */
+
+.cp-gallery {
+  display: grid;
+  gap: var(--sp-8);
+}
+
+.cp-gallery__stack {
+  position: relative;
+  isolation: isolate;
+  touch-action: pan-y;
+  border-radius: var(--r-lg);
+}
+
+.cp-gallery__stack[data-multiple="true"] {
+  padding-bottom: var(--sp-24);
+}
+
+.cp-gallery__viewport {
+  position: relative;
+  aspect-ratio: 3 / 2;
+}
+
+.cp-gallery__frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--bg-alt);
+  box-shadow: var(--shadow-card);
+  transform: translateY(calc(var(--depth, 0) * var(--sp-12))) scale(calc(1 - var(--depth, 0) * 0.045));
+  transform-origin: 50% 100%;
+  transition: transform var(--dur-base) var(--ease);
+}
+
+.cp-gallery__frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--black);
+  opacity: calc(var(--depth, 0) * 0.24);
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+.cp-gallery__frame--leaving {
+  animation: cp-gallery-leave var(--dur-fast) var(--ease) forwards;
+}
+
+@keyframes cp-gallery-leave {
+  from {
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    transform: translateY(calc(var(--sp-16) * -1)) scale(1.02);
+    opacity: 0;
+  }
+}
+
+.cp-gallery__frame > img {
+  object-fit: cover;
+}
+
+.cp-gallery__fallback > * {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Стрелки ---------- */
+.cp-gallery__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-circle);
+  /* Стекло, как у счётчика и подписи: белый круг на светлом фото терялся. */
+  background: var(--glass);
+  color: var(--white);
+  cursor: pointer;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+
+/* Стрелки не портят вид в покое: появляются при наведении на «пачку» и при фокусе с клавиатуры.
+   На тач-экранах листает смахивание, число фото в счётчике. */
+.cp-gallery__stack:hover .cp-gallery__nav,
+.cp-gallery__stack:focus-within .cp-gallery__nav {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .cp-gallery__nav:hover {
+    background: var(--chrome-800);
+  }
+}
+
+.cp-gallery__nav:active {
+  background: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-gallery__nav {
+    transition: none;
+  }
+}
+
+.cp-gallery__nav--prev {
+  left: var(--sp-12);
+}
+
+.cp-gallery__nav--next {
+  right: var(--sp-12);
+}
+
+.cp-gallery__nav svg {
+  width: var(--sp-18);
+  height: var(--sp-18);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cp-gallery__nav:focus-visible {
+  outline: var(--bw-3) solid var(--white);
+  outline-offset: calc(var(--bw-3) * -1);
+}
+
+/* ---------- Счётчик и подпись: стекло поверх фото ---------- */
+.cp-gallery__count,
+.cp-gallery__caption {
+  position: absolute;
+  z-index: 5;
+  padding: var(--sp-4) var(--sp-12);
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  color: var(--white);
+  font-family: var(--font-cond);
+  font-size: var(--fs-13);
+}
+
+.cp-gallery__count {
+  right: var(--sp-12);
+  bottom: var(--sp-12);
+}
+
+.cp-gallery__caption {
+  bottom: var(--sp-16);
+  left: var(--sp-16);
+  max-width: calc(100% - var(--sp-96));
+  font-family: var(--font-body);
+  font-size: var(--fs-14);
+}
+
+a.cp-gallery__caption {
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  a.cp-gallery__caption:hover {
+    background: var(--chrome-800);
+  }
+}
+
+/* ---------- Варианты ---------- */
+.cp-gallery--banner {
+  margin: 0 auto var(--sp-24);
+}
+
+.cp-gallery--banner .cp-gallery__viewport {
+  aspect-ratio: 12 / 5;
+}
+
+.cp-gallery--banner .cp-gallery__frame > img {
+  object-position: center 52%;
+}
+
+/* Малая галерея (каюта): та же «пачка», пропорции 3:2, номер фото в углу. */
+.cp-gallery--compact .cp-gallery__viewport {
+  aspect-ratio: 3 / 2;
+}
+
+.cp-gallery--compact .cp-gallery__stack[data-multiple="true"] {
+  padding-bottom: var(--sp-16);
+}
+
+.cp-gallery--compact .cp-gallery__count {
+  right: var(--sp-8);
+  bottom: var(--sp-8);
+}
+
+/* Маленькая галерея (каюты): стрелки 32 px вместо 44 и ближе к краю. */
+.cp-gallery--compact .cp-gallery__nav {
+  width: var(--sp-32);
+  height: var(--sp-32);
+}
+
+.cp-gallery--compact .cp-gallery__nav svg {
+  width: var(--sp-14);
+  height: var(--sp-14);
+}
+
+.cp-gallery--compact .cp-gallery__nav--prev {
+  left: var(--sp-8);
+}
+
+.cp-gallery--compact .cp-gallery__nav--next {
+  right: var(--sp-8);
+}
+
+@media (max-width: 600px) {
+  .cp-gallery--banner .cp-gallery__viewport {
+    aspect-ratio: 4 / 3;
+  }
+
+  .cp-gallery__caption {
+    bottom: var(--sp-8);
+    left: var(--sp-8);
+    font-size: var(--fs-13);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-gallery__frame,
+  .cp-gallery__frame::after {
+    transition: none;
+  }
+
+  .cp-gallery__frame--leaving {
+    animation: none;
+  }
+}
+
+/* Подпись и счётчик баннера лежат выше линии, где на баннер наезжает поиск. */
+.cp-gallery--banner .cp-gallery__caption,
+.cp-gallery--banner .cp-gallery__count {
+  bottom: calc(var(--sp-32) + var(--sp-8));
+}
+
+@media (max-width: 600px) {
+  .cp-gallery--banner .cp-gallery__caption,
+  .cp-gallery--banner .cp-gallery__count {
+    bottom: var(--sp-20);
+  }
+}

@@ -11,7 +11,8 @@ const nextConfig = {
   images: {
     formats: ["image/webp"],
     qualities: [60, 70, 72, 75, 80],
-    deviceSizes: [640, 828, 1080, 1440, 1920],
+    /* 1200: контейнер сайта 1150 px, без этой ширины баннер брал 1440 (на треть тяжелее). */
+    deviceSizes: [640, 828, 1080, 1200, 1440, 1920],
     imageSizes: [96, 256, 384, 480],
     minimumCacheTTL: 2678400,
     remotePatterns: [

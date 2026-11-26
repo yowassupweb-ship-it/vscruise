@@ -21,6 +21,9 @@ export function dateRu(iso: string, withYear = true): string {
 export const dateShort = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 export const monthName = (m: number) => MONTHS_NOM[m - 1];
 
+/** «3 звезды», «5 звёзд»: класс судна словами, без глифов. */
+export const starsText = (n: number) => `${n} ${plural(n, "звезда", "звезды", "звёзд")}`;
+
 export const daysText = (n: number) => `${n} ${plural(n, "день", "дня", "дней")}`;
 /** Keep the year explicit, including journeys crossing a year boundary. */
 export function dateRange(start: string, days: number): string {

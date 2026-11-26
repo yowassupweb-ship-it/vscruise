@@ -69,3 +69,12 @@ body.scrolled .icon-btn.glass {
     background: rgba(92, 92, 92, 0.94);
   }
 }
+
+/* Круизы: панель «цена и заявка» на телефоне, счётчик и подпись на фото галереи.
+   Заливка — токен --glass (styles/cruise-tokens.css), значения blur как у хедера. */
+.cr-mobile-action,
+.cp-gallery__count,
+.cp-gallery__caption,
+.cp-gallery__nav {
+  backdrop-filter: blur(14px) saturate(1.6);
+}

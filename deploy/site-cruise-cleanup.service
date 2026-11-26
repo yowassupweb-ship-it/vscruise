@@ -1,0 +1,8 @@
+[Unit]
+Description=site-cruise: чистка старых релизов (остаются текущий и предыдущий)
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+ExecStart=/usr/local/bin/site-cruise-cleanup

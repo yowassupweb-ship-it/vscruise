@@ -1,34 +1,67 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import ConsentField from "@/components/ConsentTextModal/ConsentField";
+import FormError from "@/components/ui/FormError";
+import MaskedInput from "@/components/ui/MaskedInput";
+import { FORM_ERRORS } from "@/lib/formMessages";
+import { PHONE_MASK, formatPhone, isPhoneComplete } from "@/lib/phoneMask";
 import { submitLead } from "@/lib/submitLead";
-import { POLICY_URL } from "@/lib/site";
 import SelectField from "./SelectField";
 
+type Errors = { name?: boolean; phone?: boolean; consent?: boolean };
+
 /* Заявка на круиз: имя, телефон, пожелания, согласие на обработку ПД. Уходит на /api/leads. */
-export default function LeadForm({ cruiseId, cruise, cabins }: { cruiseId: number; cruise: string; cabins: string[] }) {
+export default function LeadForm({ cruiseId, cruise, cabins, accommodation = false }: { cruiseId: number; cruise: string; cabins: string[]; accommodation?: boolean }) {
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
   const [cabin,setCabin]=useState("");
+  const [phone, setPhone] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
+  const [shake, setShake] = useState(0);
   const sending = useRef(false);
+  const categoryLabel = accommodation ? "Размещение" : "Категория каюты";
+
+  useEffect(() => {
+    function selectCategory(event: MouseEvent) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !(event.target instanceof Element)) return;
+      const name = event.target.closest<HTMLAnchorElement>('.cp-page a[data-cabin]')?.dataset.cabin;
+      if (name && cabins.includes(name)) setCabin(name);
+    }
+    document.addEventListener("click", selectCategory);
+    return () => document.removeEventListener("click", selectCategory);
+  }, [cabins]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sending.current) return;
     sending.current = true;
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), consent: !consent };
+    if (next.name || next.phone || next.consent) {
+      /* Ошибки показываем после попытки отправки, фокус — на первое неверное поле. */
+      setErrors(next);
+      setShake((n) => n + 1);
+      sending.current = false;
+      const first = next.name ? "lf-name" : next.phone ? "lf-phone" : null;
+      (first ? document.getElementById(first) : form.querySelector<HTMLInputElement>('.consent input'))?.focus();
+      return;
+    }
+    setErrors({});
     setError("");
     setState("sending");
     try {
       await submitLead({
         kind: "cruise",
         source: "cruise-page",
-        consent: f.get("consent") === "on",
+        consent: true,
         website: String(f.get("website") || ""),
         fields: {
           name: String(f.get("name") || ""),
-          phone: String(f.get("phone") || ""),
+          phone,
           cabin: String(f.get("cabin") || ""),
           adults: String(f.get("adults") || ""),
           children: String(f.get("children") || ""),
@@ -47,30 +80,35 @@ export default function LeadForm({ cruiseId, cruise, cabins }: { cruiseId: numbe
   }
 
   if (state === "done") {
-    return <p className="lead-form__ok" role="status">Заявка сохранена. Каюта и окончательная стоимость требуют подтверждения.</p>;
+    return <p className="lead-form__ok" role="status">Заявка сохранена. Менеджер подтвердит размещение и окончательную стоимость.</p>;
   }
 
   return (
-    <form className="lead-form" onSubmit={onSubmit} aria-busy={state === "sending"} aria-describedby={error ? "lf-error" : undefined}>
+    <form className="lead-form" noValidate onSubmit={onSubmit} aria-busy={state === "sending"} aria-describedby={error ? "lf-error" : undefined}>
       <input className="visually-hidden" tabIndex={-1} autoComplete="off" name="website" aria-hidden="true" />
-      <div className="field">
+      <div className="field lead-form__contact">
         <label className="field__label" htmlFor="lf-name">
-          Имя
+          Имя <span className="req">*</span>
         </label>
-        <input id="lf-name" className="inp" name="name" required autoComplete="name" />
+        <input id="lf-name" className="inp" name="name" autoComplete="name" aria-required="true" aria-invalid={errors.name || undefined} aria-describedby={errors.name ? "lf-name-err" : undefined}
+          onChange={() => errors.name && setErrors((p) => ({ ...p, name: false }))} />
+        {errors.name && <FormError><span id="lf-name-err">{FORM_ERRORS.name}</span></FormError>}
       </div>
-      <div className="field">
+      <div className="field lead-form__contact">
         <label className="field__label" htmlFor="lf-phone">
-          Телефон
+          Телефон <span className="req">*</span>
         </label>
-        <input id="lf-phone" className="inp" name="phone" type="tel" required autoComplete="tel" placeholder="+7 (___) ___-__-__" inputMode="tel" />
+        <MaskedInput id="lf-phone" className="inp" name="phone" type="tel" autoComplete="tel" inputMode="tel" mask={PHONE_MASK} format={formatPhone} value={phone}
+          aria-required="true" aria-invalid={errors.phone || undefined} aria-describedby={errors.phone ? "lf-phone-err" : undefined}
+          onValueChange={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: false })); }} />
+        {errors.phone && <FormError><span id="lf-phone-err">{FORM_ERRORS.phone}</span></FormError>}
       </div>
       {cabins.length > 0 && (
         <div className="field">
           <label className="field__label" htmlFor="lf-cabin">
-            Категория каюты
+            {categoryLabel}
           </label>
-          <SelectField id="lf-cabin" label="Категория каюты" name="cabin" value={cabin} onChange={setCabin} options={[{value:"",label:"Подберите мне"},...cabins.map(c=>({value:c,label:c}))]}/>
+          <SelectField id="lf-cabin" label={categoryLabel} name="cabin" value={cabin} onChange={setCabin} options={[{value:"",label:"Подберите мне"},...cabins.map(c=>({value:c,label:c}))]}/>
         </div>
       )}
       <div className="cat-row">
@@ -93,17 +131,10 @@ export default function LeadForm({ cruiseId, cruise, cabins }: { cruiseId: numbe
         </label>
         <textarea id="lf-c" className="inp" name="comment" rows={2} />
       </div>
-      <label className="consent">
-        <input type="checkbox" name="consent" required /><span>Согласен на обработку персональных данных (
-        <a href={POLICY_URL} target="_blank" rel="noopener">
-          политика
-        </a>
-        )</span>
-      </label>
+      <ConsentField kind="callback" checked={consent} error={Boolean(errors.consent)} shakeSeed={shake}
+        onChange={(v) => { setConsent(v); if (errors.consent) setErrors((p) => ({ ...p, consent: false })); }} />
       {error && (
-        <p id="lf-error" className="field__err" role="alert">
-          {error}
-        </p>
+        <FormError><span id="lf-error">{error}</span></FormError>
       )}
       <button className="btn btn-lg" type="submit" disabled={state === "sending"}>
         {state === "sending" ? "Отправляем…" : "Оставить заявку"}

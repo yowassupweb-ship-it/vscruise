@@ -1,22 +1,53 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { loadCatalog, type Catalog } from "@/lib/lightspeed/catalogClient";
-import { EMPTY, PAGE_SIZE, fromParams, toParams, toQuery, withPreset, type Filters } from "@/lib/cruises/filters";
-import type { Dict } from "@/lib/cruises/server";
+import { EMPTY, PAGE_SIZE, SORTS, catalogView, fromParams, toParams, toQuery, withPreset, type CatalogView, type Filters } from "@/lib/cruises/filters";
+import type { ClientDict as Dict } from "@/lib/cruises/server";
 import CruiseSearchPanel from "./CruiseSearchPanel";
+import type { DayStats } from "./DatePicker";
 import CruiseCard, { type CardItem } from "./CruiseCard";
 import SelectField from "./SelectField";
+import CruiseTable from "./CruiseTable";
 
 export type Result = { count: number; items: CardItem[]; facets: { city: Record<number, number>; ship: Record<number, number>; river: Record<number, number>; point: Record<number, number> }; price: { min: number; max: number } | null };
-type Props = { basePath: string; preset: Partial<Filters>; dict: Dict; initial: Result; initialFilters: Filters; today: string };
-function pageHref(base: string, f: Filters, preset: Partial<Filters>, page: number) {
-  const qs = toParams(f, preset); if (page > 1) qs.set("page", String(page));
+type Props = { basePath: string; preset: Partial<Filters>; dict: Dict; initial: Result; initialFilters: Filters; initialView: CatalogView; today: string };
+
+const views = [
+  { value: "grid", label: "Плитки" },
+  { value: "list", label: "Список" },
+  { value: "table", label: "Таблица" },
+] as const;
+
+/* Значки вида (Lucide): плитки, список, таблица. Подписи для скринридера и подсказки в aria-label и title. */
+const VIEW_ICONS = {
+  grid: <><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></>,
+  list: <><rect width="18" height="7" x="3" y="3" rx="1" /><rect width="18" height="7" x="3" y="14" rx="1" /></>,
+  table: <><path d="M12 3v18" /><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /></>,
+} as const;
+
+/* Номера страниц для пагинации: первая, последняя и соседи текущей; 0 — многоточие. «1 2 3 … 148», «1 … 9 10 11 … 148». */
+function pageList(current: number, total: number): number[] {
+  const want = new Set([1, total, current - 1, current, current + 1]);
+  if (current <= 3) [2, 3, 4].forEach((n) => want.add(n));
+  if (current >= total - 2) [total - 1, total - 2, total - 3].forEach((n) => want.add(n));
+  const list = [...want].filter((n) => n >= 1 && n <= total).sort((a, b) => a - b);
+  const out: number[] = [];
+  list.forEach((n, i) => { if (i && n - list[i - 1] > 1) out.push(0); out.push(n); });
+  return out;
+}
+
+function pageHref(base: string, f: Filters, preset: Partial<Filters>, page: number, view: CatalogView) {
+  const qs = toParams(f, preset);
+  if (page > 1) qs.set("page", String(page));
+  if (view !== "grid") qs.set("view", view);
   return qs.size ? `${base}?${qs}` : base;
 }
-export default function CatalogApp({ basePath, preset, dict, initial, initialFilters, today }: Props) {
+export default function CatalogApp({ basePath, preset, dict, initial, initialFilters, initialView, today }: Props) {
   const [filters, setFilters] = useState(initialFilters);
+  const [view, setView] = useState(initialView);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -26,27 +57,76 @@ export default function CatalogApp({ basePath, preset, dict, initial, initialFil
     return () => { live = false; };
   }, [attempt]);
   useEffect(() => {
-    const back = () => setFilters(fromParams(new URLSearchParams(location.search)));
+    const back = () => {
+      const params = new URLSearchParams(location.search);
+      setFilters(fromParams(params));
+      setView(catalogView(params.get("view")));
+    };
     window.addEventListener("popstate", back); return () => window.removeEventListener("popstate", back);
   }, []);
-  useEffect(() => { if (catalog) history.replaceState(null, "", pageHref(basePath, filters, preset, filters.page)); }, [catalog, filters, preset, basePath]);
-  useEffect(()=>{try{sessionStorage.setItem('cruise-last-listing',pageHref(basePath,filters,preset,filters.page))}catch{}},[basePath,filters,preset]);
-  const result = useMemo(() => catalog ? catalog.search(toQuery(withPreset(filters, preset), today)) as Result : initial, [catalog, filters, preset, today, initial]);
+  const currentHref = pageHref(basePath, filters, preset, filters.page, view);
+  useEffect(() => {
+    if (`${location.pathname}${location.search}` !== currentHref) history.replaceState(history.state, "", currentHref);
+    try { sessionStorage.setItem("cruise-last-listing", currentHref); } catch {}
+  }, [currentHref]);
+  const result = useMemo(() => catalog ? catalog.search({ ...toQuery(withPreset(filters, preset), today), group: true }) as Result : initial, [catalog, filters, preset, today, initial]);
+  /* Календарь дат: заезды по дням при остальных выбранных условиях (без самих дат). */
+  const dayStats = useMemo(
+    () => (catalog ? catalog.days(toQuery(withPreset({ ...filters, from: undefined, to: undefined, page: 1 }, preset), today)) as DayStats : undefined),
+    [catalog, filters, preset, today],
+  );
   const photoOf = useMemo(() => new Map(dict.ships.map(s => [s.id, s.photo])), [dict]);
-  const set = (patch: Partial<Filters>) => setFilters(f => ({ ...f, ...patch, page: 1 }));
+  /* Посадочная («По Волге») применяет пресет к выдаче, а строка поиска должна его показывать как выбранные фильтры.
+     Если пользователь снимает или меняет фильтр пресета, посадочная больше не применима: переходим в общий каталог
+     с теми условиями, что остались. Остальные изменения уточняют выдачу на месте. */
+  const router = useRouter();
+  const root = preset.sea ? "/morskie-kruizy" : "/kruizy";
+  const shown = useMemo(() => withPreset(filters, preset), [filters, preset]);
+  const PRESET_KEYS = ["from", "to", "daysMin", "daysMax", "priceMax", "city", "river", "ship", "point"] as const;
+  const set = (patch: Partial<Filters>) => {
+    const leavesPreset = basePath !== root && PRESET_KEYS.some((k) => {
+      const base = preset[k];
+      if (!(k in patch) || base == null || (Array.isArray(base) && !base.length)) return false;
+      return JSON.stringify(patch[k] ?? null) !== JSON.stringify(base);
+    });
+    if (leavesPreset) {
+      const qs = toParams({ ...shown, ...patch, page: 1 }, { sea: preset.sea });
+      router.push(qs.size ? `${root}?${qs}` : root);
+      return;
+    }
+    setFilters(f => ({ ...f, ...patch, page: 1 }));
+  };
   const pages = Math.max(1, Math.ceil(result.count / PAGE_SIZE));
   const changePage = (e: React.MouseEvent, page: number) => {
     if (!catalog || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault(); setFilters(f => ({ ...f, page })); document.getElementById("catalog-results")?.scrollIntoView({ block: "start" });
   };
-  return <div className="cat cruise-catalog">
-    <CruiseSearchPanel value={{ ...filters, sea: preset.sea }} onChange={set} dict={dict} result={result} today={today} disabled={!catalog} />
+  /* Пока каталог грузится (он подгружается после первой отрисовки), фильтры и сортировка показаны скелетоном, а не текстом:
+     круизы уже на месте, ждать нечего, просто кнопки оживут через мгновение. Сообщение остаётся только для ошибки. */
+  return <div className={`cat cruise-catalog${status === "loading" ? " cat--loading" : ""}`} aria-busy={status === "loading" || undefined}>
+    <CruiseSearchPanel value={{ ...shown, sea: preset.sea }} onChange={set} dict={dict} result={result} today={today} disabled={!catalog} dayStats={dayStats} />
     <section className="cat__list" id="catalog-results" aria-label="Найденные круизы">
-      {status !== "ready" && <div className="catalog-status" role="status"><p>{status === "loading" ? "Подготавливаем фильтры. Круизы уже можно посмотреть." : "Фильтры не загрузились. Список круизов сохранён."}</p>{status === "error" && <button type="button" className="btn btn-outline" onClick={() => setAttempt(n => n + 1)}>Повторить загрузку</button>}</div>}
+      {status === "error" && <div className="catalog-status" role="status"><p>Фильтры не загрузились. Список круизов сохранён.</p><button type="button" className="btn btn-outline" onClick={() => setAttempt(n => n + 1)}>Повторить загрузку</button></div>}
       <div className="cat__bar">
-        <div className="cat__sort"><span id="sort-label">Сортировка</span><SelectField label="Сортировка" disabled={!catalog} value={filters.sort} onChange={value=>set({sort:value as Filters["sort"]})} options={[{value:"date",label:"По дате отправления"},{value:"price",label:"Сначала дешевле"},{value:"days",label:"По длительности"}]}/></div></div>
-      {result.items.length ? <div className="cat__grid">{result.items.map((it, i) => <CruiseCard key={it.id} item={it} photo={it.ship ? photoOf.get(it.ship.id) : undefined} priority={i < 3} />)}</div> : <div className="panel cat__empty"><h2>Подходящих круизов пока нет</h2><p>Расширьте период отправления или уберите одно из условий под поиском.</p><button className="btn" disabled={!catalog} onClick={() => setFilters({...EMPTY})}>Сбросить фильтры</button></div>}
-      {pages > 1 && <nav className="cat__pager" aria-label="Страницы каталога">{filters.page > 1 && <Link rel="prev" className="btn btn-outline" href={pageHref(basePath, filters, preset, filters.page - 1)} onClick={e => changePage(e, filters.page - 1)}>Назад</Link>}<span>{filters.page} из {pages}</span>{filters.page < pages && <Link rel="next" className="btn btn-outline" href={pageHref(basePath, filters, preset, filters.page + 1)} onClick={e => changePage(e, filters.page + 1)}>Дальше</Link>}</nav>}
+        <div className="cat__sort"><span id="sort-label">Сортировка:</span><SelectField label="Сортировка" disabled={!catalog} value={filters.sort} onChange={value=>set({sort:value as Filters["sort"]})} options={[...SORTS]}/></div>
+        <div className="cat__views" role="group" aria-label="Вид карточек">
+          {views.map(({ value, label }) => (
+            <button key={value} type="button" aria-pressed={view === value} aria-label={label} title={label} onClick={() => setView(value)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">{VIEW_ICONS[value]}</svg>
+            </button>
+          ))}
+        </div>
+      </div>
+      {view === "table" ? <CruiseTable items={result.items} filters={filters} onChange={set} disabled={!catalog} /> : result.items.length ? <div className="cat__grid" data-view={view}>{result.items.map((it, i) => <CruiseCard key={it.id} item={it} photo={it.ship ? photoOf.get(it.ship.id) : undefined} priority={i < 3} view={view} />)}</div> : <div className="panel cat__empty"><h2>Подходящих круизов пока нет</h2><p>Расширьте период отправления или уберите одно из условий под поиском.</p><button className="btn" disabled={!catalog} onClick={() => setFilters({...EMPTY})}>Сбросить фильтры</button></div>}
+      {pages > 1 && <nav className="cat__pager" aria-label="Страницы каталога">
+        {filters.page > 1 ? <Link rel="prev" className="cat__page cat__page--arrow" aria-label="Предыдущая страница" href={pageHref(basePath, filters, preset, filters.page - 1, view)} onClick={e => changePage(e, filters.page - 1)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4.5M9.5 4.8 4.3 10l5.2 5.2" /></svg></Link> : <span className="cat__page cat__page--arrow" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M16 10H4.5M9.5 4.8 4.3 10l5.2 5.2" /></svg></span>}
+        {pageList(filters.page, pages).map((n, i) => n === 0
+          ? <span key={`gap${i}`} className="cat__page cat__page--gap" aria-hidden="true">…</span>
+          : n === filters.page
+            ? <span key={n} className="cat__page is-current" aria-current="page">{n}</span>
+            : <Link key={n} className="cat__page" href={pageHref(basePath, filters, preset, n, view)} onClick={e => changePage(e, n)} aria-label={`Страница ${n}`}>{n}</Link>)}
+        {filters.page < pages ? <Link rel="next" className="cat__page cat__page--arrow" aria-label="Следующая страница" href={pageHref(basePath, filters, preset, filters.page + 1, view)} onClick={e => changePage(e, filters.page + 1)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11.5M10.5 4.8 15.7 10l-5.2 5.2" /></svg></Link> : <span className="cat__page cat__page--arrow" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10h11.5M10.5 4.8 15.7 10l-5.2 5.2" /></svg></span>}
+      </nav>}
     </section>
   </div>;
 }
