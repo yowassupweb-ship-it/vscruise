@@ -3,7 +3,7 @@
 # Сборка делается локально (npm run build, output: standalone), на сервер едет готовый релиз.
 #
 #   NEXT_PUBLIC_SITE_URL=https://cruise.shar-os.ru npm run build      # из каталога проекта
-#   deploy/push.sh root@212.192.14.221 [каталог-проекта]
+#   deploy/push.sh root@89.108.79.178 [каталог-проекта]      # сервер с 26.11.2026 (прежний 212.192.14.221 выведен)
 #
 # Что делает: собирает архив (standalone + static + public + scripts обновлятора + данные), кладёт в
 # /var/www/site-cruise/releases/<время>, переключает симлинк current, перезапускает site-cruise и проверяет 200.
