@@ -22,6 +22,18 @@
 }
 
 /* Описание направления под выдачей: мелким приглушённым текстом по левому краю сетки. */
+/* Заявка на подбор под выдачей: раскладка общая с .cp-booking (page.css). */
+.cat-booking {
+  margin-bottom: var(--sp-40);
+}
+
+.cat-booking__title {
+  margin: 0 0 var(--sp-4);
+  color: var(--title-color);
+  font-size: var(--title-size);
+  line-height: var(--lh-tight);
+}
+
 .catalog-about {
   padding-bottom: var(--sp-24);
   color: var(--muted);

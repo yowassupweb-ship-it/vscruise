@@ -96,19 +96,7 @@ export default function CallbackModal() {
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  /* showModal() сам по себе не всегда держит фон неподвижным — на части
-     браузеров страница за диалогом всё ещё прокручивается колесом/
-     свайпом. Блокируем явно, восстанавливаем прежнее значение (а не
-     жёстко "" ) на закрытии — на случай, если body уже был чем-то ещё
-     ограничен. */
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
+  /* Прокрутка страницы под открытой модалкой блокируется глобально: html:has(dialog:modal) в styles/tokens.css. */
 
   const close = () => setOpen(false);
 

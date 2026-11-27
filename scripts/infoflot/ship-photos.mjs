@@ -42,6 +42,8 @@ async function main() {
   const key = await loadKey();
   const { cruises } = JSON.parse(await readFile('data/cruises.json', 'utf8'));
   const ids = [...new Set(cruises.map((c) => c.ship?.id).filter(Boolean))];
+  /* Прежние обложки остаются, если Infoflot сейчас не ответил по судну: сбой сети не должен стирать фото. */
+  const prev = existsSync('lib/cruises/ship-covers.json') ? JSON.parse(await readFile('lib/cruises/ship-covers.json', 'utf8')) : {};
   const out = {};
   const debug = {};
   let next = 0;
@@ -62,6 +64,7 @@ async function main() {
       }
     }),
   );
+  for (const id of ids) if (!out[id] && prev[id]) out[id] = prev[id];
   const list = Object.entries(out).filter(([, v]) => v.photo);
   let saved = 0;
   for (const [, { photo: url }] of list) {

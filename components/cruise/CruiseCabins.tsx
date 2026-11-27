@@ -76,7 +76,7 @@ function splitText(text: string[]) {
   return { facts, paragraphs };
 }
 
-/* lead — круиз для модалки заявки: «Уточнить наличие» открывает заявку на категорию, номер свободной каюты — на эту каюту. */
+/* lead — круиз для модалки заявки: «Забронировать» открывает заявку на категорию, номер свободной каюты — на эту каюту. */
 export default function CruiseCabins({ cabins, lead: cruiseLead }: { cabins: CabinCategory[]; lead: Omit<CruiseLeadContext, "level"> }) {
   if (!cabins.length) return null;
   return (
@@ -158,7 +158,7 @@ export default function CruiseCabins({ cabins, lead: cruiseLead }: { cabins: Cab
               <b>{k.price.toLocaleString("ru-RU")} ₽</b>
               {k.oldPrice && <s>{k.oldPrice.toLocaleString("ru-RU")} ₽</s>}
               <CruiseLeadButton className="cp-cabin__cta" href="#cr-booking" context={{ ...cruiseLead, level: "category", category }}>
-                Уточнить наличие
+                Забронировать
               </CruiseLeadButton>
             </div>
           </li>

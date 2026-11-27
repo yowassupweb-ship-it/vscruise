@@ -6,7 +6,6 @@ import { cabinsText, daysText, dateRange, dateRu, plural } from "@/lib/cruises/f
 import { cruisePath } from "@/lib/cruises/landings";
 import type { CatalogView } from "@/lib/cruises/filters";
 import { cancelWarm, warmCruise } from "@/lib/cruises/warm";
-import CruiseLeadButton from "./CruiseLeadButton";
 import CruisePhoto from "./CruisePhoto";
 
 export type CardItem = {
@@ -124,14 +123,6 @@ export default function CruiseCard({ item, photo, priority = false, view = "grid
           )}
         </div>
         <div className="cruise-card__actions">
-          {/* Заявка прямо из выдачи: модалка с этим круизом (lib/cruiseLead.ts, уровень card). */}
-          <CruiseLeadButton
-            className="cruise-card__lead"
-            label={`Оставить заявку: ${title}, ${range}`}
-            context={{ level: "card", cruiseId: item.id, title: item.title || title, route: title, start: item.start, days: item.days, ship: item.ship ? { name: item.ship.name, stars: item.ship.stars } : undefined, sea: item.sea, price: item.price, photo }}
-          >
-            Заявка
-          </CruiseLeadButton>
           <Link className="cruise-card__go" href={href} aria-label={`Подробнее: ${title}, ${range}`}>
             <span className="cruise-card__go-label" aria-hidden="true">Подробнее</span>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" /></svg>

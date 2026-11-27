@@ -1392,7 +1392,7 @@
   font-size: var(--fs-14);
 }
 
-/* Вторичная кнопка (tinted): подложка brand-soft, наведение розовое, нажатие персиковое, рамки нет. */
+/* Основная кнопка «Забронировать»: оранжевый градиент как у .btn. */
 .cp-cabin__cta {
   display: inline-flex;
   align-items: center;
@@ -1402,13 +1402,14 @@
   margin-top: auto;
   padding: 0 var(--sp-12);
   border-radius: var(--r-control);
-  background: var(--brand-soft);
-  color: var(--ink);
+  background: var(--brand-gradient);
+  color: var(--on-brand);
   font-family: var(--font-head);
   font-size: var(--fs-15);
   font-weight: var(--fw-head);
   text-align: center;
-  transition: background-color var(--dur-base) var(--ease);
+  box-shadow: var(--shadow-btn);
+  transition: box-shadow var(--dur-slow) var(--ease), filter var(--dur-fast) var(--ease);
 }
 
 /* Кнопка прижата к низу колонки (margin-top: auto), на уровне низа фото. Минимальный зазор над ней даёт поле у цены:
@@ -1420,12 +1421,12 @@
 
 @media (hover: hover) {
   .cp-cabin__cta:hover {
-    background: var(--brand-pink);
+    box-shadow: var(--shadow-btn-hover);
   }
 }
 
 .cp-cabin__cta:active {
-  background: var(--peach);
+  filter: brightness(0.94);
 }
 
 .cp-dues {

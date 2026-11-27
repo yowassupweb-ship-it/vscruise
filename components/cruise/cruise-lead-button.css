@@ -20,39 +20,12 @@ button.cp-free__cabin:focus-visible {
   outline-offset: var(--sp-2);
 }
 
-/* Карточка выдачи: тихая кнопка «Заявка» рядом со стрелкой «Подробнее». */
+/* Карточка выдачи: блок со стрелкой «Подробнее». */
 .cruise-card__actions {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--sp-8);
-}
-
-.cruise-card__lead {
-  height: var(--hit);
-  padding: 0 var(--sp-14);
-  border: var(--bw-1) solid var(--line);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--fs-14);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-}
-
-@media (hover: hover) {
-  .cruise-card__lead:hover {
-    border-color: var(--brand);
-    color: var(--brand);
-  }
-}
-
-.cruise-card__lead:focus-visible {
-  outline: var(--focus-ring, 2px solid var(--brand));
-  outline-offset: var(--sp-2);
 }
 
 /* Список: правая колонка узкая (~200 px) — кнопки переносятся и прижаты вправо; к низу карточки прижимается весь блок. */

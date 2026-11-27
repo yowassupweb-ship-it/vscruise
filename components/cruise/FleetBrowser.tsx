@@ -6,7 +6,7 @@ import { useId, useMemo, useState } from "react";
 import { dateRu, plural, rubPerPerson, starsText } from "@/lib/cruises/format";
 import CruisePhoto from "./CruisePhoto";
 import SelectField from "./SelectField";
-import Stars from "./Stars";
+import Stars, { StarIcon } from "./Stars";
 
 export type FleetShip = {
   id: number; name: string; stars: number; operator: string; photo?: string; href: string;
@@ -54,7 +54,6 @@ export default function FleetBrowser({ ships }: { ships: FleetShip[] }) {
   const [sort, setSort] = useState<Sort>("name");
 
   const classes = useMemo(() => [...new Set(ships.map((s) => s.stars).filter(Boolean))].sort((a, b) => b - a), [ships]);
-  const filtering = !!query.trim() || stars > 0;
 
   const list = useMemo(() => {
     const q = norm(query);
@@ -68,12 +67,13 @@ export default function FleetBrowser({ ships }: { ships: FleetShip[] }) {
     return [...rows].sort(by[sort]);
   }, [ships, query, stars, sort]);
 
-  /* «Чаще выбирают»: три судна с самым большим числом заездов и фото; показываем, пока ничего не отфильтровано. */
+  /* «Чаще выбирают»: три судна с самым большим числом заездов и фото. Стоят всегда, поиск и фильтр их не прячут:
+     иначе страница прыгает вверх при каждом нажатии. */
   const top = useMemo(() => [...ships].filter((s) => s.photo && s.type === "Теплоход").sort((a, b) => b.count - a.count).slice(0, 3), [ships]);
 
   return (
     <>
-      {!filtering && top.length === 3 && (
+      {top.length === 3 && (
         <section className="fleet-top" aria-label="Чаще выбирают">
           <div className="fleet-top__grid">
             {top.map((s, i) => <ShipCard key={s.id} ship={s} variant="feature" priority={i === 0} />)}
@@ -86,12 +86,21 @@ export default function FleetBrowser({ ships }: { ships: FleetShip[] }) {
           <div className="fleet-search">
             <label className="visually-hidden" htmlFor={searchId}>Найти судно</label>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>
-            <input id={searchId} className="inp" type="search" autoComplete="off" placeholder="Название судна или компания" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input id={searchId} className="inp" type="search" autoComplete="off" placeholder="Название судна или компания" value={query} onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape" && query) { e.preventDefault(); setQuery(""); } }} />
+            {query && (
+              <button type="button" className="fleet-search__clear" aria-label="Очистить поиск" onClick={() => { setQuery(""); document.getElementById(searchId)?.focus(); }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+              </button>
+            )}
           </div>
-          <div className="fleet-chips" role="group" aria-label="Класс судна">
-            <button type="button" className="chip" aria-pressed={stars === 0} onClick={() => setStars(0)}>Любой класс</button>
+          {/* Класс — сегменты «Любой / 5 звёзд / 4…»: цифра и одна звезда вместо ряда звёзд, панель в одну строку. */}
+          <div className="fleet-class" role="group" aria-label="Класс судна">
+            <button type="button" aria-pressed={stars === 0} onClick={() => setStars(0)}>Любой</button>
             {classes.map((n) => (
-              <button key={n} type="button" className="chip" aria-pressed={stars === n} onClick={() => setStars(stars === n ? 0 : n)}><Stars n={n} /></button>
+              <button key={n} type="button" aria-pressed={stars === n} aria-label={starsText(n)} onClick={() => setStars(stars === n ? 0 : n)}>
+                {n}<StarIcon />
+              </button>
             ))}
           </div>
           <div className="fleet-bar__right">

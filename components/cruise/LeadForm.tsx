@@ -12,8 +12,9 @@ import SelectField from "./SelectField";
 
 type Errors = { name?: boolean; phone?: boolean; consent?: boolean };
 
-/* Заявка на круиз: имя, телефон, пожелания, согласие на обработку ПД. Уходит на /api/leads. */
-export default function LeadForm({ cruiseId, cruise, cabins, accommodation = false }: { cruiseId: number; cruise: string; cabins: string[]; accommodation?: boolean }) {
+/* Заявка на круиз: имя, телефон, пожелания, согласие на обработку ПД. Уходит на /api/leads.
+   Без cruiseId — общая заявка на подбор из выдачи (source задаёт место формы). */
+export default function LeadForm({ cruiseId, cruise, cabins = [], accommodation = false, source = "cruise-page", doneText = "Заявка сохранена. Менеджер подтвердит размещение и окончательную стоимость." }: { cruiseId?: number; cruise?: string; cabins?: string[]; accommodation?: boolean; source?: string; doneText?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
   const [cabin,setCabin]=useState("");
@@ -56,7 +57,7 @@ export default function LeadForm({ cruiseId, cruise, cabins, accommodation = fal
     try {
       await submitLead({
         kind: "cruise",
-        source: "cruise-page",
+        source,
         consent: true,
         website: String(f.get("website") || ""),
         fields: {
@@ -66,8 +67,8 @@ export default function LeadForm({ cruiseId, cruise, cabins, accommodation = fal
           adults: String(f.get("adults") || ""),
           children: String(f.get("children") || ""),
           comment: String(f.get("comment") || ""),
-          cruiseId: String(cruiseId),
-          cruise,
+          cruiseId: cruiseId ? String(cruiseId) : "",
+          cruise: cruise ?? "",
         },
       });
       setState("done");
@@ -80,7 +81,7 @@ export default function LeadForm({ cruiseId, cruise, cabins, accommodation = fal
   }
 
   if (state === "done") {
-    return <p className="lead-form__ok" role="status">Заявка сохранена. Менеджер подтвердит размещение и окончательную стоимость.</p>;
+    return <p className="lead-form__ok" role="status">{doneText}</p>;
   }
 
   return (

@@ -18,6 +18,8 @@ if (ageH > MAX_AGE_H) {
   if (process.env.INFOFLOT_KEY || existsSync('.env.local')) {
     console.log(`[prebuild] данные ${Number.isFinite(ageH) ? `старше ${MAX_AGE_H} ч` : 'отсутствуют'} - загружаем из Infoflot`);
     run('scripts/infoflot/fetch.mjs');
+    /* Новые суда в выгрузке: без обложки страница флота показала бы заглушку «фото недоступно». */
+    run('scripts/infoflot/ship-photos.mjs');
   } else if (!existsSync(FILE)) {
     console.error('[prebuild] нет data/cruises.json и INFOFLOT_KEY - задайте ключ (см. DEPLOY.md)');
     process.exit(1);
