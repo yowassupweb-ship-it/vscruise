@@ -1,4 +1,6 @@
 import { saveLead, type LeadFields, type LeadKind } from "@/lib/leads";
+import { FORM_ERRORS } from "@/lib/formMessages";
+import { isLeadEmail } from "@/lib/leadEmail";
 import { consumeRateLimit } from "@/lib/rateLimit";
 
 /* Приём заявок со всех форм. Проверяем заново на сервере: клиентской проверке верить нельзя.
@@ -41,6 +43,9 @@ export async function POST(request: Request) {
   }
   if (!fields.name) return Response.json({ error: "Укажите имя" }, { status: 400 });
   if (!fields.phone || !phoneOk(fields.phone)) return Response.json({ error: "Укажите телефон полностью" }, { status: 400 });
+  if (kind !== "question" && (!fields.email || !isLeadEmail(fields.email))) {
+    return Response.json({ error: FORM_ERRORS.email }, { status: 400 });
+  }
   if (body.consent !== true) return Response.json({ error: "Нужно согласие на обработку персональных данных" }, { status: 400 });
 
   try {

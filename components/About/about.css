@@ -1,0 +1,239 @@
+#o-kompanii { scroll-margin-top: var(--sp-104); }
+
+.about-intro {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(var(--sp-8), 1vw, var(--sp-12));
+  margin-bottom: var(--sp-20);
+  padding: clamp(var(--sp-12), 1.5vw, var(--sp-20));
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.about-intro__overview {
+  display: grid;
+  gap: var(--sp-24);
+  padding: clamp(var(--sp-20), 3.5vw, var(--sp-48));
+  border-radius: var(--r-md);
+  background: linear-gradient(115deg, var(--brand-soft), var(--surface) 90%);
+}
+
+.about-intro__brand,
+.about-intro__description {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+
+.about-intro__brand {
+  --logo-wordmark: var(--chrome-400);
+  justify-items: center;
+  gap: var(--sp-4);
+}
+
+.about-intro__brand > svg {
+  width: calc(2 * var(--sp-72));
+  max-width: 100%;
+  height: auto;
+}
+
+.about-intro__tagline {
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(var(--fs-16), 1.3vw, var(--fs-18));
+  line-height: var(--lh-tight);
+  text-align: center;
+}
+
+.about-intro__description {
+  justify-items: start;
+  gap: var(--sp-16);
+}
+
+.about-intro__lead {
+  max-width: 37ch;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: clamp(var(--fs-20), 2.4cqw, var(--fs-28));
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+
+.about-intro__lead strong { font-weight: 700; }
+
+.about-intro__audience {
+  max-width: 45ch;
+  color: var(--ink-2);
+  font-size: var(--fs-17);
+  line-height: var(--lh-body);
+}
+
+.about-intro__site {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: var(--hit);
+  margin-top: var(--sp-8);
+  padding-inline: var(--sp-14);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+
+.about-intro__site:hover { text-decoration: underline; text-underline-offset: var(--sp-4); }
+.about-intro__site:active { background: var(--fill-1); }
+.about-intro__site svg {
+  flex: none;
+  width: var(--sp-16);
+  height: var(--sp-16);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.about-intro__directions {
+  display: grid;
+  gap: var(--sp-14);
+}
+
+.about-intro__directions-title {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: var(--fs-22);
+  font-weight: var(--fw-head);
+  line-height: var(--lh-tight);
+}
+
+.about-intro__directions ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-intro__directions .photo-tile {
+  width: 100%;
+  min-height: var(--sp-128);
+  height: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.about-intro__directions .photo-tile__media::after {
+  background: linear-gradient(0deg, color-mix(in srgb, var(--black) 88%, transparent), color-mix(in srgb, var(--black) 65%, transparent) 38%, transparent 85%);
+}
+
+.about-intro__directions .photo-tile__go {
+  width: var(--sp-36);
+  height: var(--sp-36);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.about-intro__directions .photo-tile__body {
+  padding-inline-end: var(--sp-36);
+}
+
+.about-intro__directions .photo-tile__body b {
+  font-size: clamp(var(--fs-16), 3cqw, var(--fs-20));
+}
+
+.about-intro__directions .photo-tile:is(:hover, :focus-visible) .photo-tile__go {
+  background: var(--brand-tint-2);
+}
+
+@container (min-width: 30rem) {
+  .about-intro__directions ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (min-width: 34rem) {
+  .about-intro__overview {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: clamp(var(--sp-24), 5cqw, var(--sp-64));
+  }
+  .about-intro__brand > svg { width: calc(var(--sp-120) + var(--sp-96)); }
+}
+
+@container (min-width: 58rem) {
+  .about-intro__directions ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.about__cols { display: grid; gap: var(--sp-20); }
+
+.about__col { min-width: 0; }
+.about__col h3 { margin: 0 0 var(--sp-12); font: var(--fw-head) var(--fs-20)/var(--lh-tight) var(--font-head); color: var(--brand-ink); }
+.about__legal-name { max-width: 48ch; font-weight: 500; }
+
+.about__dl {
+  display: grid;
+  gap: var(--sp-10) var(--sp-20);
+  margin: var(--sp-12) 0 0;
+}
+
+.about__dl dt { color: var(--muted); font-size: var(--fs-13); }
+.about__dl dd { margin: var(--sp-2) 0 0; overflow-wrap: anywhere; }
+.about__codes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--sp-112)), max-content));
+  padding-top: var(--sp-12);
+  border-top: var(--bw-1) solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.about__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-height: var(--hit-min);
+}
+
+.about__ext { flex: none; width: var(--sp-16); height: var(--sp-16); }
+
+.about__edo { margin-bottom: var(--sp-12); }
+
+.about__edo h4 { margin: 0; color: var(--ink); font-size: var(--fs-16); }
+.about__id { font-size: var(--fs-14); font-variant-numeric: tabular-nums; user-select: all; }
+
+.about__insurance {
+  display: grid;
+  gap: var(--sp-4);
+  margin-top: var(--sp-16);
+  padding-top: var(--sp-16);
+  border-top: var(--bw-1) solid var(--line);
+}
+
+.about__insurance h4 { margin: 0 0 var(--sp-4); font-size: var(--fs-16); color: var(--ink); }
+.about__insurance-note { color: var(--ink-2); font-size: var(--fs-14); }
+
+.about__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: var(--hit-min);
+  margin-top: var(--sp-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: var(--ink);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.about__copy svg { flex: none; }
+.about__copy:hover { text-decoration: underline; text-underline-offset: var(--sp-4); }
+.about__copy:active { background: var(--brand-soft); }
+
+@media (min-width: 760px) {
+  .about__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

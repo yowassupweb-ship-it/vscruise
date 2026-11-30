@@ -8,10 +8,9 @@ import { OG_COMMON, SITE_URL, DEFAULT_OG_IMAGES, IS_PROD_DEPLOYMENT } from "@/li
 import { MIN_INDEXABLE, allLandings, cruisePath, type Landing } from "@/lib/cruises/landings";
 import { catalogView, fromParams, toQuery, withPreset, type Params } from "@/lib/cruises/filters";
 import { dateRu, plural, rubPerPerson } from "@/lib/cruises/format";
-import { dictFor, getCatalog, getDict, todayIso, type Dict } from "@/lib/cruises/server";
-import { shipCover } from "@/lib/cruises/ship-covers";
+import { dictFor, getCatalog, getDict, todayIso } from "@/lib/cruises/server";
 import CatalogApp, { type Result } from "./CatalogApp";
-import CruisePhoto from "./CruisePhoto";
+import InquiryIllustration from "./InquiryIllustration";
 import LeadForm from "./LeadForm";
 
 /* Страница выдачи и посадочные. Стратегия корпсайта: адрес посадочной чистый, пресет фильтров
@@ -65,15 +64,6 @@ export default async function CatalogPage({ landing, searchParams }: { landing: 
 
   const sea = landing.preset.sea === true;
 
-  /* Фото в заявке под выдачей: случайная обложка судна (как в баннере главной, ship-covers.json),
-     сначала из судов этой посадочной, если у них нет обложек — из всего флота. */
-  const covers = (catalog.dict as Dict).ships
-    .map((s) => ({ ship: s, photo: shipCover(s.id).photo }))
-    .filter((x): x is { ship: typeof x.ship; photo: string } => !!x.photo);
-  const shipFacet = base.facets.ship as Record<number, number>;
-  const inLanding = covers.filter((x) => (shipFacet[x.ship.id] ?? 0) > 0);
-  const pool = inLanding.length > 0 ? inLanding : covers;
-  const bookingShip = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : undefined;
   const rootPath = sea ? "/morskie-kruizy" : "/kruizy";
   const crumbs = [
     { name: "Главная", url: `${SITE_URL}/` },
@@ -115,14 +105,9 @@ export default async function CatalogPage({ landing, searchParams }: { landing: 
       <div className="container">
         <section className="cp-booking cat-booking" id="cat-booking" aria-labelledby="cat-booking-title">
           <div className="cp-booking__intro">
-            <h2 id="cat-booking-title" className="cat-booking__title">Заявка на круиз</h2>
-            <p className="cp-booking__route">Подберём {sea ? "морской круиз" : "круиз"} под ваши даты и бюджет</p>
-            <p className="cp-booking__note">Оставьте контакты и пожелания: менеджер перезвонит, предложит подходящие заезды и проверит наличие кают.</p>
-            {bookingShip && (
-              <div className="cp-booking__photo">
-                <CruisePhoto src={bookingShip.photo} alt={`${sea ? "Лайнер" : "Теплоход"} «${bookingShip.ship.name}»`} sizes="(max-width: 1200px) 38vw, 420px" />
-              </div>
-            )}
+            <h2 id="cat-booking-title" className="cat-booking__title">Не нашли подходящий круиз?</h2>
+            <p>Напишите нам, и мы поможем подобрать маршрут.</p>
+            <InquiryIllustration />
           </div>
           <div className="cp-booking__form">
             <LeadForm source="catalog" cruise={landing.h1} doneText="Заявка сохранена. Менеджер перезвонит и предложит подходящие круизы." />

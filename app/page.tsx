@@ -1,16 +1,20 @@
 import Price from "@/components/cruise/Price";
+import OfficeContacts from "@/components/Contacts/OfficeContacts";
+import AboutCompany from "@/components/About/AboutCompany";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 
 import PhotoTile from "@/components/cruise/PhotoTile";
-import CallbackButton from "@/components/CallbackModal/CallbackButton";
+import { CruiseInquiryForm } from "@/components/CallbackModal/CallbackModal";
+import InquiryIllustration from "@/components/cruise/InquiryIllustration";
 import QuickSearch from "@/components/cruise/QuickSearch";
-import CruiseGallery from "@/components/cruise/CruiseGallery";
+import HomeHeroGallery from "@/components/cruise/HomeHeroGallery";
 import type { Dict } from "@/lib/cruises/server";
 import Disclosure from "@/components/cruise/Disclosure";
 import Reveal from "@/components/Reveal/Reveal";
 import { JsonLd, faqNode, webPageNode } from "@/lib/schema";
-import { CONTACTS, DEFAULT_OG_IMAGES, OG_COMMON, SITE_URL } from "@/lib/site";
+import { DEFAULT_OG_IMAGES, OG_COMMON, SITE_URL } from "@/lib/site";
 import { MIN_INDEXABLE, cruisePath, dataLandings } from "@/lib/cruises/landings";
 import { dictFor, getCatalog, todayIso } from "@/lib/cruises/server";
 import { shipCover } from "@/lib/cruises/ship-covers";
@@ -38,6 +42,7 @@ export const metadata: Metadata = {
 const BUDGETS = [15000, 30000, 60000, 100000];
 
 export default async function HomePage() {
+  await connection();
   const catalog = await getCatalog();
   const today = todayIso();
   const base = catalog.search({ fromDay: today, minFree: 1, sea: false, limit: 1 });
@@ -55,9 +60,8 @@ export default async function HomePage() {
     .sort((a, b) => rank("city", b.preset.city![0]) - rank("city", a.preset.city![0]))
     .slice(0, 12);
   const ships = new Map((catalog.dict as Dict).ships.map((ship) => [ship.id, ship]));
-  /* Баннер: все теплоходы, у которых сейчас есть заезды со свободными каютами и есть фото. Первыми идут отобранные вручную
-     (первый кадр известен заранее и предзагружается), дальше остальные по числу заездов. Галерея рисует только три кадра,
-     поэтому длинный список почти ничего не стоит в браузере. */
+  /* Баннер: избранные теплоходы и суда с заездами в продаже и доступными обложками.
+     Стартовый кадр выбирается на запросе, чтобы браузер мог сразу предзагрузить его. */
   const inSale = base.facets.ship as Record<number, number>;
   const featuredIds = new Set(FEATURED_SHIPS.map((f) => f.id));
   const heroShips = [
@@ -75,6 +79,7 @@ export default async function HomePage() {
     /* Подпись ведёт в выдачу с фильтром по этому судну (как выбор в «Теплоходе» под поиском), а не на страницу судна. */
     return { src: photo, alt: caption, caption, href: `/kruizy?teplohod=${ship.id}` };
   });
+  const heroStart = Math.floor(Math.random() * heroImages.length);
   const journeys = [
     { title: "На несколько дней", period: "2–4 дня", from: 2, to: 4, photo: FEATURED_SHIPS[0].photo },
     { title: "На неделю", period: "5–7 дней", from: 5, to: 7, photo: FEATURED_SHIPS[1].photo },
@@ -113,7 +118,7 @@ export default async function HomePage() {
 
   const graph = {
     "@context": "https://schema.org",
-    "@graph": [webPageNode({ path: "/", name: TITLE, description: DESCRIPTION }), faqNode(FAQ)],
+    "@graph": [webPageNode({ path: "/", name: TITLE, description: DESCRIPTION }), faqNode(FAQ.map(({ q, a }) => ({ q, a: a.join(" ") })))],
   };
 
   return (
@@ -121,7 +126,7 @@ export default async function HomePage() {
       <JsonLd data={graph} />
       <section className="hero-c">
         <div className="container">
-          <CruiseGallery images={heroImages} banner priority />
+          <HomeHeroGallery images={heroImages} initialIndex={heroStart} />
           <QuickSearch today={today} dict={dictFor(catalog, false)} initial={departures}>
             <div className="home-intro">
               <h1>Речные круизы по России</h1>
@@ -219,12 +224,12 @@ ${dateRange(it.start, it.days)}, ${daysText(it.days)}
       )}
 
       <Reveal>
-        <section className="sec sec--alt">
+        <section className="sec sec--alt" id="faq" aria-labelledby="home-faq-title">
           <div className="container faq">
-            <h2>Ответы на вопросы</h2>
+            <h2 id="home-faq-title">Ответы на вопросы</h2>
             {FAQ.map((f) => (
               <Disclosure key={f.q} summary={f.q}>
-                <p>{f.a}</p>
+                {f.a.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               </Disclosure>
             ))}
           </div>
@@ -232,19 +237,27 @@ ${dateRange(it.start, it.days)}, ${daysText(it.days)}
       </Reveal>
 
       <Reveal>
-        <section className="sec">
+        <section className="sec" id="home-inquiry" aria-labelledby="home-inquiry-title">
           <div className="container">
-            <div className="cta">
-              <h2 className="cta__title">Не нашли подходящий круиз?</h2>
-              <p className="cta__text">Расскажите, куда хотите. Менеджер подберёт заезд под ваши даты и бюджет.</p>
-              <div className="cta__acts">
-                <CallbackButton className="btn btn-lg">Оставить заявку</CallbackButton>
-                <a className="tlink" href={CONTACTS.phones[0].href}>{CONTACTS.phones[0].label}</a>
+            <div className="panel home-inquiry">
+              <div className="home-inquiry__intro">
+                <h2 id="home-inquiry-title">Не нашли подходящий круиз?</h2>
+                <p>Напишите нам, и мы поможем подобрать маршрут.</p>
+                <InquiryIllustration />
               </div>
+              <CruiseInquiryForm />
             </div>
           </div>
         </section>
       </Reveal>
+
+      <section className="sec" id="home-contacts-section" aria-labelledby="home-contacts">
+        <div className="container">
+          <h2 id="home-contacts">Контакты</h2>
+          <OfficeContacts headingLevel={3} />
+        </div>
+      </section>
+      <AboutCompany />
     </>
   );
 }

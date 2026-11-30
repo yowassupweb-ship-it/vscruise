@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { onOpenCallbackModal, type CallbackModalContext } from "@/lib/callbackModal";
 import ConsentField from "@/components/ConsentTextModal/ConsentField";
 import FormError from "@/components/ui/FormError";
+import LeadEmailField from "@/components/ui/LeadEmailField";
 import { FORM_ERRORS } from "@/lib/formMessages";
+import { isLeadEmail } from "@/lib/leadEmail";
 import MaskedInput from "@/components/ui/MaskedInput";
 import { PHONE_MASK, formatPhone, isPhoneComplete } from "@/lib/phoneMask";
 import { submitLead } from "@/lib/submitLead";
@@ -29,13 +31,10 @@ import { submitLead } from "@/lib/submitLead";
 
    Валидация — своя, а не браузерная: required без noValidate даёт
    разномастные системные подсказки в каждом браузере, не в стиле
-   формы. Пустое обязательное поле подсвечивается красным и один раз
-   встряхивается (shakeSeed в key — форсирует переигрывание CSS-
-   анимации на конкретном поле, не трогая соседние, уже заполненные). */
+   формы. Пустое обязательное поле подсвечивается красным. */
 
 type FieldErrors = { name?: boolean; phone?: boolean; email?: boolean; consent?: boolean };
 
-const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 /* Дата — свободный текст, а не <input type="date">: выбирать в
    нативном календаре дольше, чем напечатать дату руками (тем более на
@@ -62,6 +61,14 @@ function formatDateInput(raw: string): string {
 const DATE_MASK = "дд.мм.гггг";
 
 export default function CallbackModal() {
+  return <CallbackRequest />;
+}
+
+export function CruiseInquiryForm() {
+  return <CallbackRequest inline />;
+}
+
+function CallbackRequest({ inline = false }: { inline?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [tour, setTour] = useState<CallbackModalContext>(null);
@@ -76,6 +83,7 @@ export default function CallbackModal() {
   const [consent, setConsent] = useState(false);
 
   useEffect(() => {
+    if (inline) return;
     return onOpenCallbackModal((context) => {
       setTour(context);
       setTourAttached(Boolean(context));
@@ -87,7 +95,7 @@ export default function CallbackModal() {
       setConsent(false);
       setOpen(true);
     });
-  }, []);
+  }, [inline]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -111,10 +119,11 @@ export default function CallbackModal() {
     const phone = String(data.get("phone") || "").trim();
     const email = String(data.get("email") || "").trim();
 
-    const nextErrors: FieldErrors = { name: !name, phone: !isPhoneComplete(phone), email: Boolean(email) && !emailOk(email), consent: !consent };
+    const nextErrors: FieldErrors = { name: !name, phone: !isPhoneComplete(phone), email: !isLeadEmail(email), consent: !consent };
     if (nextErrors.name || nextErrors.phone || nextErrors.email || nextErrors.consent) {
       setErrors(nextErrors);
       setShakeSeed((s) => s + 1);
+      if (!nextErrors.name && !nextErrors.phone && nextErrors.email) form.querySelector<HTMLInputElement>('[name="email"]')?.focus();
       return;
     }
 
@@ -123,7 +132,7 @@ export default function CallbackModal() {
     try {
       await submitLead({
         kind: "callback",
-        source: tourAttached && tour ? "tour" : "modal",
+        source: inline ? "home" : tourAttached && tour ? "tour" : "modal",
         fields: {
           date,
           count,
@@ -145,17 +154,8 @@ export default function CallbackModal() {
     }
   };
 
-  return (
-    <>
-    <dialog ref={dialogRef} className="cbm" aria-label="Заявка" onClose={close}>
-      <button className="cbm__close" type="button" aria-label="Закрыть" onClick={close}>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </button>
-
-      {submitted ? (
-        <div className="cbm__done">
+  const content = submitted ? (
+        <div className="cbm__done" role="status">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="cbm__done-icon" src="/assets/icons/success.png" alt="" width={120} height={120} />
           <h3 className="cbm__done-title">Заявка принята</h3>
@@ -164,15 +164,15 @@ export default function CallbackModal() {
               ? <>Спасибо! Заявка по туру «{tour.tourTitle}» передана менеджеру — свяжемся с вами в ближайшее время.</>
               : "Спасибо! Заявка передана менеджеру — свяжемся с вами в ближайшее время."}
           </p>
-          <button className="btn cbm__done-btn" type="button" onClick={close}>
+          {!inline && <button className="btn cbm__done-btn" type="button" onClick={close}>
             Готово
-          </button>
+          </button>}
         </div>
       ) : (
         <>
-          <div className="cbm__head">
+          {!inline && <div className="cbm__head">
             <h3 className="cbm__title">Отправить заявку</h3>
-          </div>
+          </div>}
 
           <div className="cbm__body">
             {tour && tourAttached && (
@@ -192,12 +192,13 @@ export default function CallbackModal() {
             )}
 
             <form className="cbm__form" onSubmit={handleSubmit} noValidate>
-              {!(tour && tourAttached) && (
+              {!inline && !(tour && tourAttached) && (
                 <label className="cbm__field cbm__field--wide">
                   <span>Куда</span>
                   <input name="where" type="text" autoComplete="off" />
                 </label>
               )}
+              {!inline && <>
               <label className="cbm__field">
                 <span>Дата путешествия</span>
                 <span className="cbm__date-mask">
@@ -219,62 +220,50 @@ export default function CallbackModal() {
                 <span>Количество туристов</span>
                 <input name="count" type="number" min={1} placeholder="Например, 15" />
               </label>
-              <label
-                className={`cbm__field${errors.name ? " cbm__field--error" : ""}`}
-                key={errors.name ? `name-err-${shakeSeed}` : "name-ok"}
-              >
-                <span>
-                  Имя <span className="cbm__field-required">*</span>
-                </span>
-                <input
-                  name="name"
-                  type="text"
-                  autoComplete="name"
-                  onChange={() => errors.name && setErrors((prev) => ({ ...prev, name: false }))}
-                />
-                {errors.name && <FormError>{FORM_ERRORS.name}</FormError>}
-              </label>
-              <label
-                className={`cbm__field${errors.phone ? " cbm__field--error" : ""}`}
-                key={errors.phone ? `phone-err-${shakeSeed}` : "phone-ok"}
-              >
-                <span>
-                  Телефон <span className="cbm__field-required">*</span>
-                </span>
-                <MaskedInput
-                  name="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  inputMode="tel"
-                  mask={PHONE_MASK}
-                  format={formatPhone}
-                  value={phoneValue}
-                  onValueChange={(v) => {
-                    setPhoneValue(v);
-                    if (errors.phone) setErrors((prev) => ({ ...prev, phone: false }));
-                  }}
-                />
-                {errors.phone && <FormError>{FORM_ERRORS.phone}</FormError>}
-              </label>
-              <label
-                className={`cbm__field cbm__field--wide${errors.email ? " cbm__field--error" : ""}`}
-                key={errors.email ? `email-err-${shakeSeed}` : "email-ok"}
-              >
-                <span>Почта</span>
-                <input
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  aria-invalid={errors.email || undefined}
-                  onChange={() => errors.email && setErrors((prev) => ({ ...prev, email: false }))}
-                />
-                {errors.email && <FormError>{FORM_ERRORS.email}</FormError>}
-              </label>
+              </>}
+              <div className="lead-contact-row">
+                <label
+                  className={`cbm__field${errors.name ? " cbm__field--error" : ""}`}
+                >
+                  <span>
+                    Имя <span className="cbm__field-required">*</span>
+                  </span>
+                  <input
+                    name="name"
+                    type="text"
+                    autoComplete="name"
+                    onChange={() => errors.name && setErrors((prev) => ({ ...prev, name: false }))}
+                  />
+                  {errors.name && <FormError>{FORM_ERRORS.name}</FormError>}
+                </label>
+                <label
+                  className={`cbm__field${errors.phone ? " cbm__field--error" : ""}`}
+                >
+                  <span>
+                    Телефон <span className="cbm__field-required">*</span>
+                  </span>
+                  <MaskedInput
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    mask={PHONE_MASK}
+                    format={formatPhone}
+                    value={phoneValue}
+                    onValueChange={(v) => {
+                      setPhoneValue(v);
+                      if (errors.phone) setErrors((prev) => ({ ...prev, phone: false }));
+                    }}
+                  />
+                  {errors.phone && <FormError>{FORM_ERRORS.phone}</FormError>}
+                </label>
+                <LeadEmailField modal error={errors.email} onChange={() => errors.email && setErrors((prev) => ({ ...prev, email: false }))} />
+              </div>
               <label className="cbm__field cbm__field--wide">
                 <span>
                   Пожелания
                 </span>
-                <textarea name="comment" rows={2} placeholder="Например: лучше звонить до 12:00" />
+                <textarea name="comment" rows={2} placeholder={inline ? "Например, круиз по Волге в июле" : "Например: лучше звонить до 12:00"} />
               </label>
 
               <ConsentField
@@ -306,9 +295,18 @@ export default function CallbackModal() {
             </form>
           </div>
         </>
-      )}
-    </dialog>
+      );
 
-    </>
+  if (inline) return content;
+
+  return (
+    <dialog ref={dialogRef} className="cbm" aria-label="Заявка" onClose={close}>
+      <button className="cbm__close" type="button" aria-label="Закрыть" onClick={close}>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
+      {content}
+    </dialog>
   );
 }

@@ -1,0 +1,17 @@
+.inquiry-illustration {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 14 / 5;
+  overflow: hidden;
+}
+
+/* В исходнике справа больше прозрачного поля, чем слева. */
+.inquiry-illustration img {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: -5.5%;
+  width: 140%;
+  max-width: none;
+  height: auto;
+  transform: translateY(-50%);
+}

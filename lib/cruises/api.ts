@@ -70,6 +70,8 @@ export type CabinCategory = {
   photos: string[];
   /** Свободные каюты этой категории: номер и палуба (статус каюты 0 в /cruises/{id}/cabins). */
   freeCabins: { name: string; deck: string }[];
+  /** Infoflot передал статусы для категории, свободных кают и мест нет. */
+  soldOut: boolean;
 };
 
 export type CruiseDiscount = {
@@ -191,6 +193,10 @@ type RawCruise = {
   childAge?: string | null;
   beautifulName?: string | null; nights?: number | null; description?: string | null; routeBottomText?: string | null; important?: string | null;
 };
+type RawCabin = {
+  name?: string; type_id?: number; deck?: string; status?: number;
+  places?: { status?: number }[] | Record<string, { status?: number }>;
+};
 type RawCabins = {
   prices?: Record<string, {
     type_name?: string; type_description?: string;
@@ -199,7 +205,7 @@ type RawCabins = {
   }>;
   cruiseDues?: { portDueSize?: number; serviceDueSize?: number; fuelDueSize?: number } | null;
   /* Каюты поштучно: статус 0 — свободна (сверено с cabinCapacity.free). */
-  cabins?: Record<string, { name?: string; type_id?: number; deck?: string; status?: number }> | { name?: string; type_id?: number; deck?: string; status?: number }[];
+  cabins?: Record<string, RawCabin> | RawCabin[];
   svgScheme?: { url?: string } | null;
 };
 type RawShip = {
@@ -305,12 +311,13 @@ export async function fetchCruiseDetails(id: number, shipId?: number): Promise<C
     })).filter((e) => e.name),
   }));
 
-  const freeByType = new Map<string, { name: string; deck: string }[]>();
-  for (const k of Array.isArray(cab?.cabins) ? cab.cabins : Object.values(cab?.cabins ?? {})) {
-    if (k.status !== 0 || k.type_id == null || !k.name) continue;
-    const list = freeByType.get(String(k.type_id)) ?? [];
-    list.push({ name: String(k.name), deck: plain(k.deck) });
-    freeByType.set(String(k.type_id), list);
+  const cabinsByType = new Map<string, RawCabin[]>();
+  for (const cabin of Object.values(cab?.cabins ?? {})) {
+    if (cabin.type_id == null) continue;
+    const type = String(cabin.type_id);
+    const list = cabinsByType.get(type) ?? [];
+    list.push(cabin);
+    cabinsByType.set(type, list);
   }
   const cabinPhotos = new Map((s?.cabinTypes ?? []).map((t) => [String(t.id), (t.photos ?? []).slice(0, 6)]));
   const cabins: CabinCategory[] = Object.entries(cab?.prices ?? {})
@@ -324,10 +331,19 @@ export async function fetchCruiseDetails(id: number, shipId?: number): Promise<C
       for (const x of services) { const n = plain(x.name); if (n && x.icon) serviceIcons[n] = x.icon; }
       /* «Смотреть видеопрезентацию каюты» — ссылка в HTML, после разбора остаётся текстом без ссылки: убираем. */
       const text = usefulLines(paragraphs(p.type_description)).filter((line) => !/^смотреть\s+видео/iu.test(line));
+      const hotel = /размещени\p{L}*\s+в\s+[^.!?]*(?:гостиниц|отел)/iu.test(text.join(" "));
+      const units = cabinsByType.get(cid) ?? [];
+      const soldOut = !hotel && units.length > 0 && units.every((cabin) =>
+        typeof cabin.status === "number" && cabin.status !== 0 &&
+        Object.values(cabin.places ?? {}).every((place) => typeof place.status === "number" && place.status !== 0),
+      );
+      const freeCabins = units
+        .flatMap((cabin) => cabin.status === 0 && cabin.name ? [{ name: String(cabin.name), deck: plain(cabin.deck) }] : [])
+        .sort((a, b) => a.name.localeCompare(b.name, "ru", { numeric: true }));
       return {
         id: cid,
         name: plain(p.type_name) || "Каюта",
-        hotel: /размещени\p{L}*\s+в\s+[^.!?]*(?:гостиниц|отел)/iu.test(text.join(" ")),
+        hotel,
         text,
         price,
         oldPrice: def && price && def > price ? def : null,
@@ -335,7 +351,8 @@ export async function fetchCruiseDetails(id: number, shipId?: number): Promise<C
         services: usefulLines(services.map((x) => plain(x.name))),
         serviceIcons,
         photos: cabinPhotos.get(cid) ?? [],
-        freeCabins: (freeByType.get(cid) ?? []).sort((a, b) => a.name.localeCompare(b.name, "ru", { numeric: true })),
+        freeCabins,
+        soldOut,
       };
     })
     .filter((x) => x.price > 0)

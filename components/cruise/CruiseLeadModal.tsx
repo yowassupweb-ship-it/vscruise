@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 
 import ConsentField from "@/components/ConsentTextModal/ConsentField";
 import FormError from "@/components/ui/FormError";
+import LeadEmailField from "@/components/ui/LeadEmailField";
 import MaskedInput from "@/components/ui/MaskedInput";
 import { onOpenCruiseLead, type CruiseLeadContext } from "@/lib/cruiseLead";
 import { daysText, dateRange, plural } from "@/lib/cruises/format";
 import { FORM_ERRORS } from "@/lib/formMessages";
+import { isLeadEmail } from "@/lib/leadEmail";
 import { PHONE_MASK, formatPhone, isPhoneComplete } from "@/lib/phoneMask";
 import { submitLead } from "@/lib/submitLead";
 import SelectField from "./SelectField";
@@ -18,13 +20,14 @@ import "./cruise-lead.css";
    коробки, фон не закрывает окно). Сверху — карточка «что выбрано»: чем глубже точка входа (lib/cruiseLead.ts), тем
    подробнее карточка и тем меньше человеку заполнять. Всё выбранное уходит в заявку отдельными полями. */
 
-type Errors = { name?: boolean; phone?: boolean; consent?: boolean };
+type Errors = { name?: boolean; phone?: boolean; email?: boolean; consent?: boolean };
 
 const TITLES: Record<CruiseLeadContext["level"], string> = {
   card: "Заявка на круиз",
   cruise: "Заявка на круиз",
   category: "Заявка на каюту",
   cabin: "Заявка на каюту",
+  waitlist: "Лист ожидания",
 };
 
 const clampCount = (v: string, min: number) => Math.min(20, Math.max(min, Math.floor(Number(v)) || min));
@@ -81,7 +84,8 @@ export default function CruiseLeadModal() {
   const vessel = ctx.sea ? "Лайнер" : "Теплоход";
   /* Цена за человека: выбранной категории (из карточки или из списка), иначе цена круиза «от». */
   const picked = ctx.category ?? ctx.categories?.find((c) => c.name === category);
-  const perPerson = picked?.price || 0;
+  const waitlist = ctx.level === "waitlist";
+  const perPerson = waitlist ? 0 : picked?.price || 0;
   const nAdults = clampCount(adults, 1);
   const nChildren = clampCount(children, 0);
   const cruiseName = `${ctx.route}, ${dateRange(ctx.start, ctx.days)}${ctx.ship ? `, ${vessel.toLowerCase()} «${ctx.ship.name}»` : ""}`;
@@ -92,10 +96,12 @@ export default function CruiseLeadModal() {
     if (sending || !ctx) return;
     const form = e.currentTarget;
     const f = new FormData(form);
-    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), consent: !consent };
-    if (next.name || next.phone || next.consent) {
+    const email = String(f.get("email") || "").trim();
+    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), email: !isLeadEmail(email), consent: !consent };
+    if (next.name || next.phone || next.email || next.consent) {
       setErrors(next);
       setShake((n) => n + 1);
+      if (!next.name && !next.phone && next.email) form.querySelector<HTMLInputElement>('[name="email"]')?.focus();
       return;
     }
     setErrors({});
@@ -110,6 +116,7 @@ export default function CruiseLeadModal() {
         fields: {
           name: String(f.get("name") || ""),
           phone,
+          email,
           cruiseId: String(ctx.cruiseId),
           cruise: cruiseName,
           cabin: picked?.name ?? "",
@@ -140,10 +147,11 @@ export default function CruiseLeadModal() {
         <div className="cbm__done">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="cbm__done-icon" src="/assets/icons/success.png" alt="" width={120} height={120} />
-          <h3 className="cbm__done-title">Заявка принята</h3>
+          <h3 id="clm-title" className="cbm__done-title">{waitlist ? "Заявка в листе ожидания" : "Заявка принята"}</h3>
           <p className="cbm__done-text">
-            Спасибо! Менеджер проверит {ctx.cabin ? `каюту №${ctx.cabin.number}` : picked ? "наличие мест в этой категории" : "наличие мест"} и
-            перезвонит, чтобы подтвердить стоимость.
+            {waitlist ? "Сохранили ваши контакты и выбранную категорию каюты." : (
+              <>Спасибо! Менеджер проверит {ctx.cabin ? `каюту №${ctx.cabin.number}` : picked ? "наличие мест в этой категории" : "наличие мест"} и перезвонит, чтобы подтвердить стоимость.</>
+            )}
           </p>
           <button className="btn cbm__done-btn" type="button" onClick={close}>
             Готово
@@ -155,6 +163,7 @@ export default function CruiseLeadModal() {
             <h3 className="cbm__title" id="clm-title">
               {ctx.level === "cabin" && ctx.cabin ? `Заявка на каюту №${ctx.cabin.number}` : TITLES[ctx.level]}
             </h3>
+            {waitlist && <p className="cbm__lead">Оставьте контакты, чтобы менеджер мог сообщить, если каюта освободится.</p>}
           </div>
 
           <div className="cbm__body">
@@ -187,7 +196,7 @@ export default function CruiseLeadModal() {
                   </span>
                 )}
               </div>
-              <div className="clm__price">
+              {!waitlist && <div className="clm__price">
                 {perPerson > 0 ? (
                   <>
                     <b>{perPerson.toLocaleString("ru-RU")} ₽</b>
@@ -203,7 +212,7 @@ export default function CruiseLeadModal() {
                     <small>за человека</small>
                   </>
                 )}
-              </div>
+              </div>}
             </div>
 
             <form className="cbm__form" onSubmit={onSubmit} noValidate>
@@ -261,6 +270,7 @@ export default function CruiseLeadModal() {
                 />
                 {errors.phone && <FormError>{FORM_ERRORS.phone}</FormError>}
               </label>
+              <LeadEmailField modal error={errors.email} onChange={() => errors.email && setErrors((p) => ({ ...p, email: false }))} />
               <label className="cbm__field cbm__field--wide">
                 <span>Комментарий</span>
                 <textarea
@@ -285,7 +295,7 @@ export default function CruiseLeadModal() {
               {perPerson > 0 && nChildren > 0 && <p className="clm__note">Детский тариф и итоговую сумму менеджер уточнит при звонке.</p>}
 
               <button className="btn cbm__submit" type="submit" disabled={sending}>
-                {sending ? "Отправляем…" : "Отправить заявку"}
+                {sending ? "Отправляем…" : waitlist ? "Записаться в лист ожидания" : "Отправить заявку"}
               </button>
             </form>
           </div>

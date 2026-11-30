@@ -4,12 +4,14 @@ import { useRef, useState } from "react";
 
 import ConsentField from "@/components/ConsentTextModal/ConsentField";
 import FormError from "@/components/ui/FormError";
+import LeadEmailField from "@/components/ui/LeadEmailField";
 import MaskedInput from "@/components/ui/MaskedInput";
 import { FORM_ERRORS } from "@/lib/formMessages";
+import { isLeadEmail } from "@/lib/leadEmail";
 import { PHONE_MASK, formatPhone, isPhoneComplete } from "@/lib/phoneMask";
 import { submitLead } from "@/lib/submitLead";
 
-type Errors = { name?: boolean; phone?: boolean; consent?: boolean };
+type Errors = { name?: boolean; phone?: boolean; email?: boolean; consent?: boolean };
 
 /* Подбор морского круиза: онлайн-бронирования нет, менеджер подбирает вариант вручную.
    Форма по стандарту сайта: подпись над полем, ошибки после попытки отправки, фокус на первом неверном поле. */
@@ -38,12 +40,13 @@ export default function SeaCruiseRequest() {
     if (busy.current) return;
     const form = e.currentTarget;
     const f = new FormData(form);
-    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), consent: !consent };
-    if (next.name || next.phone || next.consent) {
+    const email = String(f.get("email") || "").trim();
+    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), email: !isLeadEmail(email), consent: !consent };
+    if (next.name || next.phone || next.email || next.consent) {
       setErrors(next);
       setShake((n) => n + 1);
-      const first = next.name ? "sea-name" : next.phone ? "sea-phone" : null;
-      (first ? document.getElementById(first) : form.querySelector<HTMLInputElement>(".consent input"))?.focus();
+      const first = next.name ? "#sea-name" : next.phone ? "#sea-phone" : next.email ? '[name="email"]' : ".consent input";
+      form.querySelector<HTMLInputElement>(first)?.focus();
       return;
     }
     busy.current = true;
@@ -58,6 +61,7 @@ export default function SeaCruiseRequest() {
         fields: {
           name: String(f.get("name") || "").trim(),
           phone,
+          email,
           where: String(f.get("where") || ""),
           date: String(f.get("date") || ""),
           count: String(f.get("count") || ""),
@@ -101,7 +105,7 @@ export default function SeaCruiseRequest() {
         <textarea id="sea-comment" className="inp" name="comment" rows={3} placeholder="Лайнер, каюта, длительность или ссылка на выбранный круиз" />
       </div>
 
-      <div className="sea-request__row">
+      <div className="lead-contact-row">
         <div className="field">
           <label className="field__label" htmlFor="sea-name">Имя <span className="req">*</span></label>
           <input id="sea-name" className="inp" name="name" autoComplete="name" aria-required="true"
@@ -117,6 +121,7 @@ export default function SeaCruiseRequest() {
             onValueChange={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: false })); }} />
           {errors.phone && <FormError><span id="sea-phone-err">{FORM_ERRORS.phone}</span></FormError>}
         </div>
+        <LeadEmailField error={errors.email} onChange={() => errors.email && setErrors((p) => ({ ...p, email: false }))} />
       </div>
 
       <ConsentField kind="custom" checked={consent} error={Boolean(errors.consent)} shakeSeed={shake}

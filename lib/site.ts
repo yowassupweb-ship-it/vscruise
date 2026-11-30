@@ -20,10 +20,23 @@ export const COMPANY = {
   tagline: "Речные круизы по России и за рубежом: расписание, цены и бронирование",
   since: 1995,
   rto: "РТО № 001037",
-  rtoUrl: "https://reestr.russiatourism.ru/",
+  rtoUrl: "https://ev.economy.gov.ru/lk_exp/registry/to/85ecc2a9-3780-418e-aebe-251ba22d29dc",
+  rta: "РТА 0008054",
   legalAddress: "111024, г. Москва, ул. Авиамоторная, д. 12, помещение XIX, комната 17",
   inn: "7708596369",
   ogrn: "1067746489843",
+  kpp: "772201001",
+  insurer: {
+    name: "ООО СК «Согласие»",
+    ogrn: "1027700032700",
+    address: "129110, г. Москва, ул. Гиляровского, д. 42",
+    site: "www.soglasie.ru",
+    url: "https://www.soglasie.ru/",
+  },
+  edo: {
+    provider: "Контур Диадок",
+    id: "2BM-504004402872-20181113053435047869600000000",
+  },
 } as const;
 
 export const CONTACTS = {
@@ -35,16 +48,24 @@ export const CONTACTS = {
     {
       name: "Москва, Деловой Дом «Лефортово»",
       address: "111024, г. Москва, ул. Авиамоторная, д. 12, офис 818 (8 этаж)",
+      mapImage: "/assets/maps/moscow-office.png",
+      mapUrl: "https://yandex.ru/maps/org/vokrug_sveta/1258823506/",
       metro: "м. Авиамоторная (выход 3 или 1)",
-      phones: ["+7 (495) 741-49-41"],
-      hours: ["пн–пт 10:00–20:00", "сб 10:00–17:00"],
+      phones: ["+7 (495) 741-49-41", "+7 (495) 419-17-09"],
+      phoneNotes: ["Для туристов", "Для турагентств и юрлиц"],
+      hours: ["пн–пт 10:00–19:00", "сб 10:00–17:00", "вс — выходной"],
+      accessNote: "В Деловом Доме «Лефортово» действует пропускная система. Для прохода необходимо иметь при себе паспорт или документ, удостоверяющий личность.",
     },
     {
       name: "Раменское, ТЦ «Юбилейный»",
       address: "140100, МО, г. Раменское, ул. Советская, д. 14, офис 403 (4 этаж)",
+      mapImage: "/assets/maps/ramenskoye-office.png",
+      mapUrl: "https://yandex.ru/maps/org/vokrug_sveta/1341668002/",
       metro: "",
-      phones: ["+7 (496) 461-67-67", "+7 (496) 461-67-77", "+7 (496) 461-02-84"],
-      hours: ["пн–пт 09:00–19:00", "сб 10:00–17:00"],
+      phones: ["+7 (496) 461-67-77", "+7 (916) 001-67-77"],
+      phoneNotes: [],
+      hours: ["пн–пт 10:00–19:00", "сб 10:00–17:00", "вс — выходной"],
+      accessNote: "",
     },
   ],
 } as const;
@@ -59,7 +80,7 @@ export const NAV = [
 ] as const;
 
 export const MENU_LINKS = [
-  { label: "Туристу", href: "/guide" },
+  { label: "Ответы на вопросы", href: "/#faq" },
   { label: "О нас", href: "/about" },
   { label: "Контакты", href: "/contacts" },
   { label: "Избранное", href: "/izbrannoe" },

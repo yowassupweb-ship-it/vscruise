@@ -25,14 +25,17 @@
 /* Заявка на подбор под выдачей: раскладка общая с .cp-booking (page.css). */
 .cat-booking {
   margin-bottom: var(--sp-40);
+  scroll-margin-top: var(--sp-104);
 }
 
 .cat-booking__title {
   margin: 0 0 var(--sp-4);
-  color: var(--title-color);
+  color: var(--ink);
   font-size: var(--title-size);
   line-height: var(--lh-tight);
 }
+
+.cat-booking .inquiry-illustration { margin-block: auto; }
 
 .catalog-about {
   padding-bottom: var(--sp-24);

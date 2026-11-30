@@ -1,4 +1,5 @@
 import PageBack from "@/components/cruise/PageBack";
+import OfficeContacts from "@/components/Contacts/OfficeContacts";
 import PageTrail from "@/components/cruise/PageTrail";
 import type { Metadata } from "next";
 
@@ -28,36 +29,14 @@ export default function ContactsPage() {
     ],
   };
   return (<>
-    <div className="container prose-page">
+    <div className="container prose-page contacts-page">
       <PageBack/>
       <JsonLd data={graph} />
       <h1>Контакты</h1>
       <p>
         Телефон круизного отдела: <a href={CONTACTS.phones[0].href}>{CONTACTS.phones[0].label}</a>
-        <br />
-        Почта: <a href={`mailto:${CONTACTS.email}`}>{CONTACTS.email}</a>
       </p>
-      {CONTACTS.offices.map((o) => (
-        <section key={o.name} className="office">
-          <h2>{o.name}</h2>
-          <p>
-            {o.address}
-            {o.metro ? <><br />{o.metro}</> : null}
-          </p>
-          <p>
-            {o.phones.map((p) => (
-              <span key={p}>
-                <a href={`tel:${p.replace(/[^+\d]/g, "")}`}>{p}</a>
-                <br />
-              </span>
-            ))}
-          </p>
-          <p>{o.hours.join(" · ")}</p>
-          <a className="btn btn-outline btn-sm" href={`https://yandex.ru/maps/?text=${encodeURIComponent(o.address)}`} target="_blank" rel="noopener noreferrer">
-            Смотреть на карте
-          </a>
-        </section>
-      ))}
+      <OfficeContacts />
       <p style={{ color: "var(--muted)" }}>
         {COMPANY.legalName}, {COMPANY.rto}, ИНН {COMPANY.inn}, ОГРН {COMPANY.ogrn}. Юридический адрес: {COMPANY.legalAddress}.
       </p>

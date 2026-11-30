@@ -1,8 +1,10 @@
 import PageBack from "@/components/cruise/PageBack";
+import AboutIntro from "@/components/About/AboutIntro";
+import AboutInsurer from "@/components/About/AboutInsurer";
 import PageTrail from "@/components/cruise/PageTrail";
 import type { Metadata } from "next";
 
-import { COMPANY, IS_PROD_DEPLOYMENT, OG_COMMON, SITE_URL, DEFAULT_OG_IMAGES } from "@/lib/site";
+import { COMPANY, IS_PROD_DEPLOYMENT, OG_COMMON, POLICY_URL, SITE_URL, DEFAULT_OG_IMAGES } from "@/lib/site";
 import { JsonLd, breadcrumbs, webPageNode } from "@/lib/schema";
 
 const TITLE = "О нас: туристическая фирма «Вокруг света»";
@@ -32,21 +34,24 @@ export default function AboutPage() {
       <PageBack/>
       <JsonLd data={graph} />
       <h1>О нас</h1>
-      <p>
-        Туристическая фирма «Вокруг света» работает с {COMPANY.since} года. Помимо речных круизов мы предлагаем экскурсионные туры по России и ближнему зарубежью, отдых на море и туры за рубеж — на основном сайте{" "}
-        <a href="https://vs-travel.ru">vs-travel.ru</a>.
-      </p>
+      <AboutIntro />
       <h2>Реквизиты</h2>
       <ul>
-        <li>{COMPANY.legalName}</li>
+        <li>{COMPANY.fullLegalName}</li>
         <li>
-          Реестр туроператоров: <a href={COMPANY.rtoUrl} rel="noopener nofollow" target="_blank">{COMPANY.rto}</a>
+          «Вокруг света» в реестре туроператоров: <a href={COMPANY.rtoUrl} rel="noopener noreferrer" target="_blank">{COMPANY.rto}</a>
+        </li>
+        <li>
+          «Вокруг света» в реестре турагентств: <a href={COMPANY.rtoUrl} rel="noopener noreferrer" target="_blank">{COMPANY.rta}</a>
         </li>
         <li>ИНН {COMPANY.inn}</li>
         <li>ОГРН {COMPANY.ogrn}</li>
+        <li>КПП {COMPANY.kpp}</li>
         <li>Юридический адрес: {COMPANY.legalAddress}</li>
       </ul>
+      <p><a href={POLICY_URL} target="_blank" rel="noopener noreferrer">Политика конфиденциальности</a></p>
+      <AboutInsurer headingLevel={2} />
     </article>
-  <PageTrail items={[{label:"Главная",href:"/"},{label:"О компании"}]}/></>
+  <PageTrail items={[{label:"Главная",href:"/"},{label:"О нас"}]}/></>
   );
 }

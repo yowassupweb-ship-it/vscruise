@@ -1392,7 +1392,7 @@
   font-size: var(--fs-14);
 }
 
-/* Основная кнопка «Забронировать»: оранжевый градиент как у .btn. */
+/* Основная кнопка заявки: оранжевый градиент как у .btn. */
 .cp-cabin__cta {
   display: inline-flex;
   align-items: center;
@@ -1427,6 +1427,53 @@
 
 .cp-cabin__cta:active {
   filter: brightness(0.94);
+}
+
+.cp-cabin--sold-out {
+  background: var(--fill-1);
+}
+
+.cp-cabin--sold-out .cp-cabin__photo img,
+.cp-cabin--sold-out .cp-cabin__services img {
+  filter: grayscale(1);
+}
+
+.cp .cp-cabin--sold-out .cp-cabin__body h3 {
+  color: var(--ink-2);
+}
+
+.cp-cabin--sold-out .cp-cabin__facts li {
+  background: var(--fill-2);
+  color: var(--ink-2);
+}
+
+.cp-cabin__status {
+  margin-bottom: var(--sp-8);
+  padding: var(--sp-6) var(--sp-10);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger-ink);
+  font-size: var(--fs-15);
+  font-weight: 500;
+}
+
+.cp-cabin__cta--waitlist {
+  border: var(--bw-1) solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.cp-cabin__cta--waitlist:focus-visible {
+  outline-offset: var(--sp-4);
+}
+
+@media (hover: hover) {
+  .cp-cabin__cta--waitlist:hover {
+    background: var(--fill-2);
+    box-shadow: none;
+  }
 }
 
 .cp-dues {
@@ -1558,14 +1605,15 @@
 .cp-discounts__amount {
   padding: var(--sp-4) var(--sp-6);
   border-radius: var(--r-xs);
-  background: var(--brand-soft);
-  color: var(--ink);
+  background: var(--brand-gradient);
+  color: var(--on-brand);
   font-weight: 700;
   text-align: center;
 }
 
 .cp-discounts__amount[data-surcharge="true"] {
   background: var(--fill-2);
+  color: var(--ink);
 }
 
 .cp-offers {
@@ -1828,12 +1876,9 @@
   margin-bottom: var(--sp-12);
 }
 
-.cp-booking__form .lead-form {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.cp-booking__form .lead-form > :not(.lead-form__contact) {
-  grid-column: 1 / -1;
+.cp-booking__form,
+.sea-request {
+  container-type: inline-size;
 }
 
 .cp-booking__form .lead-form > button {
@@ -1842,6 +1887,7 @@
 
 .lead-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-16);
 }
 
@@ -2277,10 +2323,6 @@
   .cp-booking__intro,
   .cp-booking__form {
     padding: var(--sp-16);
-  }
-
-  .cp-booking__form .lead-form {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .cp-terms__group {

@@ -76,12 +76,13 @@ function splitText(text: string[]) {
   return { facts, paragraphs };
 }
 
-/* lead — круиз для модалки заявки: «Забронировать» открывает заявку на категорию, номер свободной каюты — на эту каюту. */
+/* Кнопка «Отправить заявку» открывает форму для категории, номер свободной каюты — для конкретной каюты. */
 export default function CruiseCabins({ cabins, lead: cruiseLead }: { cabins: CabinCategory[]; lead: Omit<CruiseLeadContext, "level"> }) {
   if (!cabins.length) return null;
+  const orderedCabins = cabins.toSorted((a, b) => Number(a.soldOut) - Number(b.soldOut));
   return (
     <ul className="cp-cabins">
-      {cabins.map((k) => {
+      {orderedCabins.map((k) => {
         const title = k.hotel && /^\d+[-‑]местное$/iu.test(k.name) ? `${k.name} размещение` : k.name;
         const { facts, paragraphs } = splitText(k.text);
         const [lead, ...rest] = paragraphs;
@@ -94,7 +95,7 @@ export default function CruiseCabins({ cabins, lead: cruiseLead }: { cabins: Cab
           <CruiseLeadButton key={n} className="cp-free__cabin" label={`Заявка на каюту №${n}`} context={{ ...cruiseLead, level: "cabin", category, cabin: { number: n, deck } }}>{n}</CruiseLeadButton>
         );
         return (
-          <li key={k.id} className="cp-cabin">
+          <li key={k.id} className={k.soldOut ? "cp-cabin cp-cabin--sold-out" : "cp-cabin"}>
             {k.photos.length > 0 && (
               <div className="cp-cabin__photo">
                 <CruiseGallery compact label={`Фото: ${title}`} sizes="(max-width: 600px) 86vw, (max-width: 960px) 42vw, 224px" images={[...new Set(k.photos)].map((src) => ({ src, alt: title }))} />
@@ -153,13 +154,24 @@ export default function CruiseCabins({ cabins, lead: cruiseLead }: { cabins: Cab
               ]} />
             </div>
             <div className="cp-cabin__price">
-              {k.discount > 0 && <span className="badge badge--brand">Скидка {k.discount}%</span>}
-              <span className="cp-cabin__from">Цена за человека</span>
-              <b>{k.price.toLocaleString("ru-RU")} ₽</b>
-              {k.oldPrice && <s>{k.oldPrice.toLocaleString("ru-RU")} ₽</s>}
-              <CruiseLeadButton className="cp-cabin__cta" href="#cr-booking" context={{ ...cruiseLead, level: "category", category }}>
-                Забронировать
-              </CruiseLeadButton>
+              {k.soldOut ? (
+                <>
+                  <span className="cp-cabin__status">Свободных мест нет</span>
+                  <CruiseLeadButton className="cp-cabin__cta cp-cabin__cta--waitlist" context={{ ...cruiseLead, level: "waitlist", category }}>
+                    Лист ожидания
+                  </CruiseLeadButton>
+                </>
+              ) : (
+                <>
+                  {k.discount > 0 && <span className="badge badge--brand">Скидка {k.discount}%</span>}
+                  <span className="cp-cabin__from">Цена за человека</span>
+                  <b>{k.price.toLocaleString("ru-RU")} ₽</b>
+                  {k.oldPrice && <s>{k.oldPrice.toLocaleString("ru-RU")} ₽</s>}
+                  <CruiseLeadButton className="cp-cabin__cta" href="#cr-booking" context={{ ...cruiseLead, level: "category", category }}>
+                    Отправить заявку
+                  </CruiseLeadButton>
+                </>
+              )}
             </div>
           </li>
         );

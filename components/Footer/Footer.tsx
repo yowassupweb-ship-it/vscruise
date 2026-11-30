@@ -72,7 +72,7 @@ export default function Footer() {
         <span>
           {COMPANY.rto} · ИНН {COMPANY.inn}
         </span>
-        {/* Политика конфиденциальности (PDF) — по ТЗ в подвале и в блоке «О фирме». */}
+        {/* Политика конфиденциальности также доступна в блоке «О нас». */}
         <a className="foot__policy" href={POLICY_URL} target="_blank" rel="noopener">
           Политика конфиденциальности
         </a>

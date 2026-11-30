@@ -43,6 +43,7 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/podbor-tura", destination: "/kruizy", permanent: true },
+      { source: "/guide", destination: "/#faq", permanent: true },
     ];
   },
 };

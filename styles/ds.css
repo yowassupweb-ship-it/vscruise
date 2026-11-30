@@ -335,6 +335,21 @@
   line-height: 1.4;
 }
 
+.lead-contact-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-12);
+}
+
+.lead-contact-row > * { min-width: 0; }
+
+@container (min-width: 32rem) {
+  .lead-contact-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); }
+  .home-inquiry .lead-contact-row > .cbm__field--wide { grid-column: auto; }
+}
+
 .field__err {
   display: flex;
   align-items: center;

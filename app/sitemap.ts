@@ -25,5 +25,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .map((s) => at(shipPath(s), s.photo ? [s.photo.startsWith("/") ? `${SITE_URL}${s.photo}` : s.photo] : undefined));
   const cruises = (catalog.all() as { id: number }[]).map((c) => at(cruisePath(c.id)));
 
-  return [at(""), ...landings.map((l) => at(l.path)), at("/teplohody"), at("/morskie-kruizy"), ...ships, ...["/guide", "/about", "/contacts"].map((p) => at(p)), ...cruises];
+  return [at(""), ...landings.map((l) => at(l.path)), at("/teplohody"), at("/morskie-kruizy"), ...ships, ...["/about", "/contacts"].map((p) => at(p)), ...cruises];
 }

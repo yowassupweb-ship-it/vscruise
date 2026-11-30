@@ -1,0 +1,198 @@
+#home-contacts-section { scroll-margin-top: var(--sp-104); }
+
+.office-contacts,
+.office-contacts__locations,
+.office-contacts__footer {
+  display: grid;
+  gap: var(--sp-16);
+}
+
+.office-contacts__office {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-14);
+  min-width: 0;
+}
+
+.office-contacts .office-contacts__title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-24);
+  line-height: var(--lh-tight);
+}
+
+.office-contacts__heading p {
+  margin-top: var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.office-contacts__address {
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
+.office-contacts__muted {
+  margin-top: var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.office-contacts__details {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--sp-12) var(--sp-16);
+  align-items: start;
+  width: 100%;
+  padding-block: var(--sp-14);
+  border-block: var(--bw-1) solid var(--line);
+}
+
+.office-contacts__label {
+  margin-bottom: var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-13);
+}
+
+.office-contacts .office-contacts__phones,
+.office-contacts .office-contacts__hours {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.office-contacts__phones a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: var(--sp-4);
+}
+
+.office-contacts__phones a:hover { text-decoration-color: var(--ink); }
+.office-contacts__phones a:active { background: var(--brand-soft); }
+
+.office-contacts__phones small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-13);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+.office-contacts__hours {
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+  font-variant-numeric: tabular-nums;
+}
+
+.office-contacts .office-contacts__notice {
+  margin: 0;
+  padding: var(--sp-12) var(--sp-16);
+  border-inline-start: var(--bw-2) solid var(--brand);
+  border-radius: var(--r-xs);
+  background: var(--brand-soft);
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+  line-height: var(--lh-body);
+}
+
+.office-contacts__map-preview {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-14);
+  width: 100%;
+  margin-top: auto;
+}
+
+.office-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 4;
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+  overflow: hidden;
+}
+
+.office-map img {
+  object-fit: cover;
+  object-position: center 43%;
+}
+
+.office-map__credit {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  padding-inline: var(--sp-6);
+  border-start-start-radius: var(--r-xs);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--fs-12);
+}
+.office-contacts__map {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-height: var(--hit-min);
+}
+
+.office-contacts__map svg {
+  width: var(--sp-16);
+  height: var(--sp-16);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.office-contacts__mail {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--sp-4);
+  padding: var(--sp-12) var(--sp-20);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.office-contacts__mail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: var(--sp-4);
+}
+
+.contacts-page { max-width: var(--container); }
+.contacts-page > .office-contacts { margin-block: var(--sp-24); }
+
+@media (min-width: 760px) {
+  .office-contacts__locations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--sp-14);
+  }
+
+  .office-contacts__office {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    align-items: stretch;
+  }
+
+  .office-contacts__map-preview { margin-top: 0; }
+  .office-contacts__footer:has(.office-contacts__notice) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 370px) {
+  .office-contacts__details { grid-template-columns: minmax(0, 1fr); }
+}

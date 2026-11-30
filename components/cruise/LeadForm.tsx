@@ -4,15 +4,17 @@ import { useEffect, useRef, useState } from "react";
 
 import ConsentField from "@/components/ConsentTextModal/ConsentField";
 import FormError from "@/components/ui/FormError";
+import LeadEmailField from "@/components/ui/LeadEmailField";
 import MaskedInput from "@/components/ui/MaskedInput";
 import { FORM_ERRORS } from "@/lib/formMessages";
+import { isLeadEmail } from "@/lib/leadEmail";
 import { PHONE_MASK, formatPhone, isPhoneComplete } from "@/lib/phoneMask";
 import { submitLead } from "@/lib/submitLead";
 import SelectField from "./SelectField";
 
-type Errors = { name?: boolean; phone?: boolean; consent?: boolean };
+type Errors = { name?: boolean; phone?: boolean; email?: boolean; consent?: boolean };
 
-/* Заявка на круиз: имя, телефон, пожелания, согласие на обработку ПД. Уходит на /api/leads.
+/* Заявка на круиз уходит на /api/leads.
    Без cruiseId — общая заявка на подбор из выдачи (source задаёт место формы). */
 export default function LeadForm({ cruiseId, cruise, cabins = [], accommodation = false, source = "cruise-page", doneText = "Заявка сохранена. Менеджер подтвердит размещение и окончательную стоимость." }: { cruiseId?: number; cruise?: string; cabins?: string[]; accommodation?: boolean; source?: string; doneText?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
@@ -41,14 +43,15 @@ export default function LeadForm({ cruiseId, cruise, cabins = [], accommodation 
     sending.current = true;
     const form = e.currentTarget;
     const f = new FormData(form);
-    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), consent: !consent };
-    if (next.name || next.phone || next.consent) {
+    const email = String(f.get("email") || "").trim();
+    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), email: !isLeadEmail(email), consent: !consent };
+    if (next.name || next.phone || next.email || next.consent) {
       /* Ошибки показываем после попытки отправки, фокус — на первое неверное поле. */
       setErrors(next);
       setShake((n) => n + 1);
       sending.current = false;
-      const first = next.name ? "lf-name" : next.phone ? "lf-phone" : null;
-      (first ? document.getElementById(first) : form.querySelector<HTMLInputElement>('.consent input'))?.focus();
+      const first = next.name ? "#lf-name" : next.phone ? "#lf-phone" : next.email ? '[name="email"]' : ".consent input";
+      form.querySelector<HTMLInputElement>(first)?.focus();
       return;
     }
     setErrors({});
@@ -63,6 +66,7 @@ export default function LeadForm({ cruiseId, cruise, cabins = [], accommodation 
         fields: {
           name: String(f.get("name") || ""),
           phone,
+          email,
           cabin: String(f.get("cabin") || ""),
           adults: String(f.get("adults") || ""),
           children: String(f.get("children") || ""),
@@ -87,22 +91,25 @@ export default function LeadForm({ cruiseId, cruise, cabins = [], accommodation 
   return (
     <form className="lead-form" noValidate onSubmit={onSubmit} aria-busy={state === "sending"} aria-describedby={error ? "lf-error" : undefined}>
       <input className="visually-hidden" tabIndex={-1} autoComplete="off" name="website" aria-hidden="true" />
-      <div className="field lead-form__contact">
-        <label className="field__label" htmlFor="lf-name">
-          Имя <span className="req">*</span>
-        </label>
-        <input id="lf-name" className="inp" name="name" autoComplete="name" aria-required="true" aria-invalid={errors.name || undefined} aria-describedby={errors.name ? "lf-name-err" : undefined}
-          onChange={() => errors.name && setErrors((p) => ({ ...p, name: false }))} />
-        {errors.name && <FormError><span id="lf-name-err">{FORM_ERRORS.name}</span></FormError>}
-      </div>
-      <div className="field lead-form__contact">
-        <label className="field__label" htmlFor="lf-phone">
-          Телефон <span className="req">*</span>
-        </label>
-        <MaskedInput id="lf-phone" className="inp" name="phone" type="tel" autoComplete="tel" inputMode="tel" mask={PHONE_MASK} format={formatPhone} value={phone}
-          aria-required="true" aria-invalid={errors.phone || undefined} aria-describedby={errors.phone ? "lf-phone-err" : undefined}
-          onValueChange={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: false })); }} />
-        {errors.phone && <FormError><span id="lf-phone-err">{FORM_ERRORS.phone}</span></FormError>}
+      <div className="lead-contact-row">
+        <div className="field">
+          <label className="field__label" htmlFor="lf-name">
+            Имя <span className="req">*</span>
+          </label>
+          <input id="lf-name" className="inp" name="name" autoComplete="name" aria-required="true" aria-invalid={errors.name || undefined} aria-describedby={errors.name ? "lf-name-err" : undefined}
+            onChange={() => errors.name && setErrors((p) => ({ ...p, name: false }))} />
+          {errors.name && <FormError><span id="lf-name-err">{FORM_ERRORS.name}</span></FormError>}
+        </div>
+        <div className="field">
+          <label className="field__label" htmlFor="lf-phone">
+            Телефон <span className="req">*</span>
+          </label>
+          <MaskedInput id="lf-phone" className="inp" name="phone" type="tel" autoComplete="tel" inputMode="tel" mask={PHONE_MASK} format={formatPhone} value={phone}
+            aria-required="true" aria-invalid={errors.phone || undefined} aria-describedby={errors.phone ? "lf-phone-err" : undefined}
+            onValueChange={(v) => { setPhone(v); if (errors.phone) setErrors((p) => ({ ...p, phone: false })); }} />
+          {errors.phone && <FormError><span id="lf-phone-err">{FORM_ERRORS.phone}</span></FormError>}
+        </div>
+        <LeadEmailField error={errors.email} onChange={() => errors.email && setErrors((p) => ({ ...p, email: false }))} />
       </div>
       {cabins.length > 0 && (
         <div className="field">

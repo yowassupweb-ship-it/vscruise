@@ -138,6 +138,7 @@ export default async function CruisePage({ params }: Props) {
 
   const hasProgram = !!details?.ports.length;
   const cabins = details?.cabins ?? [];
+  const requestCategories = cabins.filter(({ soldOut }) => !soldOut);
   const hasCabins = cabins.length > 0;
   const hotelsOnly = hasCabins && cabins.every(({ hotel }) => hotel);
   const accommodationTitle = hotelsOnly ? "Размещение и цены" : cabins.some(({ hotel }) => hotel) ? "Каюты, размещение и цены" : "Каюты и цены";
@@ -158,7 +159,7 @@ export default async function CruisePage({ params }: Props) {
     sea: !!c.sea,
     price: c.price,
     photo: shipPhoto,
-    categories: cabins.map(({ name, price, hotel }) => ({ name, price, hotel })),
+    categories: requestCategories.map(({ name, price, hotel }) => ({ name, price, hotel })),
   };
   const shipSections = ship?.sections ?? [];
 
@@ -280,6 +281,18 @@ export default async function CruisePage({ params }: Props) {
           ) }] : []),
           { id: "cr-route", label: "Маршрут", content: <RouteOverview stops={stops} ports={details?.ports} /> },
 
+          ...(hasCabins ? [{ id: "cr-cabins", label: accommodationTitle, content: (
+            <section aria-labelledby="cr-cabins-title">
+              <h2 id="cr-cabins-title">{accommodationTitle}</h2>
+              <CruiseCabins cabins={cabins} lead={lead} />
+              {details?.dues && (details.dues.port || details.dues.service || details.dues.fuel) ? (
+                <p className="cp-dues">
+                  Сборы: {[details.dues.port && `портовый ${rub(details.dues.port)}`, details.dues.service && `сервисный ${rub(details.dues.service)}`, details.dues.fuel && `топливный ${rub(details.dues.fuel)}`].filter(Boolean).join(", ")}.
+                </p>
+              ) : null}
+            </section>
+          ) }] : []),
+
           ...(shipName ? [{ id: "cr-ship", label: vessel, content: (
             <section aria-labelledby="cr-ship-title">
               <h2 id="cr-ship-title">{vessel} «{shipName}»</h2>
@@ -355,18 +368,6 @@ export default async function CruisePage({ params }: Props) {
                   )}
                 </div>
               </div>
-            </section>
-          ) }] : []),
-
-          ...(hasCabins ? [{ id: "cr-cabins", label: accommodationTitle, content: (
-            <section aria-labelledby="cr-cabins-title">
-              <h2 id="cr-cabins-title">{accommodationTitle}</h2>
-              <CruiseCabins cabins={cabins} lead={lead} />
-              {details?.dues && (details.dues.port || details.dues.service || details.dues.fuel) ? (
-                <p className="cp-dues">
-                  Сборы: {[details.dues.port && `портовый ${rub(details.dues.port)}`, details.dues.service && `сервисный ${rub(details.dues.service)}`, details.dues.fuel && `топливный ${rub(details.dues.fuel)}`].filter(Boolean).join(", ")}.
-                </p>
-              ) : null}
             </section>
           ) }] : []),
 
@@ -449,7 +450,7 @@ export default async function CruisePage({ params }: Props) {
             )}
           </div>
           <div className="cp-booking__form">
-            <LeadForm cruiseId={id} cruise={name} cabins={cabins.map(({ name }) => name)} accommodation={cabins.some(({ hotel }) => hotel)} />
+            <LeadForm cruiseId={id} cruise={name} cabins={requestCategories.map(({ name }) => name)} accommodation={requestCategories.some(({ hotel }) => hotel)} />
           </div>
         </section>
 

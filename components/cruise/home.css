@@ -322,6 +322,23 @@
   padding-block: var(--sp-48) 0;
 }
 
+.home-departures .cat__grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.home-departures .cruise-card__title,
+.home-departures .cruise-card__route {
+  min-height: 0;
+}
+
+@media (min-width: 600px) {
+  .home-departures .cat__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 900px) {
+  .home-departures .cat__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 .home-departures > h2 {
   margin-bottom: var(--sp-32);
   color: var(--title-color);
@@ -419,6 +436,8 @@
 }
 
 /* ---------- Вопросы ---------- */
+#faq { scroll-margin-top: var(--sp-104); }
+
 .faq {
   max-width: var(--container-sm);
 }
@@ -449,6 +468,8 @@
     background: var(--brand-soft);
   }
 }
+
+.faq p + p { margin-top: var(--sp-8); }
 
 .faq p {
   margin: 0;
@@ -505,7 +526,48 @@
   }
 }
 
-/* Блок «Не нашли подходящий круиз?»: компактнее общего .cta из ds.css (зеркало корпсайта, там 48 px сверху и снизу). */
-.sec .cta {
-  padding: var(--sp-32) var(--sp-24);
+#home-inquiry { scroll-margin-top: var(--sp-104); }
+
+.home-inquiry {
+  display: grid;
+  align-items: start;
+  gap: var(--sp-24);
+}
+
+.home-inquiry__intro {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-12);
+  padding: var(--sp-20);
+  border-radius: var(--r-md);
+  background: var(--brand-soft);
+}
+
+.home-inquiry__intro h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--title-size);
+  line-height: var(--lh-tight);
+}
+
+.home-inquiry__intro p,
+.cat-booking .cp-booking__intro > p {
+  color: var(--ink-2);
+  font-size: var(--fs-18);
+}
+.home-inquiry .cbm__body { min-width: 0; padding: 0; overflow: visible; container-type: inline-size; }
+.home-inquiry .cbm__form > .lead-contact-row { display: grid; }
+.home-inquiry .cbm__field { min-width: 0; }
+
+@media (min-width: 760px) {
+  .home-inquiry { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: var(--sp-32); }
+  .home-inquiry__intro {
+    align-self: stretch;
+    grid-template-rows: auto auto 1fr;
+  }
+  .home-inquiry__intro .inquiry-illustration { align-self: center; }
+}
+
+@media (max-width: 450px) {
+  .home-inquiry .cbm__form { grid-template-columns: minmax(0, 1fr); }
 }

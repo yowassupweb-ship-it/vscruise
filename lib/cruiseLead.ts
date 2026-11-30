@@ -3,13 +3,14 @@
 
      card     — карточка в выдаче: круиз (маршрут, даты, судно, цена «от»), взрослые и дети;
      cruise   — кнопка на странице круиза: плюс выбор категории каюты из списка;
-     category — «Забронировать» у категории: категория и цена за человека, примерная сумма;
-     cabin    — номер свободной каюты: плюс номер и палуба.
+     category — заявка на категорию: категория, цена за человека и примерная сумма;
+     cabin    — номер свободной каюты: плюс номер и палуба;
+     waitlist — заявка в лист ожидания для категории без свободных мест.
 
    Общая заявка без круиза (уровень 1) — прежняя модалка обратного звонка (lib/callbackModal.ts).
    Открывается через CustomEvent, как остальные окна (components/LazyModals.tsx подгружает код окна при первом открытии). */
 
-export type CruiseLeadLevel = "card" | "cruise" | "category" | "cabin";
+export type CruiseLeadLevel = "card" | "cruise" | "category" | "cabin" | "waitlist";
 
 export type CruiseLeadCategory = { name: string; price: number; hotel?: boolean };
 
