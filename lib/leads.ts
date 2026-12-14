@@ -1,9 +1,10 @@
 /* Заявки: типы (общие с клиентскими формами) и приём на сервере.
    Куда уходит заявка:
-   - LEADS_WEBHOOK_URL (если задан) - POST JSON (Шар, Make, n8n, Telegram-бот и т.п.);
+   - МоиДокументы и Шар — lib/leadDelivery.ts, уже после ответа посетителю;
+   - LEADS_WEBHOOK_URL (если задан) - дополнительный POST JSON (Make, n8n, Telegram-бот);
    - data/leads.jsonl - локально и в Docker (том ./data), как резерв всегда, когда запись возможна.
    Если не получилось ни то ни другое - ошибка, и человек увидит «не удалось отправить», а не ложное «принято». */
-import { appendFile, mkdir } from "node:fs/promises";
+import { appendFile, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 export type LeadKind = "callback" | "question" | "custom" | "cruise";
@@ -71,4 +72,24 @@ export async function saveLead(lead: Omit<Lead, "id" | "createdAt">): Promise<Le
 
   if (!delivered) throw new Error("Не удалось сохранить заявку");
   return full;
+}
+
+/* Последние заявки для повторной отправки в МоиДокументы и Шар. Файл
+   append-only, поэтому читаем хвост: старые заявки повторно не нужны. */
+export async function readLeads(limit = 200): Promise<Lead[]> {
+  try {
+    const text = await readFile(FILE, "utf8");
+    const lines = text.split("\n").filter(Boolean).slice(-limit);
+    return lines
+      .map((line) => {
+        try {
+          return JSON.parse(line) as Lead;
+        } catch {
+          return null;
+        }
+      })
+      .filter((lead): lead is Lead => Boolean(lead && lead.id));
+  } catch {
+    return [];
+  }
 }

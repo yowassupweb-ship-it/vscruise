@@ -13,6 +13,11 @@
 | `NEXT_PUBLIC_SITE_URL` | боевой адрес: canonical, sitemap, Open Graph |
 | `SEO_INDEXING_ENABLED` | `true` откроет сайт поисковикам; по умолчанию закрыт (noindex + robots Disallow) |
 | `LEADS_WEBHOOK_URL` | необязательно: куда дополнительно слать заявки (POST JSON). Заявки всегда пишутся в `data/leads.jsonl` |
+| `MOIDOKUMENTI_API_URL` | CRM «МоиДокументы-Туризм»: корень аккаунта, `https://<account>.moidokumenti.ru` |
+| `MOIDOKUMENTI_API_KEY` | ключ доступа к API МоихДокументов |
+| `MOIDOKUMENTI_SOURCE` | необязательно: источник лида в CRM |
+| `SHAR_LEADS_URL` | приём заявок Шара, по умолчанию `https://vokrug-sveta.shar-os.ru/api/integrations/leads` |
+| `SHAR_API_KEY` | `SHAR_INTEGRATION_API_KEY` сервера Шара |
 | `REFRESH_EVERY_MIN` | период обновления каталога в Docker, по умолчанию 360 |
 
 ## 1. Локально (основной режим разработки)
@@ -84,7 +89,9 @@ curl -s localhost:3006/assets/data/lightspeed-latest.json   # generated — вр
 docker tag vs-cruise:latest vs-cruise:prev    # перед пересборкой: чтобы откатиться
 ```
 
-Заявки: `docker compose exec app cat /app/data/leads.jsonl`.
+Заявки: `docker compose exec app cat /app/data/leads.jsonl`. Статусы доставки в CRM и Шар — `data/status/<id>.json`
+(рядом с `leads.jsonl`, в systemd это `/var/lib/site-cruise/leads/status`). Неушедшее досылается следующей заявкой,
+в пределах суток; повтор в Шар безопасен, он узнаёт заявку по `id`.
 
 ## 3. Открытие для поисковиков (делает владелец)
 
@@ -96,7 +103,7 @@ docker tag vs-cruise:latest vs-cruise:prev    # перед пересборко�
 ## 4. Чек-лист перед боевым запуском
 
 - [ ] Контакты и офис (818 или 515) подтверждены владельцем
-- [ ] Заявки доходят менеджерам (сейчас только `data/leads.jsonl`; почта или webhook не настроены)
+- [ ] Заявки доходят менеджерам: `MOIDOKUMENTI_*` и `SHAR_*` заполнены, проверка `node -e` / тестовая заявка прошли
 - [ ] Политика конфиденциальности открывается по ссылке из `lib/site.ts`
 - [ ] `docker compose up -d --build` проверен на сервере (на машине разработки Docker не установлен)
 - [ ] Мобильная версия и Lighthouse проверены

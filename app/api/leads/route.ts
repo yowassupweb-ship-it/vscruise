@@ -1,3 +1,6 @@
+import { after } from "next/server";
+
+import { deliverLead, retryPending } from "@/lib/leadDelivery";
 import { saveLead, type LeadFields, type LeadKind } from "@/lib/leads";
 import { FORM_ERRORS } from "@/lib/formMessages";
 import { isLeadEmail } from "@/lib/leadEmail";
@@ -48,10 +51,20 @@ export async function POST(request: Request) {
   }
   if (body.consent !== true) return Response.json({ error: "Нужно согласие на обработку персональных данных" }, { status: 400 });
 
+  let lead: Awaited<ReturnType<typeof saveLead>>;
   try {
-    await saveLead({ kind, source: str(body.source, 80), page: str(body.page, 300), fields });
+    lead = await saveLead({ kind, source: str(body.source, 80), page: str(body.page, 300), fields });
   } catch {
     return Response.json({ error: "Не удалось отправить заявку. Позвоните нам: +7 (495) 741-49-41." }, { status: 500 });
   }
+
+  /* Посетитель уже получил ответ: CRM и Шар не должны задерживать форму.
+     Сбой любого из них виден в status/<id>.json и досылается следующей
+     заявкой. */
+  after(async () => {
+    await deliverLead(lead);
+    await retryPending(lead.id);
+  });
+
   return Response.json({ ok: true });
 }
