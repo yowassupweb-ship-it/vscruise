@@ -5,7 +5,8 @@
    превращается в «заявка не принята». У каждой заявки свой файл статуса в
    LEADS_DIR/status: по нему видно, куда ушло, а неушедшее досылается при
    следующей заявке (не старше суток). Повтор в Шар безопасен — он узнаёт
-   заявку по id; в МоихДокументах в полях лида есть номер заявки на сайте. */
+   заявку по id; в МоихДокументах номер заявки на сайте есть в комментарии
+   обращения, а id уже созданного потенциального туриста хранится в статусе. */
 
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -19,6 +20,9 @@ type ChannelStatus = {
   attempts: number;
   lastError: string | null;
   sentAt: string | null;
+  /* id потенциального туриста в МоихДокументах: если обращение не создалось,
+     повтор не плодит второго туриста, а досоздаёт обращение к этому же. */
+  touristId?: string | null;
 };
 
 type Delivery = {
@@ -30,7 +34,7 @@ type Delivery = {
 const ROOT = process.env.LEADS_DIR || path.join(process.cwd(), "data");
 const DIR = path.join(ROOT, "status");
 
-const empty = (): ChannelStatus => ({ status: "pending", attempts: 0, lastError: null, sentAt: null });
+const empty = (): ChannelStatus => ({ status: "pending", attempts: 0, lastError: null, sentAt: null, touristId: null });
 
 function fileFor(id: string) {
   return path.join(DIR, `${id}.json`);
@@ -53,22 +57,30 @@ async function writeDelivery(d: Delivery) {
   await rename(tmp, file);
 }
 
-async function update(d: Delivery, channel: "moidok" | "shar", result: { ok: true } | { ok: false; error: string; notConfigured?: boolean }) {
+async function update(
+  d: Delivery,
+  channel: "moidok" | "shar",
+  result: { ok: true; touristId?: string } | { ok: false; error: string; notConfigured?: boolean; touristId?: string },
+) {
   const prev = d[channel];
+  const touristId = result.touristId || prev.touristId || null;
   d[channel] = result.ok
-    ? { status: "sent", attempts: prev.attempts + 1, lastError: null, sentAt: new Date().toISOString() }
+    ? { status: "sent", attempts: prev.attempts + 1, lastError: null, sentAt: new Date().toISOString(), ...(channel === "moidok" ? { touristId } : {}) }
     : {
         status: result.notConfigured ? "not_configured" : "failed",
         attempts: prev.attempts + 1,
         lastError: result.error.slice(0, 300),
         sentAt: null,
+        ...(channel === "moidok" ? { touristId } : {}),
       };
 }
 
 export async function deliverLead(lead: Lead): Promise<Delivery> {
   const d = await readDelivery(lead.id);
 
-  if (d.moidok.status !== "sent") await update(d, "moidok", await sendLeadToMoidok(lead));
+  if (d.moidok.status !== "sent") {
+    await update(d, "moidok", await sendLeadToMoidok(lead, { touristId: d.moidok.touristId }));
+  }
   if (d.shar.status !== "sent") await update(d, "shar", await sendLeadToShar(lead));
 
   await writeDelivery(d);

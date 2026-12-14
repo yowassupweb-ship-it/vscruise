@@ -13,9 +13,14 @@
 | `NEXT_PUBLIC_SITE_URL` | боевой адрес: canonical, sitemap, Open Graph |
 | `SEO_INDEXING_ENABLED` | `true` откроет сайт поисковикам; по умолчанию закрыт (noindex + robots Disallow) |
 | `LEADS_WEBHOOK_URL` | необязательно: куда дополнительно слать заявки (POST JSON). Заявки всегда пишутся в `data/leads.jsonl` |
-| `MOIDOKUMENTI_API_URL` | CRM «МоиДокументы-Туризм»: корень аккаунта, `https://<account>.moidokumenti.ru` |
-| `MOIDOKUMENTI_API_KEY` | ключ доступа к API МоихДокументов |
-| `MOIDOKUMENTI_SOURCE` | необязательно: источник лида в CRM |
+| `MOIDOKUMENTI_API_URL` | CRM «МоиДокументы-Туризм»: корень аккаунта, `https://vs-travel.moidokumenti.ru` |
+| `MOIDOKUMENTI_API_KEY` | ключ доступа к API МоихДокументов (ЛК → Интеграции → API) |
+| `MOIDOKUMENTI_SOURCE` | необязательно: подпись формы в комментарии обращения |
+| `MOIDOKUMENTI_TAGS` | необязательно: тег потенциального туриста, по умолчанию «заявка с круиза» |
+| `MOIDOKUMENTI_ADVERT_ID` | необязательно: рекламный источник, по умолчанию 4 («Интернет-реклама») |
+| `MOIDOKUMENTI_STAGE_ID` | необязательно: этап обращения, по умолчанию 1 («Новое обращение») |
+| `MOIDOKUMENTI_MANAGER_ID` | необязательно: ответственный менеджер; пусто — CRM распределит сама |
+| `MOIDOKUMENTI_OFFICE_ID` | необязательно: офис; пусто — по менеджеру/умолчанию |
 | `SHAR_LEADS_URL` | приём заявок Шара, по умолчанию `https://vokrug-sveta.shar-os.ru/api/integrations/leads` |
 | `SHAR_API_KEY` | `SHAR_INTEGRATION_API_KEY` сервера Шара |
 | `REFRESH_EVERY_MIN` | период обновления каталога в Docker, по умолчанию 360 |
