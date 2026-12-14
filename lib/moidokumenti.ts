@@ -128,7 +128,7 @@ function extractId(data: unknown): string | null {
   if (Array.isArray(data)) return data.length ? extractId(data[0]) : null;
   if (data && typeof data === "object") {
     const o = data as Record<string, unknown>;
-    for (const k of ["id", "tourist_id", "preorder_id", "lead_id"]) {
+    for (const k of ["tourist_temp_id", "tourist_id", "preorder_id", "id", "lead_id"]) {
       if (k in o) {
         const id = extractId(o[k]);
         if (id) return id;
@@ -156,7 +156,9 @@ export async function sendLeadToMoidok(lead: Lead, prev?: { touristId?: string |
       if (cfg.officeId !== null) touristParams.office_id = cfg.officeId;
 
       const tourist = await call(cfg.url, cfg.key, "add-tourist-temp", touristParams);
-      touristId = extractId(tourist.data);
+      /* Реальный API отвечает {"result":"success","tourist_temp_id":"116"} —
+         id лежит в корне, а не в data. Проверяем оба места. */
+      touristId = extractId(tourist.data) || extractId(tourist);
       if (!touristId) throw new Error("МоиДокументы не вернули id потенциального туриста");
     }
 
