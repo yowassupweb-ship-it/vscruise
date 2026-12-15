@@ -52,6 +52,7 @@ const nextConfig = {
       { source: "/podbor-tura", destination: "/kruizy", permanent: true },
       { source: "/guide", destination: "/#faq", permanent: true },
       { source: "/about", destination: "/#o-kompanii", permanent: true },
+      { source: "/contacts", destination: "/#home-contacts-section", permanent: true },
       { source: "/kruizy/iz-sankt-peterburg", destination: "/kruizy/iz-sankt-peterburga", permanent: true },
       { source: "/kruizy/iz-rostov-na-donu", destination: "/kruizy/iz-rostova-na-donu", permanent: true },
     ];

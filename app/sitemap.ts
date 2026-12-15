@@ -26,6 +26,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
   const cruises = catalog.all().filter(({ start }) => start >= today)
     .map(({ id, photo }) => at(cruisePath(id), photo, seo.cruises?.[id]?.lastmod));
-  const companyPages = ["/", "/napravleniya", "/teplohody", "/contacts"].map((p) => at(p));
+  const companyPages = ["/", "/napravleniya", "/teplohody"].map((p) => at(p));
   return [...companyPages, ...landings.filter((entry) => entry !== null), ...ships.filter((entry) => entry !== null), ...cruises];
 }

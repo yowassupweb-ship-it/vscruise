@@ -83,7 +83,7 @@ export const MENU_LINKS = [
   { label: "Направления", href: "/napravleniya" },
   { label: "Ответы на вопросы", href: "/#faq" },
   { label: "О нас", href: "/#o-kompanii" },
-  { label: "Контакты", href: "/contacts" },
+  { label: "Контакты", href: "/#home-contacts-section" },
 ] as const;
 
 export const MAX_CHAT_URL = "#";
