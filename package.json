@@ -16,7 +16,8 @@
     "docker:logs": "docker compose logs -f",
     "infoflot:photos": "node scripts/infoflot/photos.mjs",
     "infoflot:ship-photos": "node scripts/infoflot/ship-photos.mjs",
-    "lint:design": "node scripts/lint-design.mjs"
+    "lint:design": "node scripts/lint-design.mjs",
+    "check:escape": "node scripts/check-escape.mjs"
   },
   "dependencies": {
     "htmlparser2": "^12.0.0",

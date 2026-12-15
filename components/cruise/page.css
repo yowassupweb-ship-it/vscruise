@@ -386,6 +386,10 @@
 }
 
 /* Виден один раздел. Его заголовок читает только скринридер: роль заголовка играет вкладка. */
+.tourtabs__panels {
+  display: flow-root;
+}
+
 .tourtabs .tourtabs__panel:not(.is-active) {
   display: none;
 }
@@ -420,6 +424,10 @@
 
 .tourtabs .tourtabs__panel.is-active {
   animation: tourtab-in var(--dur-tab-panel) var(--ease-tab) both;
+}
+
+.tourtabs #cr-cabins.is-active {
+  animation-timing-function: var(--ease-tab-resize);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1433,7 +1441,7 @@
   background: var(--fill-1);
 }
 
-.cp-cabin--sold-out .cp-cabin__photo img,
+.cp-cabin--sold-out .cp-cabin__photo .cp-gallery__frame img,
 .cp-cabin--sold-out .cp-cabin__services img {
   filter: grayscale(1);
 }
@@ -1658,11 +1666,11 @@
   overflow-wrap: anywhere;
 }
 
-.cp-docs .btn {
+.route-overview__actions .btn {
   gap: var(--sp-8);
 }
 
-.cp-docs .btn svg {
+.route-overview__actions .btn svg {
   flex: none;
   width: var(--sp-20);
   height: var(--sp-20);
@@ -1673,11 +1681,10 @@
   stroke-linejoin: round;
 }
 
-.cp-docs {
+.route-overview__actions {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: var(--sp-12);
+  margin-top: var(--sp-16);
 }
 
 .cp-program-notice {

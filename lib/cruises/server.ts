@@ -89,21 +89,22 @@ export async function getCatalog(): Promise<Catalog & { generated: string }> {
 /** Справочник под режим: морские круизы видят только моря, порты и лайнеры из морских заездов, речные только реки и теплоходы.
  *  Общий справочник Infoflot смешивает всё (в «Море» попадали Байкал и «Белая» с нулём заездов), поэтому оставляем
  *  то, что реально есть в заездах нужного режима: так в списках все суда и воды из API, и ничего чужого. */
-const dictCache = new WeakMap<Catalog, Record<"sea" | "river", ClientDict>>();
+type Market = "sea" | "river" | "all";
+const dictCache = new WeakMap<Catalog, Partial<Record<Market, ClientDict>>>();
 const localPhotos: Record<string, string> = photoAssets;
 
-export function dictFor(catalog: Catalog, sea: boolean): ClientDict {
-  const key = sea ? "sea" : "river";
+export function dictFor(catalog: Catalog, sea: boolean | null): ClientDict {
+  const key = sea === null ? "all" : sea ? "sea" : "river";
   const cached = dictCache.get(catalog)?.[key];
   if (cached) return cached;
   const built = buildDict(catalog, sea);
-  const entry = dictCache.get(catalog) ?? ({} as Record<"sea" | "river", ClientDict>);
+  const entry = dictCache.get(catalog) ?? {};
   entry[key] = built;
   dictCache.set(catalog, entry);
   return built;
 }
 
-function buildDict(catalog: Catalog, sea: boolean): ClientDict {
+function buildDict(catalog: Catalog, sea: boolean | null): ClientDict {
   const dict = catalog.dict as Dict;
   const facets = catalog.search({ sea, limit: 1 }).facets as Record<"city" | "ship" | "river" | "point", Record<number, number>>;
   const keep = <T extends { id: number }>(rows: T[], counts: Record<number, number>) => rows.filter((row) => (counts[row.id] ?? 0) > 0);
@@ -113,7 +114,7 @@ function buildDict(catalog: Catalog, sea: boolean): ClientDict {
   return {
     cities: keep(dict.cities, facets.city),
     ships: keep(dict.ships, facets.ship).map(({ id, name, stars, photo }) => ({ id, name, stars, photo: localPhotos[photo] ?? photo })),
-    rivers: keep(dict.rivers, facets.river).filter((r) => sea || !SEA_WATER.test(r.name)),
+    rivers: keep(dict.rivers, facets.river).filter((r) => sea !== false || !SEA_WATER.test(r.name)),
     points: keep(dict.points, facets.point),
   };
 }

@@ -10,10 +10,15 @@ import { MAX_CHAT_URL } from "@/lib/site";
    Добавлено поверх корпсайта: стрелки, Home и End переключают вкладки (WAI-ARIA tabs), активная вкладка одна в Tab-порядке. */
 export type CruiseTab = { id: string; label: string; content: ReactNode };
 
+const CABINS_TAB = "cr-cabins";
+
 export default function CruiseTabs({ tabs }: { tabs: CruiseTab[] }) {
   const [active, setActive] = useState(tabs[0]?.id);
   const rootRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const previousPanelHeight = useRef<number | null>(null);
+  const heightAnimation = useRef<Animation | null>(null);
   const [ink, setInk] = useState<{ left: number; width: number } | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -40,6 +45,27 @@ export default function CruiseTabs({ tabs }: { tabs: CruiseTab[] }) {
     if (el) setInk({ left: el.offsetLeft, width: el.offsetWidth });
   };
   useLayoutEffect(measure, [active]);
+
+  useLayoutEffect(() => {
+    const panels = panelsRef.current;
+    const from = previousPanelHeight.current;
+    previousPanelHeight.current = null;
+    if (!panels || from === null) return;
+
+    heightAnimation.current?.cancel();
+    const to = panels.getBoundingClientRect().height;
+    if (from === to) return;
+
+    const tokens = getComputedStyle(panels);
+    const duration = tokens.getPropertyValue("--dur-tab-panel").trim();
+    heightAnimation.current = panels.animate(
+      [{ height: `${from}px`, overflow: "clip" }, { height: `${to}px`, overflow: "clip" }],
+      {
+        duration: Number.parseFloat(duration) * (duration.endsWith("ms") ? 1 : 1000),
+        easing: tokens.getPropertyValue("--ease-tab-resize").trim(),
+      },
+    );
+  }, [active]);
 
   useEffect(() => {
     const bar = barRef.current;
@@ -68,10 +94,16 @@ export default function CruiseTabs({ tabs }: { tabs: CruiseTab[] }) {
   const current = tabs.some((t) => t.id === active) ? active : tabs[0].id;
 
   function select(id: string, el?: HTMLElement | null) {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Список кают заметно меняет высоту страницы. При быстром переключении берём высоту текущего кадра.
+    if (id !== current && (id === CABINS_TAB || current === CABINS_TAB || heightAnimation.current?.playState === "running")) {
+      if (reduceMotion) heightAnimation.current?.cancel();
+      else previousPanelHeight.current = panelsRef.current?.getBoundingClientRect().height ?? null;
+    }
     setActive(id);
     /* replaceState, а не pushState: каждое переключение не должно засорять «Назад». */
     window.history.replaceState(null, "", `#${id}`);
-    (el ?? document.getElementById(`tab-${id}`))?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+    (el ?? document.getElementById(`tab-${id}`))?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: reduceMotion ? "instant" : "smooth" });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -120,11 +152,13 @@ export default function CruiseTabs({ tabs }: { tabs: CruiseTab[] }) {
           </a>
         )}
       </div>
-      {tabs.map((t) => (
-        <div key={t.id} className={`tourtabs__panel${current === t.id ? " is-active" : ""}`} id={t.id} role="tabpanel" aria-labelledby={`tab-${t.id}`}>
-          {t.content}
-        </div>
-      ))}
+      <div className="tourtabs__panels" ref={panelsRef}>
+        {tabs.map((t) => (
+          <div key={t.id} className={`tourtabs__panel${current === t.id ? " is-active" : ""}`} id={t.id} role="tabpanel" aria-labelledby={`tab-${t.id}`}>
+            {t.content}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

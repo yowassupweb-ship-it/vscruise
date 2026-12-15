@@ -23,6 +23,7 @@ html {
 }
 
 details[open] > .disc__head .caret,
+.cruise-filter[open] > summary .caret,
 .disc.is-open > .disc__head .caret,
 .is-open > button .caret {
   transform: rotate(180deg);

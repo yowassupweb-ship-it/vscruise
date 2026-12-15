@@ -7,15 +7,15 @@ import { spawnSync } from 'node:child_process';
 const EVERY_MIN = Number(process.env.REFRESH_EVERY_MIN ?? 360);
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
-function step(script) {
-  const r = spawnSync(process.execPath, [script], { stdio: 'inherit', env: process.env });
+function step(script, ...args) {
+  const r = spawnSync(process.execPath, [script, ...args], { stdio: 'inherit', env: process.env });
   return r.status === 0;
 }
 
 async function once() {
   log('обновление каталога…');
   if (!step('scripts/infoflot/fetch.mjs')) return log('загрузка не удалась, прежний каталог остаётся');
-  if (!step('scripts/lightspeed/build.mjs')) return log('сборка не удалась, прежний каталог остаётся');
+  if (!step('scripts/lightspeed/build.mjs', '--notify-indexnow')) return log('сборка не удалась, прежний каталог остаётся');
   log('каталог обновлён');
 }
 

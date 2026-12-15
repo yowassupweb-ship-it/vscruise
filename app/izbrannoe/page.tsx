@@ -1,21 +1,20 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import FavoritesList from "@/components/cruise/FavoritesList";
-import PageBack from "@/components/cruise/PageBack";
-import PageTrail from "@/components/cruise/PageTrail";
+import { pageMetadata } from "@/lib/cruises/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/izbrannoe",
   title: "Избранное",
-  robots: { index: false, follow: true },
-  alternates: { canonical: "/izbrannoe" },
-};
+  description: "Отмеченные круизы и подборки круизов «Вокруг света».",
+  indexable: false,
+});
 
 export default function FavoritesPage() {
   return (
-    <><div className="container prose-page" style={{ maxWidth: "none" }}>
-      <PageBack/>
-      <h1>Избранное</h1>
+    <Suspense fallback={<section className="favpage"><div className="container"><h1 className="favpage__title">Избранное</h1></div></section>}>
       <FavoritesList />
-    </div><PageTrail items={[{label:"Главная",href:"/"},{label:"Избранное"}]}/></>
+    </Suspense>
   );
 }

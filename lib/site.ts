@@ -3,7 +3,7 @@
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://cruise.vs-travel.ru";
 export const MAIN_SITE_URL = "https://vs-travel.ru";
-export const POLICY_URL = "https://cruise.vs-travel.ru/assets/docs/policy-cruise.pdf";
+export const POLICY_URL = "/assets/docs/policy-cruise.pdf";
 
 export const DEFAULT_OG_IMAGE = "/assets/img/hero3.jpg";
 export const DEFAULT_OG_IMAGES = [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }];
@@ -80,10 +80,10 @@ export const NAV = [
 ] as const;
 
 export const MENU_LINKS = [
+  { label: "Направления", href: "/napravleniya" },
   { label: "Ответы на вопросы", href: "/#faq" },
-  { label: "О нас", href: "/about" },
+  { label: "О нас", href: "/#o-kompanii" },
   { label: "Контакты", href: "/contacts" },
-  { label: "Избранное", href: "/izbrannoe" },
 ] as const;
 
 export const MAX_CHAT_URL = "#";

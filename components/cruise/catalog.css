@@ -60,6 +60,14 @@
   scroll-margin-top: var(--sp-112);
 }
 
+.cat__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: var(--sp-8) var(--sp-24);
+}
+
 .cat__bar {
   display: flex;
   flex-wrap: wrap;
@@ -77,7 +85,11 @@
   font-size: var(--fs-14);
 }
 
-/* Переключатель вида: иконки в белой пилюле, выбранная — оранжевая (как на корпсайте). */
+.cat__promo-select {
+  min-width: 0;
+  justify-self: start;
+}
+
 /* Переключатель вида: компактная «пилюля» из трёх круглых кнопок 34 px. */
 .cat__views {
   display: inline-flex;
@@ -120,13 +132,14 @@
 }
 
 .cat__views button[aria-pressed="true"] {
-  background: var(--brand);
-  color: var(--on-brand);
+  background: var(--brand-pink);
+  color: var(--ink);
 }
 
 /* ---------- Сетка ---------- */
 .cat__grid {
   display: grid;
+  container: cruise-grid / inline-size;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: var(--sp-20);
 }
@@ -226,7 +239,7 @@ span.cat__page--arrow {
 }
 
 /* Карточка с открытым списком дат — над соседями, иначе список уходит под карточку следующего ряда. */
-.cruise-card:has(.cruise-card__dates:is(:hover, :focus-within)) {
+.cruise-card:has(:is(.cruise-card__dates, .cruise-promo__badge)[aria-expanded="true"]) {
   z-index: 3;
 }
 
@@ -262,7 +275,6 @@ span.cat__page--arrow {
   position: relative;
   flex: none;
   aspect-ratio: 3 / 2;
-  overflow: hidden;
   border-radius: var(--r-md) var(--r-md) 0 0;
   background: var(--bg-alt);
 }
@@ -271,6 +283,111 @@ span.cat__page--arrow {
   position: absolute;
   inset: 0;
   display: block;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.cruise-promo {
+  position: absolute;
+  z-index: 2;
+  /* Центр бейджа совпадает с центром кнопки избранного на фото. */
+  inset-block-start: calc(var(--sp-2) + var(--hit) / 2);
+  inset-inline: var(--sp-8);
+  display: flex;
+  align-items: flex-start;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.cruise-promo__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  max-width: calc(100% - var(--hit));
+  min-height: var(--hit-min);
+  padding: var(--sp-2) var(--sp-6);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--offer-bg);
+  color: var(--offer-ink);
+  font: inherit;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.cruise-promo__badge > span:first-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cruise-promo__badge[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 var(--bw-1) currentColor;
+}
+
+@media (hover: hover) {
+  .cruise-promo__badge:hover {
+    box-shadow: inset 0 0 0 var(--bw-1) currentColor;
+  }
+}
+
+.cruise-promo__count {
+  flex: none;
+}
+
+.cruise-promo__popover {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 100%;
+  width: 100%;
+  padding-top: var(--sp-4);
+  pointer-events: auto;
+}
+
+.cruise-promo__conditions {
+  display: grid;
+  gap: var(--sp-8);
+  max-height: min(calc(var(--sp-40) * 6), 55vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-12);
+  border: var(--bw-1) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  font-size: var(--fs-13);
+  overflow-wrap: anywhere;
+}
+
+.cruise-promo__conditions p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.cat__grid[data-view="list"] .cruise-promo__popover {
+  width: min(calc(var(--sp-40) * 8), calc(100vw - var(--sp-64)));
+}
+
+@media (max-width: 640px) {
+  .cat__grid[data-view="list"] .cruise-promo {
+    inset-block: auto var(--sp-4);
+    inset-inline: var(--sp-4);
+    translate: none;
+  }
+
+  .cat__grid[data-view="list"] .cruise-promo__badge {
+    max-width: 100%;
+    line-height: 1.15;
+  }
+
+  .cat__grid[data-view="list"] .cruise-promo__count {
+    display: none;
+  }
 }
 
 .cruise-card__photo-link:focus-visible {
@@ -282,7 +399,7 @@ span.cat__page--arrow {
   transition: transform var(--dur-slow) var(--ease);
 }
 
-/* Наведение на карточку: фото слегка приближается внутри рамки (overflow: hidden у __media). Только transform: без перерисовки. */
+/* Наведение на карточку: фото слегка приближается внутри рамки. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .cruise-card:hover .cruise-card__media img {
     transform: scale(1.05);
@@ -310,7 +427,6 @@ span.cat__page--arrow {
   object-fit: cover;
 }
 
-/* Скидка стоит рядом с ценой, а не на фото: градиент, белый текст — фирменное решение. */
 .cruise-card__disc {
   display: inline-flex;
   align-items: center;
@@ -337,6 +453,7 @@ span.cat__page--arrow {
 
 .cruise-card__meta {
   display: flex;
+  container-type: inline-size;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -448,11 +565,11 @@ span.cat__page--arrow {
   line-height: var(--sp-26);
 }
 
-/* Низ карточки: линия, цена, действие. Кнопка прижата к низу блока цены: со скидкой и без неё стрелки стоят на одной линии
-   (по центру они прыгали вверх у карточек с плашкой «Скидка до N%»). */
+/* Низ карточки: линия, цена, действие. Кнопки выровнены по нижней границе блока цены. */
 .cruise-card__booking {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--sp-12);
@@ -470,6 +587,7 @@ span.cat__page--arrow {
 
 .cruise-card__foot {
   display: grid;
+  flex: 1 1 min-content;
   gap: var(--sp-4);
   min-width: 0;
 }
@@ -516,6 +634,11 @@ span.cat__page--arrow {
   stroke-linejoin: round;
 }
 
+.cruise-card__free > span {
+  position: relative;
+  inset-block-start: var(--bw-1);
+}
+
 .cruise-card__free.is-low {
   color: var(--warning-ink);
 }
@@ -524,15 +647,24 @@ span.cat__page--arrow {
   color: var(--danger-ink);
 }
 
-/* Переход: круглая оранжевая стрелка 44 px, на телефоне и в списке — пилюля. */
+.cruise-card__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-inline-start: auto;
+}
+
+/* Круглая кнопка в многоколоночной сетке, подпись доступна через aria-label. */
 .cruise-card__go {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
   gap: var(--sp-8);
+  min-height: var(--hit);
   width: var(--hit);
-  height: var(--hit);
+  padding: 0;
   border-radius: var(--r-pill);
   background: var(--brand-gradient);
   color: var(--on-brand);
@@ -569,10 +701,22 @@ span.cat__page--arrow {
   filter: brightness(0.94);
 }
 
-@media (max-width: 700px) {
+.cat__grid[data-view="list"] .cruise-card__go {
+  width: auto;
+  padding: 0 var(--sp-16);
+  border-radius: var(--r-lg);
+}
+
+.cat__grid[data-view="list"] .cruise-card__go-label {
+  display: inline;
+}
+
+/* Две плитки по 260 px и промежуток 20 px помещаются от 540 px ширины самой сетки. */
+@container cruise-grid (width < 540px) {
   .cruise-card__go {
     width: auto;
-    padding: 0 var(--sp-16);
+    padding: 0 var(--sp-12);
+    border-radius: var(--r-lg);
   }
 
   .cruise-card__go-label {
@@ -633,6 +777,7 @@ span.cat__page--arrow {
 
 .cat__grid[data-view="list"] .cruise-card__booking {
   flex-direction: column;
+  flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: center;
   gap: var(--sp-12);
@@ -646,13 +791,9 @@ span.cat__page--arrow {
   justify-items: end;
 }
 
-.cat__grid[data-view="list"] .cruise-card__go {
-  width: auto;
-  padding: 0 var(--sp-20);
-}
-
-.cat__grid[data-view="list"] .cruise-card__go-label {
-  display: inline;
+.cat__grid[data-view="list"] .cruise-card__actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* Список на широком экране: текст, подписи и кнопка стоят на общей нижней линии, на уровне низа фото.
@@ -690,7 +831,9 @@ span.cat__page--arrow {
     margin-top: auto;
   }
 
-  /* Прижатие к низу блока кнопок — в cruise-lead-button.css (.cruise-card__actions). */
+  .cat__grid[data-view="list"] .cruise-card__booking:not(:has(.cruise-card__free)) .cruise-card__actions {
+    margin-top: auto;
+  }
 }
 
 @media (max-width: 960px) {
@@ -716,10 +859,10 @@ span.cat__page--arrow {
     --cruise-row-photo: 112px;
   }
 
-  .cat__grid[data-view="list"] .cruise-card__booking,
   .cat__grid[data-view="list"] .cruise-card__booking {
     grid-column: 1 / -1;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     padding-left: 0;
@@ -731,9 +874,6 @@ span.cat__page--arrow {
     padding: var(--sp-12);
   }
 
-  .cat__grid[data-view="list"] .cruise-card__go {
-    width: auto;
-  }
 }
 
 /* ---------- Перелинковка внизу выдачи: компактные чипы под небольшими заголовками ---------- */
@@ -795,6 +935,12 @@ span.cat__page--arrow {
 
   .cat__grid {
     gap: var(--sp-20);
+  }
+}
+
+@media (max-width: 700px) {
+  .cat__controls {
+    display: grid;
   }
 }
 
@@ -876,8 +1022,30 @@ th.cat-table__num {
   box-shadow: var(--ring-soft);
 }
 
-select.cat-table__filter {
+.cat-table__duration .cruise-select__trigger {
   min-width: calc(var(--sp-40) * 2 + var(--sp-8));
+  min-height: var(--sp-34);
+  padding: 0 var(--sp-10);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+}
+
+.cat-table__duration .cruise-select__trigger .caret {
+  width: var(--sp-10);
+  height: var(--sp-6);
+  color: var(--muted);
+}
+
+.cat-table__duration .cruise-select__menu {
+  width: max-content;
+  min-width: calc(var(--sp-40) * 4);
+  max-width: calc(100vw - var(--sp-16));
+}
+
+.cat-table__duration .cruise-select__option {
+  min-height: var(--sp-34);
+  padding: var(--sp-4) var(--sp-8);
+  font-size: var(--fs-13);
 }
 
 .cat-table__filter::placeholder {
@@ -934,10 +1102,42 @@ select.cat-table__filter {
   white-space: nowrap;
 }
 
-.cat-table__date small {
+.cat-table__date-trigger {
+  display: grid;
+  justify-items: start;
+  min-height: var(--sp-36);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cat-table__extra-dates {
   display: block;
   color: var(--brand-ink);
   font-size: var(--fs-12);
+}
+
+.cat-table__date .cruise-card__pop {
+  width: max-content;
+  min-width: min(calc(var(--sp-40) * 6), calc(100vw - var(--sp-16)));
+  max-width: calc(100vw - var(--sp-16));
+  max-height: 60vh;
+  overflow: auto;
+  white-space: normal;
+}
+
+.cat-table__floating:popover-open {
+  position: fixed;
+  inset: auto;
+  top: var(--table-popover-top);
+  left: var(--table-popover-left);
+  max-height: min(60vh, var(--table-popover-height, 60vh));
+  margin: 0;
+  overflow: auto;
 }
 
 .cat-table__route a {
@@ -1035,6 +1235,16 @@ select.cat-table__filter {
   font-weight: 500;
 }
 
+.cruise-card__date-picker {
+  position: relative;
+  display: inline-flex;
+}
+
+button.cruise-card__dates {
+  border: 0;
+  cursor: pointer;
+}
+
 .cruise-card__dates:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
@@ -1043,11 +1253,12 @@ select.cat-table__filter {
 /* Список дат: всплывает под плашкой, ссылки на каждый заезд, открытый отмечен. */
 .cruise-card__pop {
   position: absolute;
-  top: calc(100% + var(--sp-6));
+  top: 100%;
   left: 0;
   z-index: 5;
-  display: grid;
-  min-width: calc(var(--sp-40) * 5);
+  width: max-content;
+  min-width: min(calc(var(--sp-40) * 6), 100cqi);
+  max-width: 100cqi;
   padding: var(--sp-6);
   border: var(--bw-1) solid var(--line);
   border-radius: var(--r-sm);
@@ -1056,14 +1267,10 @@ select.cat-table__filter {
   font-family: var(--font-body);
   font-size: var(--fs-14);
   font-weight: 400;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity var(--dur-fast) var(--ease), visibility var(--dur-fast);
 }
 
-.cruise-card__dates:is(:hover, :focus-within) .cruise-card__pop {
-  opacity: 1;
-  visibility: visible;
+.cruise-card__pop:not([hidden]) {
+  display: grid;
 }
 
 .cruise-card__pop a {
@@ -1076,8 +1283,10 @@ select.cat-table__filter {
 }
 
 .cruise-card__pop a small {
+  flex: none;
   color: var(--muted);
   font-size: var(--fs-13);
+  white-space: nowrap;
 }
 
 .cruise-card__pop a.is-current {

@@ -5,9 +5,14 @@ import { saveLead, type LeadFields, type LeadKind } from "@/lib/leads";
 import { FORM_ERRORS } from "@/lib/formMessages";
 import { isLeadEmail } from "@/lib/leadEmail";
 import { consumeRateLimit } from "@/lib/rateLimit";
+import { clean } from "@/lib/escape";
+import { CHILD_AGES_ERROR, parseChildAges } from "@/lib/childAges";
+import { getCatalog } from "@/lib/cruises/server";
+import { SITE_URL } from "@/lib/site";
 
 /* Приём заявок со всех форм. Проверяем заново на сервере: клиентской проверке верить нельзя.
-   Сейчас заявка пишется в data/leads.jsonl; отправка менеджерам — отдельная задача. */
+   Заявка пишется в data/leads.jsonl, затем после ответа посетителю уходит в МоиДокументы и Шар
+   (lib/leadDelivery.ts). Личного кабинета и HTML-вывода заявок нет; экранирование — lib/escape.ts. */
 
 const KINDS: LeadKind[] = ["callback", "question", "custom", "cruise"];
 const LIMIT = 300;
@@ -16,7 +21,13 @@ const FIELDS: (keyof LeadFields)[] = [
   "cruiseId", "cruise", "cabin", "cabinNumber", "deck", "adults", "children",
 ];
 
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const str = (v: unknown, max: number, multiline = false) => {
+  if (typeof v !== "string") return "";
+  /* clean убирает управляющие и bidi-символы; в однострочных полях не оставляем переводы строк
+     (они попадут, например, в тему письма или CSV). */
+  const s = clean(v);
+  return (multiline ? s : s.replace(/[\r\n]+/g, " ")).trim().slice(0, max);
+};
 const phoneOk = (v: string) => v.replace(/\D/g, "").length === 11;
 
 function clientIp(request: Request) {
@@ -39,21 +50,43 @@ export async function POST(request: Request) {
   if (!kind) return Response.json({ error: "Неизвестный тип заявки" }, { status: 400 });
 
   const raw = (body.fields ?? {}) as Record<string, unknown>;
+  const source = str(body.source, 80);
+  const fromFavorites = kind === "custom" && source === "favorites";
   const fields: LeadFields = {};
   for (const k of FIELDS) {
-    const v = str(raw[k], k === "question" || k === "comment" ? 3000 : LIMIT);
+    const multiline = k === "question" || k === "comment";
+    const v = str(raw[k], multiline ? 3000 : LIMIT, multiline);
     if (v) fields[k] = v;
+  }
+  if (kind === "cruise") {
+    const ages = parseChildAges(str(raw.childAges, LIMIT));
+    if (ages === null) return Response.json({ error: CHILD_AGES_ERROR }, { status: 400 });
+    if (ages) fields.childAges = ages;
   }
   if (!fields.name) return Response.json({ error: "Укажите имя" }, { status: 400 });
   if (!fields.phone || !phoneOk(fields.phone)) return Response.json({ error: "Укажите телефон полностью" }, { status: 400 });
-  if (kind !== "question" && (!fields.email || !isLeadEmail(fields.email))) {
+  if (kind !== "question" && ((!fromFavorites && !fields.email) || (fields.email && !isLeadEmail(fields.email)))) {
     return Response.json({ error: FORM_ERRORS.email }, { status: 400 });
   }
   if (body.consent !== true) return Response.json({ error: "Нужно согласие на обработку персональных данных" }, { status: 400 });
 
   let lead: Awaited<ReturnType<typeof saveLead>>;
   try {
-    lead = await saveLead({ kind, source: str(body.source, 80), page: str(body.page, 300), fields });
+    if (fromFavorites) {
+      const selection = typeof raw.cruises === "string" ? raw.cruises : "";
+      if (!/^[0-9]+(?:,[0-9]+)*$/.test(selection) || selection.length > 1500) {
+        return Response.json({ error: "Не удалось приложить подборку круизов." }, { status: 400 });
+      }
+      const selected = [...new Set(selection.split(",").map(Number))].filter((id) => Number.isSafeInteger(id) && id > 0);
+      const catalog = await getCatalog();
+      const cruises = selected.flatMap((id) => {
+        const cruise = catalog.get(id);
+        return cruise ? [`№ ${id} ${cruise.title || cruise.route} — ${new URL(`/kruiz/${id}`, SITE_URL).href}`] : [];
+      });
+      if (!cruises.length) return Response.json({ error: "В подборке больше нет доступных круизов." }, { status: 400 });
+      fields.cruises = cruises.join("\n");
+    }
+    lead = await saveLead({ kind, source, page: str(body.page, 300), fields });
   } catch {
     return Response.json({ error: "Не удалось отправить заявку. Позвоните нам: +7 (495) 741-49-41." }, { status: 500 });
   }

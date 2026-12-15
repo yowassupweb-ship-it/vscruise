@@ -377,6 +377,10 @@
     color:var(--white);
     font-weight:700;
   }
+  .header .tab.active{
+    background:transparent;
+    border:2px solid var(--white);
+  }
 
   /* Иконки-круги */
   .actions{
@@ -703,13 +707,14 @@
     text-decoration:none;
     cursor:pointer;
   }
-  .bar__phone::before{
+  .bar__phone::before,
+  .bar__fav::before{
     content:"";
     position:absolute;
     /* Линия снаружи пилюли: подсветка при наведении её не накрывает. */
     left:calc(var(--sp-10) * -1);
-    top:var(--sp-2);
-    bottom:var(--sp-2);
+    top:var(--sp-6);
+    bottom:var(--sp-6);
     width:1.5px;
     border-radius:var(--r-pill);
     background:rgba(255,255,255,.35);

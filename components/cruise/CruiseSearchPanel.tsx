@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { EMPTY, filterError, type Filters } from "@/lib/cruises/filters";
+import { EMPTY, filterError, MIN_CRUISE_DAYS, MAX_CRUISE_DAYS, type Filters } from "@/lib/cruises/filters";
 import type { ClientDict as Dict } from "@/lib/cruises/server";
 import { daysText, plural, starsText } from "@/lib/cruises/format";
 import type { Result } from "./CatalogApp";
@@ -13,10 +13,18 @@ type Choice = { id: number; name: string; key: Key; hint: string };
 const normalize = (s: string | null | undefined) => (s ?? "").toLocaleLowerCase("ru").replace(/ё/g, "е").trim();
 
 function DurationPicker({value,onChange}:{value:Filters;onChange:(patch:Partial<Filters>)=>void}) {
-  const [min,setMin]=useState(value.daysMin?.toString()??"");
-  const [max,setMax]=useState(value.daysMax?.toString()??"");
-  useEffect(()=>{setMin(value.daysMin?.toString()??"");setMax(value.daysMax?.toString()??"");},[value.daysMin,value.daysMax]);
-  const draft={...value,daysMin:min?Number(min):undefined,daysMax:max?Number(max):undefined};
+  const [min,setMin]=useState(String(value.daysMin ?? MIN_CRUISE_DAYS));
+  const [max,setMax]=useState(String(value.daysMax ?? MAX_CRUISE_DAYS));
+  useEffect(() => {
+    setMin((current) => value.daysMin?.toString() ?? (current === "" ? "" : String(MIN_CRUISE_DAYS)));
+    setMax((current) => value.daysMax?.toString() ?? (current === "" ? "" : String(MAX_CRUISE_DAYS)));
+  }, [value.daysMin, value.daysMax]);
+  // Крайние значения видны в полях, но не добавляют новые ограничения к выдаче.
+  const minDays = min ? Number(min) : undefined;
+  const maxDays = max ? Number(max) : undefined;
+  const daysMin = minDays === MIN_CRUISE_DAYS && value.daysMin !== MIN_CRUISE_DAYS ? undefined : minDays;
+  const daysMax = maxDays === MAX_CRUISE_DAYS && value.daysMax !== MAX_CRUISE_DAYS ? undefined : maxDays;
+  const draft = { ...value, daysMin, daysMax };
   const error=filterError(draft)||([min,max].some(v=>v&&!Number.isInteger(Number(v)))?"Укажите целое число дней.":null);
   /* Живое применение: пока срок введён верно, выдача и счётчики обновляются сами, без кнопки. */
   useEffect(()=>{
@@ -28,10 +36,9 @@ function DurationPicker({value,onChange}:{value:Filters;onChange:(patch:Partial<
   return <div className="duration-picker">
     <p className="filter-panel-title">На сколько дней?</p>
     <div className="filter-quick-choices">{[[2,4,"2–4 дня"],[5,7,"5–7 дней"],[8,14,"8–14 дней"]].map(([a,b,label])=><button key={a} type="button" className={value.daysMin===a&&value.daysMax===b?"is-selected":""} aria-pressed={value.daysMin===a&&value.daysMax===b} onClick={e=>{onChange({daysMin:Number(a),daysMax:Number(b)});close(e.currentTarget);}}>{label}</button>)}</div>
-    <p className="duration-picker__label">Или укажите свой срок</p>
-    <div className="cat-row"><label><span>Дней от</span><input className="inp" type="number" min={1} max={60} step={1} inputMode="numeric" placeholder="1" value={min} onChange={e=>setMin(e.target.value)} /></label><label><span>Дней до</span><input className="inp" type="number" min={1} max={60} step={1} inputMode="numeric" placeholder="60" value={max} onChange={e=>setMax(e.target.value)} /></label></div>
+    <div className="cat-row"><label><span>Дней от</span><input className="inp" type="number" min={MIN_CRUISE_DAYS} max={MAX_CRUISE_DAYS} step={1} inputMode="numeric" value={min} onChange={e=>setMin(e.target.value)} /></label><label><span>Дней до</span><input className="inp" type="number" min={MIN_CRUISE_DAYS} max={MAX_CRUISE_DAYS} step={1} inputMode="numeric" value={max} onChange={e=>setMax(e.target.value)} /></label></div>
     {error&&<p className="field__err" role="alert">{error}</p>}
-    <div className="filter-panel-actions"><button type="button" className="btn btn-sm btn-quiet" onClick={e=>{onChange({daysMin:undefined,daysMax:undefined});setMin("");setMax("");close(e.currentTarget);}}>Любая</button><button type="button" className="btn btn-sm" disabled={!!error} onClick={e=>{onChange({daysMin:draft.daysMin,daysMax:draft.daysMax});close(e.currentTarget);}}>Применить</button></div>
+    <div className="filter-panel-actions"><button type="button" className="btn btn-sm btn-quiet" onClick={e=>{onChange({daysMin:undefined,daysMax:undefined});close(e.currentTarget);}}>Любая</button><button type="button" className="btn btn-sm" disabled={!!error} onClick={e=>{onChange({daysMin:draft.daysMin,daysMax:draft.daysMax});close(e.currentTarget);}}>Применить</button></div>
   </div>;
 }
 
@@ -92,12 +99,14 @@ export default function CruiseSearchPanel({ value, onChange, dict, result, today
 }) {
   const id = useId();
   const root = useRef<HTMLFormElement>(null);
+  const waterLabel = value.sea === null ? "Река или море" : value.sea ? "Море" : "Река";
+  const shipLabel = value.sea === null ? "Судно" : value.sea ? "Лайнер" : "Теплоход";
   const all = useMemo<Choice[]>(() => [
     ...dict.cities.map(r => ({ ...r, key: "city" as const, hint: "Город отправления" })),
-    ...dict.rivers.map(r => ({ ...r, key: "river" as const, hint: value.sea ? "Море" : "Река" })),
-    ...dict.ships.map(r => ({ ...r, key: "ship" as const, hint: value.sea ? "Лайнер" : "Теплоход" })),
+    ...dict.rivers.map(r => ({ ...r, key: "river" as const, hint: waterLabel })),
+    ...dict.ships.map(r => ({ ...r, key: "ship" as const, hint: shipLabel })),
     ...dict.points.map(r => ({ ...r, key: "point" as const, hint: "Порт по маршруту" })),
-  ].filter(r => !!r.name), [dict, value.sea]);
+  ].filter(r => !!r.name), [dict, waterLabel, shipLabel]);
   useEffect(() => {
     const close = (e: MouseEvent) => {
       if (!root.current?.contains(e.target as Node)) { root.current?.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(d => d.open = false); }
@@ -111,7 +120,8 @@ export default function CruiseSearchPanel({ value, onChange, dict, result, today
     ? (value.from.slice(0, 7) === value.to.slice(0, 7) ? `${Number(value.from.slice(8))}–${dmon(value.to)}` : `${dmon(value.from)} — ${dmon(value.to)}`)
     : value.from ? `с ${dmon(value.from)}` : value.to ? `до ${dmon(value.to)}` : undefined;
   const budgetLabel = value.priceMax != null ? `до ${value.priceMax.toLocaleString("ru-RU")} ₽` : undefined;
-  const hasAny = ["city", "river", "ship", "point"].some((k) => value[k as Key].length > 0) || !!datesLabel || value.daysMin != null || value.daysMax != null || value.priceMax != null;
+  const hasAny = ["city", "river", "ship", "point"].some((k) => value[k as Key].length > 0) || !!value.promotion?.length ||
+    !!datesLabel || value.daysMin != null || value.daysMax != null || value.priceMax != null;
   const dropdown = (label: string, count: number, children: React.ReactNode, selectedLabel?: string, onClear?: () => void) =>
     <Dropdown name={`${id}-filters`} root={root} disabled={disabled} label={label} count={count} selectedLabel={selectedLabel} onClear={onClear}>{children}</Dropdown>;
   const facet = (label: string, key: "city" | "river" | "ship", rows: { id: number; name: string; stars?: number }[]) => dropdown(label, value[key].length, <ChoiceList rows={rows} selected={value[key]} counts={result.facets[key]} title={label} onChange={ids => onChange({ [key]: ids })} />,rows.filter(r=>value[key].includes(r.id)).map(r=>r.name).filter(Boolean).join(", "), () => onChange({ [key]: [] }));
@@ -122,8 +132,8 @@ export default function CruiseSearchPanel({ value, onChange, dict, result, today
       {facet("Откуда", "city", dict.cities)}
       {dropdown("Даты", Number(!!value.from || !!value.to), <DatePicker from={value.from} to={value.to} today={today} stats={dayStats} onChange={({ from, to }) => onChange({ from, to })} />, datesLabel, () => onChange({ from: undefined, to: undefined }))}
       {dropdown("Длительность",0,<DurationPicker value={value} onChange={onChange}/>,value.daysMin!=null&&value.daysMax!=null?`${value.daysMin}–${daysText(value.daysMax)}`:value.daysMin!=null?`От ${value.daysMin} дней`:value.daysMax!=null?`До ${value.daysMax} дней`:undefined, () => onChange({ daysMin: undefined, daysMax: undefined }))}
-      {facet(value.sea ? "Море" : "Река", "river", dict.rivers)}
-      {facet(value.sea ? "Лайнер" : "Теплоход", "ship", dict.ships)}
+      {facet(waterLabel, "river", dict.rivers)}
+      {facet(shipLabel, "ship", dict.ships)}
       {dropdown("Бюджет", Number(value.priceMax != null), <label className="filter-budget"><span>Цена до, ₽/чел.</span><input className="inp" type="number" min={0} step={1000} placeholder="Без ограничения" value={value.priceMax ?? ""} onChange={e => onChange({priceMax:num(e.target.value)})} /></label>, budgetLabel, () => onChange({ priceMax: undefined }))}
     {onSearch ? (
       <div className="cruise-search__action">

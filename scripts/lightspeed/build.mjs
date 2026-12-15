@@ -16,6 +16,7 @@ import { existsSync } from 'node:fs';
 import { SHIPS_DIR, localName } from '../infoflot/photos.mjs';
 import { buildIndex, HINT } from '../../lib/lightspeed/core.mjs';
 import { buildCatalog } from '../../lib/lightspeed/catalog.mjs';
+import { catalogSeoState, indexNowSettings, submitIndexNow } from './seo-state.mjs';
 
 const gz = promisify(gzip);
 const OUT = process.env.LIGHTSPEED_DIR || process.env.LIGHTSPEED_OUT || 'public/assets/data';
@@ -77,10 +78,20 @@ for (const [name, data] of files) {
   await atomic(path.join(OUT, name), data);
   await atomic(path.join(OUT, `${name}.gz`), await gz(data, { level: 9 }));
 }
+const seoFile = path.join(OUT, 'seo-state.json');
+const notifications = process.argv.includes('--notify-indexnow') ? indexNowSettings(process.env) : null;
+const seo = await catalogSeoState({
+  directory: OUT, cruises, observedAt: src.fetchedAt || manifest.generated, collectNotifications: Boolean(notifications),
+});
+await atomic(seoFile, JSON.stringify(seo));
 await atomic(path.join(OUT, 'lightspeed-latest.json'), JSON.stringify({
   v: index.v, indexFile: `lightspeed-${indexSha}.json`, catalogFile: `catalog-${catSha}.json`,
   generated: manifest.generated, total: cruises.length, hints: index.labels.length, source: 'infoflot',
 }));
+if (notifications && seo.pending.length) {
+  seo.pending = await submitIndexNow(notifications, seo.pending);
+  await atomic(seoFile, JSON.stringify(seo));
+}
 
 /* Чистим прежние поколения. */
 for (const f of await readdir(OUT)) {

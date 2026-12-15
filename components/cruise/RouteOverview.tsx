@@ -8,16 +8,16 @@ import { PortTime } from "./CruiseProgram";
    к следующему ряду. На телефоне (до 720 px) маршрут вертикальным списком, см. page.css. */
 const COLS = 4;
 
-export default function RouteOverview({ stops, ports }: { stops: string[]; ports?: Port[] }) {
+export default function RouteOverview({ stops, ports, mapUrl }: { stops: string[]; ports?: Port[]; mapUrl?: string }) {
   const itinerary = ports?.filter(({ place }) => place);
   const route = itinerary?.length ? itinerary : stops.map((place) => ({ place, arrival: null, departure: null, timeHidden: true }));
-  if (!route.length) return null;
+  if (!route.length && !mapUrl) return null;
   const cols = Math.min(COLS, route.length);
 
   return (
     <section className="route-overview" aria-labelledby="route-overview-title">
       <h2 id="route-overview-title">Ваш маршрут</h2>
-      <div className="route-overview__card">
+      {route.length > 0 && <div className="route-overview__card">
         <ol className="route-overview__stops" style={{ "--cols": cols } as CSSProperties}>
           {route.map((port, index) => {
             const date = (port.arrival ?? port.departure)?.slice(0, 10);
@@ -49,7 +49,15 @@ export default function RouteOverview({ stops, ports }: { stops: string[]; ports
             );
           })}
         </ol>
-      </div>
+      </div>}
+      {mapUrl && (
+        <div className="route-overview__actions">
+          <a className="btn btn-outline" href={mapUrl} target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 3l6 3.5L21 3v14.5L15 21l-6-3.5L3 21zM9 3v14.5M15 6.5V21" /></svg>
+            Карта маршрута
+          </a>
+        </div>
+      )}
     </section>
   );
 }

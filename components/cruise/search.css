@@ -260,7 +260,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
-  margin-bottom: var(--sp-8);
+  margin-bottom: var(--sp-4);
   padding: 0 var(--sp-8);
   color: var(--muted);
 }
@@ -276,7 +276,7 @@
 }
 
 .cruise-search .filter-search .inp {
-  height: var(--hit);
+  height: var(--sp-36);
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -286,7 +286,7 @@
 
 .filter-choice-list {
   display: grid;
-  gap: var(--sp-4);
+  gap: var(--sp-2);
 }
 
 /* Строка выбора: чекбокс слева, название, счётчик справа. Наведение розовое, выбранное закрашивает чекбокс. */
@@ -296,8 +296,8 @@
   align-items: center;
   gap: var(--sp-12);
   width: 100%;
-  min-height: var(--hit);
-  padding: var(--sp-8) var(--sp-12);
+  min-height: var(--sp-36);
+  padding: var(--sp-4) var(--sp-12);
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
@@ -306,6 +306,16 @@
   text-align: left;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (pointer: coarse) {
+  .cruise-search .filter-search .inp {
+    height: var(--hit);
+  }
+
+  .filter-choice {
+    min-height: var(--hit);
+  }
 }
 
 @media (hover: hover) {
@@ -398,17 +408,10 @@
   padding: var(--sp-8);
 }
 
-.duration-picker__label {
-  margin: var(--sp-16) 0 var(--sp-8);
-  color: var(--muted);
-  font-size: var(--fs-13);
-  text-align: center;
-}
-
 .filter-quick-choices {
   display: flex;
   gap: var(--sp-6);
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-12);
 }
 
 .filter-quick-choices button {
@@ -683,6 +686,118 @@
   min-width: calc(var(--sp-40) * 6);
 }
 
+.cat__promo-select .cruise-select {
+  min-width: 0;
+}
+
+.cat__promo-select .cruise-select__menu {
+  inset-inline: 0 auto;
+  width: max-content;
+  min-width: min(100%, calc(100vw - var(--sp-32)));
+  max-width: min(calc(var(--sp-40) * 9), calc(100vw - var(--sp-32)));
+}
+
+.cat__promo-select .promo-filter__trigger {
+  min-height: var(--sp-36);
+  gap: var(--sp-8);
+  padding: var(--sp-4) var(--sp-12);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--offer-bg, var(--surface));
+  box-shadow: none;
+  color: var(--offer-ink, var(--ink));
+  font-weight: 500;
+  transition-property: box-shadow;
+}
+
+.cat__promo-select .promo-filter__trigger:focus-visible {
+  outline: var(--bw-2) solid var(--muted);
+}
+
+@media (hover: hover) {
+  .cat__promo-select .promo-filter__trigger:not(:disabled):hover {
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+.promo-filter__trigger svg {
+  flex: none;
+  width: var(--sp-18);
+  height: var(--sp-18);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.promo-filter__trigger > .promo-filter__summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.promo-filter__trigger .caret {
+  flex: none;
+  width: var(--sp-10);
+  height: var(--sp-6);
+  color: var(--muted);
+}
+
+.promo-filter__trigger[data-palette="black-friday"] .caret {
+  color: var(--fill-3);
+}
+
+.promo-filter__choices {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.promo-filter__choice.ctl {
+  align-items: center;
+  min-height: var(--sp-34);
+  padding: var(--sp-2) var(--sp-6);
+  border-radius: var(--r-sm);
+}
+
+.promo-filter__choice:focus-within {
+  background: var(--fill-1);
+}
+
+.promo-filter__name {
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-8);
+  border-radius: var(--r-md);
+  background: var(--offer-bg);
+  color: var(--offer-ink);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 350px) {
+  .cat__promo-select .cruise-select__menu {
+    inset-inline-start: calc(var(--sp-8) * -1);
+    max-width: calc(100vw - var(--sp-16));
+    padding-inline: var(--sp-6);
+  }
+
+  .promo-filter__choice.ctl {
+    gap: var(--sp-6);
+    padding-inline: var(--sp-4);
+  }
+
+  .promo-filter__name {
+    padding-inline: var(--sp-4);
+  }
+}
+
+@media (hover: hover) {
+  .promo-filter__choice:hover {
+    background: var(--fill-1);
+  }
+}
+
 /* ---------- Планшет и телефон ---------- */
 @media (max-width: 960px) {
   .cruise-search__filters {
@@ -911,7 +1026,7 @@
 .filter-class {
   display: flex;
   gap: var(--sp-6);
-  margin: var(--sp-4) 0 var(--sp-8);
+  margin: 0 0 var(--sp-4);
 }
 
 .filter-class button {
@@ -950,7 +1065,7 @@
 
 /* Скелетон фильтров, пока грузится каталог (CatalogApp, .cat--loading): подписи кнопок и сортировки становятся
    серыми плашками с бликом. Блик на transform (композитор), как у заглушек фото (keyframes photo-shimmer в page.css). */
-.cat--loading :is(.cruise-filter__value, .cruise-select__trigger > span:first-child) {
+.cat--loading :is(.cruise-filter__value, .cruise-select__trigger > span:first-child, .promo-filter__summary) {
   position: relative;
   overflow: hidden;
   border-radius: var(--r-pill);
@@ -958,7 +1073,7 @@
   color: transparent;
 }
 
-.cat--loading :is(.cruise-filter__value, .cruise-select__trigger > span:first-child)::before {
+.cat--loading :is(.cruise-filter__value, .cruise-select__trigger > span:first-child, .promo-filter__summary)::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
@@ -972,7 +1087,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cat--loading :is(.cruise-filter__value, .cruise-select__trigger > span:first-child)::before {
+  .cat--loading :is(.cruise-filter__value, .cruise-select__trigger > span:first-child, .promo-filter__summary)::before {
     animation: none;
   }
 }

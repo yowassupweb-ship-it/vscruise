@@ -5,6 +5,13 @@ const nextConfig = {
   outputFileTracingRoot: process.cwd(),
   /* Docker: минимальный standalone-образ (см. Dockerfile). */
   output: "standalone",
+  // Обновлятор запускается напрямую в Node, вне бандла Next.js.
+  outputFileTracingIncludes: {
+    "/api/health": [
+      "lib/cruises/quotes.mjs",
+      "node_modules/{htmlparser2,domelementtype,domhandler,domutils,dom-serializer,entities}/**/*",
+    ],
+  },
   /* Фото теплоходов скачаны в public/assets/ships (scripts/infoflot/photos.mjs) и отдаются с нашего домена;
      remotePatterns - запасной путь для фото, которые не удалось скачать. Ресайз делает сам Next
      (WebP под ширину экрана), как в корпсайте. Только WebP - AVIF на слабом сервере дорог. */
@@ -44,6 +51,9 @@ const nextConfig = {
     return [
       { source: "/podbor-tura", destination: "/kruizy", permanent: true },
       { source: "/guide", destination: "/#faq", permanent: true },
+      { source: "/about", destination: "/#o-kompanii", permanent: true },
+      { source: "/kruizy/iz-sankt-peterburg", destination: "/kruizy/iz-sankt-peterburga", permanent: true },
+      { source: "/kruizy/iz-rostov-na-donu", destination: "/kruizy/iz-rostova-na-donu", permanent: true },
     ];
   },
 };

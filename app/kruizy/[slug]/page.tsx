@@ -13,7 +13,8 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Params> 
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const landing = findLanding(await getDict(), (await params).slug);
-  return landing ? catalogMetadata(landing, searchParams) : {};
+  if (!landing) notFound();
+  return catalogMetadata(landing, searchParams);
 }
 
 export default async function LandingRoute({ params, searchParams }: Props) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { Collapse } from "./Disclosure";
 
 /* Дополнительные сведения о каюте (свободные каюты, подробное описание) — переключателем в одну строку: открыта
    не больше одной панели, другая кнопка заменяет её содержимое, повторное нажатие закрывает. Две раскрывашки подряд
@@ -9,7 +10,6 @@ export default function CabinPanels({ panels }: { panels: { id: string; label: R
   const [open, setOpen] = useState<string | null>(null);
   const uid = useId();
   if (!panels.length) return null;
-  const active = panels.find((p) => p.id === open);
   return (
     <div>
       <div className="cabin-panels__bar">
@@ -21,7 +21,13 @@ export default function CabinPanels({ panels }: { panels: { id: string; label: R
           </button>
         ))}
       </div>
-      {active && <div className="cabin-panels__panel" id={`${uid}-${active.id}`}>{active.content}</div>}
+      {panels.map((p) => (
+        <div key={p.id} className={open === p.id ? "disc is-open" : "disc"}>
+          <Collapse open={open === p.id} id={`${uid}-${p.id}`}>
+            <div className="cabin-panels__panel">{p.content}</div>
+          </Collapse>
+        </div>
+      ))}
     </div>
   );
 }

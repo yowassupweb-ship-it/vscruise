@@ -205,7 +205,7 @@
   flex: 0 0 auto;
   width: var(--inner-h);
   height: var(--inner-h);
-  margin-left: var(--sp-4);
+  margin-left: var(--sp-18);
   border-radius: 50%;
 }
 
@@ -239,23 +239,6 @@
 .hdr-fav-wrap .hdr-fav .hdr-heart {
   width: var(--sp-28);
   height: var(--sp-28);
-}
-
-/* Десктоп: разделитель между телефоном и сердцем — та же линия, что
-   отделяет телефон от разделов (.bar__phone::before, header.css). */
-.bar__fav {
-  margin-left: var(--sp-18);
-}
-
-.bar__fav::before {
-  content: "";
-  position: absolute;
-  left: calc(var(--sp-10) * -1);
-  top: var(--sp-6);
-  bottom: var(--sp-6);
-  width: 1.5px;
-  border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.35);
 }
 
 /* Телефон: сердце — кружок после трубки, в обоих состояниях хедера
@@ -293,21 +276,51 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100svh;
-  padding-bottom: 0;
+  padding: var(--sp-20) 0 0;
 }
 
-/* Форма — прижата к подвалу: лишняя высота (min-height выше) уходит между
-   карточками и формой, а не под форму; от карточек — отступ покрупнее. */
-.favpage > .container {
+.favpage__title {
+  margin-bottom: var(--sp-20);
+  color: var(--brand);
+  font-size: clamp(var(--fs-24), 2.6vw, var(--sp-34));
+  text-align: center;
+}
+
+.favpage .page-back {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.favpage__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--u) * 85)), calc(var(--u) * 90)));
+  justify-content: center;
+  gap: var(--sp-20);
   width: 100%;
+  max-width: calc(var(--u) * 426);
+  margin: var(--sp-24) auto 0;
+  padding-inline: var(--sp-24);
+  container: cruise-grid / inline-size;
 }
 
-.favpage .res__custom-form {
-  margin-top: auto;
-  margin-bottom: 0;
-  padding-top: var(--sp-48);
+.favpage__notice {
+  grid-column: 1 / -1;
+  padding: var(--sp-40) var(--sp-20);
+  color: var(--muted);
+  font-size: var(--fs-15);
+  text-align: center;
 }
 
-.favpage .tourcustom {
-  margin-bottom: 0;
+.favpage__skeleton {
+  height: calc(var(--u) * 100);
+  border-radius: var(--r-lg);
+  background: var(--fill-2);
+}
+
+@media (max-width: 560px) {
+  .favpage__list {
+    padding-inline: var(--sp-16);
+  }
+
 }

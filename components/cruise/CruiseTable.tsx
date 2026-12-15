@@ -9,6 +9,8 @@ import { cruisePath } from "@/lib/cruises/landings";
 import type { Filters, Sort } from "@/lib/cruises/filters";
 import { cancelWarm, warmCruise } from "@/lib/cruises/warm";
 import type { CardItem } from "./CruiseCard";
+import CruiseDatePopover from "./CruiseDatePopover";
+import SelectField from "./SelectField";
 import Stars from "./Stars";
 
 /* Табличный вид выдачи: строка на заезд (склеенные даты — подписью «ещё N дат»). Заголовки «Отправление», «Дней», «Цена»
@@ -59,7 +61,10 @@ export default function CruiseTable({ items, filters, onChange, disabled }: {
 }) {
   const sort = filters.sort;
   const onSort = (s: Sort) => onChange({ sort: s });
-  const dayValue = DAY_RANGES.find((r) => r.min === filters.daysMin && r.max === filters.daysMax)?.value ?? "";
+  const dayValue = DAY_RANGES.find((r) => r.min === filters.daysMin && r.max === filters.daysMax)?.value ?? "custom";
+  const customLabel = filters.daysMin != null && filters.daysMax != null ? `${filters.daysMin}–${filters.daysMax}`
+    : filters.daysMin != null ? `от ${filters.daysMin}` : `до ${filters.daysMax}`;
+  const dayOptions = dayValue === "custom" ? [...DAY_RANGES, { value: "custom", label: customLabel }] : [...DAY_RANGES];
   const ariaSort = (asc: Sort, desc?: Sort) => (sort === asc ? "ascending" : sort === desc ? "descending" : undefined);
 
   return (
@@ -77,11 +82,12 @@ export default function CruiseTable({ items, filters, onChange, disabled }: {
           </tr>
           <tr className="cat-table__filters">
             <td />
-            <td>
-              <select className="cat-table__filter" aria-label="Фильтр по длительности" disabled={disabled} value={dayValue}
-                onChange={(e) => { const r = DAY_RANGES.find((x) => x.value === e.target.value)!; onChange({ daysMin: r.min, daysMax: r.max }); }}>
-                {DAY_RANGES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-              </select>
+            <td className="cat-table__duration">
+              <SelectField table label="Фильтр по длительности" disabled={disabled} value={dayValue} options={dayOptions}
+                onChange={(value) => {
+                  const range = DAY_RANGES.find((entry) => entry.value === value);
+                  if (range) onChange({ daysMin: range.min, daysMax: range.max });
+                }} />
             </td>
             <td><TextFilter label="Фильтр по маршруту" placeholder="Город или место" value={filters.routeText ?? ""} onChange={(v) => onChange({ routeText: v.trim() || undefined })} /></td>
             <td><TextFilter label="Фильтр по теплоходу" placeholder="Название" value={filters.shipText ?? ""} onChange={(v) => onChange({ shipText: v.trim() || undefined })} /></td>
@@ -99,8 +105,15 @@ export default function CruiseTable({ items, filters, onChange, disabled }: {
             return (
               <tr key={it.id} onPointerEnter={() => warmCruise(it.id)} onPointerLeave={() => cancelWarm(it.id)}>
                 <td className="cat-table__date">
-                  {range}
-                  {it.dates && it.dates > 1 && <small>ещё {it.dates - 1} {plural(it.dates - 1, "дата", "даты", "дат")}</small>}
+                  {it.dates && it.dates > 1 && it.alt?.length ? (
+                    <CruiseDatePopover table range={range} days={it.days} cruiseId={it.id} total={it.dates}
+                      alternatives={it.alt} more={`${it.dates - 1} ${plural(it.dates - 1, "дата", "даты", "дат")}`} />
+                  ) : (
+                    <>
+                      {range}
+                      {it.dates && it.dates > 1 && <span className="cat-table__extra-dates">ещё {it.dates - 1} {plural(it.dates - 1, "дата", "даты", "дат")}</span>}
+                    </>
+                  )}
                 </td>
                 <td>{it.days}</td>
                 <td className="cat-table__route"><Link href={href}>{it.title || it.route || it.city}</Link>{it.title && <small>{it.route}</small>}</td>

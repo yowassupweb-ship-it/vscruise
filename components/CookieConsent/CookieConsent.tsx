@@ -1,7 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
+
+import { POLICY_URL } from "@/lib/site";
 
 /* Плашка согласия на cookies — показывается один раз и запоминается
    локально (localStorage), не cookie и не сервер: согласия на сам факт
@@ -56,8 +59,17 @@ export default function CookieConsent() {
       <div className="cookie-consent__row">
         <IcoCookie />
         <p className="cookie-consent__text">
-          Мы используем cookies для корректной работы сайта. Продолжая пользоваться сайтом, вы
-          соглашаетесь с их использованием.
+          Мы используем файлы cookie для корректной работы сайта. Продолжая просмотр страниц сайта, вы
+          соглашаетесь с использованием файлов cookie, а также с обработкой ваших персональных данных в
+          соответствии с{" "}
+          <a href={POLICY_URL} target="_blank" rel="noopener">
+            Политикой конфиденциальности
+          </a>{" "}
+          и{" "}
+          <Link href="/soglasie-cookies" target="_blank">
+            Согласием на автоматизированную обработку данных
+          </Link>
+          .
         </p>
       </div>
       <button className="btn cookie-consent__btn" type="button" onClick={accept}>

@@ -15,6 +15,7 @@ services:
       INFOFLOT_KEY: ${INFOFLOT_KEY:?задайте INFOFLOT_KEY в .env}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3006}
       SEO_INDEXING_ENABLED: ${SEO_INDEXING_ENABLED:-false}
+      CRUISE_INDEXNOW_KEY: ${CRUISE_INDEXNOW_KEY:-}
       LEADS_WEBHOOK_URL: ${LEADS_WEBHOOK_URL:-}
       LIGHTSPEED_DIR: /lightspeed
       LEADS_DIR: /app/data
@@ -32,6 +33,9 @@ services:
       disable: true # HEALTHCHECK образа проверяет HTTP сайта, а у обновлятора веб-сервера нет
     environment:
       INFOFLOT_KEY: ${INFOFLOT_KEY:?задайте INFOFLOT_KEY в .env}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3006}
+      SEO_INDEXING_ENABLED: ${SEO_INDEXING_ENABLED:-false}
+      CRUISE_INDEXNOW_KEY: ${CRUISE_INDEXNOW_KEY:-}
       REFRESH_EVERY_MIN: ${REFRESH_EVERY_MIN:-360}
       LIGHTSPEED_DIR: /lightspeed
     volumes:

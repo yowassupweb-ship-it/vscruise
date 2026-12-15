@@ -10,9 +10,11 @@ import { FORM_ERRORS } from "@/lib/formMessages";
 import { isLeadEmail } from "@/lib/leadEmail";
 import { PHONE_MASK, formatPhone, isPhoneComplete } from "@/lib/phoneMask";
 import { submitLead } from "@/lib/submitLead";
+import { parseChildAges } from "@/lib/childAges";
+import ChildAgesField from "./ChildAgesField";
 import SelectField from "./SelectField";
 
-type Errors = { name?: boolean; phone?: boolean; email?: boolean; consent?: boolean };
+type Errors = { name?: boolean; phone?: boolean; email?: boolean; consent?: boolean; childAges?: boolean };
 
 /* Заявка на круиз уходит на /api/leads.
    Без cruiseId — общая заявка на подбор из выдачи (source задаёт место формы). */
@@ -21,6 +23,7 @@ export default function LeadForm({ cruiseId, cruise, cabins = [], accommodation 
   const [error, setError] = useState("");
   const [cabin,setCabin]=useState("");
   const [phone, setPhone] = useState("");
+  const [children, setChildren] = useState("0");
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [shake, setShake] = useState(0);
@@ -44,13 +47,14 @@ export default function LeadForm({ cruiseId, cruise, cabins = [], accommodation 
     const form = e.currentTarget;
     const f = new FormData(form);
     const email = String(f.get("email") || "").trim();
-    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), email: !isLeadEmail(email), consent: !consent };
-    if (next.name || next.phone || next.email || next.consent) {
+    const childAges = parseChildAges(String(f.get("childAges") || ""));
+    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), email: !isLeadEmail(email), consent: !consent, childAges: childAges === null };
+    if (next.name || next.phone || next.email || next.consent || next.childAges) {
       /* Ошибки показываем после попытки отправки, фокус — на первое неверное поле. */
       setErrors(next);
       setShake((n) => n + 1);
       sending.current = false;
-      const first = next.name ? "#lf-name" : next.phone ? "#lf-phone" : next.email ? '[name="email"]' : ".consent input";
+      const first = next.name ? "#lf-name" : next.phone ? "#lf-phone" : next.email ? '[name="email"]' : next.childAges ? '[name="childAges"]' : ".consent input";
       form.querySelector<HTMLInputElement>(first)?.focus();
       return;
     }
@@ -70,6 +74,7 @@ export default function LeadForm({ cruiseId, cruise, cabins = [], accommodation 
           cabin: String(f.get("cabin") || ""),
           adults: String(f.get("adults") || ""),
           children: String(f.get("children") || ""),
+          childAges: childAges ?? "",
           comment: String(f.get("comment") || ""),
           cruiseId: cruiseId ? String(cruiseId) : "",
           cruise: cruise ?? "",
@@ -130,9 +135,10 @@ export default function LeadForm({ cruiseId, cruise, cabins = [], accommodation 
           <label className="field__label" htmlFor="lf-ch">
             Детей
           </label>
-          <input id="lf-ch" className="inp" name="children" type="number" min={0} max={20} defaultValue={0} />
+          <input id="lf-ch" className="inp" name="children" type="number" min={0} max={20} value={children} onChange={(e) => { setChildren(e.target.value); setErrors((p) => ({ ...p, childAges: false })); }} />
         </div>
       </div>
+      {Number(children) > 0 && <ChildAgesField error={errors.childAges} onChange={() => errors.childAges && setErrors((p) => ({ ...p, childAges: false }))} />}
       <div className="field">
         <label className="field__label" htmlFor="lf-c">
           Комментарий

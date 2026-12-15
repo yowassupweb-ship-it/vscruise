@@ -12,13 +12,14 @@ export const MIN_INDEXABLE = 5;
 
 export type Landing = {
   path: string;
-  kind: "all" | "static" | "river" | "city";
+  kind: "all" | "static" | "river" | "city" | "ship";
   h1: string;
   title: string;
   description: string;
   /** Короткая подпись для ссылок (футер, плитки). */
   label: string;
   preset: Partial<Filters>;
+  utility?: boolean;
 };
 
 export const CATALOG: Landing = {
@@ -32,6 +33,17 @@ export const CATALOG: Landing = {
   preset: {},
 };
 
+export const ALL_CRUISES: Landing = {
+  path: "/kruizy/vse",
+  kind: "static",
+  h1: "Речные и морские круизы",
+  title: "Речные и морские круизы: расписание и цены",
+  description: "Подберите круиз на речном теплоходе или морском лайнере.",
+  label: "Речные и морские круизы",
+  preset: { sea: null },
+  utility: true,
+};
+
 const WEEKEND: Landing = {
   path: "/kruizy/vyhodnogo-dnya",
   kind: "static",
@@ -39,7 +51,7 @@ const WEEKEND: Landing = {
   title: "Круизы выходного дня на теплоходе: 2–4 дня",
   description: "Короткие речные круизы на выходные: от 2 до 4 дней. Расписание, цены и свободные каюты.",
   label: "Круизы выходного дня",
-  preset: { daysMax: 4 },
+  preset: { daysMin: 2, daysMax: 4 },
 };
 const LONG: Landing = {
   path: "/kruizy/dlitelnye",
@@ -90,15 +102,40 @@ export function dataLandings(dict: Dict): Landing[] {
     };
   });
   /* Одинаковые адреса (редкие совпадения названий) оставляем первому. */
-  const seen = new Set<string>();
+  const seen = new Set([...STATIC_LANDINGS.map((landing) => landing.path), ALL_CRUISES.path]);
   return [...rivers, ...cities].filter((l) => (seen.has(l.path) ? false : (seen.add(l.path), true)));
 }
 
-export const allLandings = (dict: Dict) => [...STATIC_LANDINGS, ...dataLandings(dict)];
+const SEA_GEOGRAPHY = [
+  { kind: "river", name: "Средиземное море", slug: "sredizemnoe-more", phrase: "по Средиземному морю" },
+  { kind: "river", name: "Эгейское море", slug: "egeyskoe-more", phrase: "по Эгейскому морю" },
+  { kind: "river", name: "Красное море", slug: "krasnoe-more", phrase: "по Красному морю" },
+  { kind: "city", name: "Анталья", slug: "iz-antali", phrase: "из Антальи" },
+  { kind: "city", name: "Шарм-Эль-Шейх", slug: "iz-sharm-el-sheyha", phrase: "из Шарм-эль-Шейха" },
+] as const;
+
+export function seaLandings(dict: Dict): Landing[] {
+  return SEA_GEOGRAPHY.flatMap(({ kind, name, slug, phrase }) => {
+    const id = (kind === "river" ? dict.rivers : dict.cities).find((geo) => geo.name.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru"))?.id;
+    if (id == null) return [];
+    const h1 = `Морские круизы ${phrase}`;
+    return [{
+      path: `${SEA.path}/${slug}`,
+      kind,
+      h1,
+      title: `${h1}: расписание и цены`,
+      description: `Расписание морских круизов ${phrase}. Маршруты лайнеров, порты отправления, даты и стоимость круизов.`,
+      label: `Круизы ${phrase}`,
+      preset: kind === "river" ? { sea: true, river: [id] } : { sea: true, city: [id] },
+    }];
+  });
+}
+
+export const allLandings = (dict: Dict) => [...STATIC_LANDINGS, ...dataLandings(dict), ...seaLandings(dict)];
 
 export function findLanding(dict: Dict, segment?: string): Landing | undefined {
   const path = segment ? `/kruizy/${segment}` : "/kruizy";
-  return allLandings(dict).find((l) => l.path === path);
+  return [...STATIC_LANDINGS, ...dataLandings(dict)].find((l) => l.path === path);
 }
 
 /** Слаг теплохода: имя + id, чтобы одноимённые не склеились. */

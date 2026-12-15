@@ -3,19 +3,14 @@ import OfficeContacts from "@/components/Contacts/OfficeContacts";
 import PageTrail from "@/components/cruise/PageTrail";
 import type { Metadata } from "next";
 
-import { CONTACTS, COMPANY, IS_PROD_DEPLOYMENT, OG_COMMON, SITE_URL, DEFAULT_OG_IMAGES } from "@/lib/site";
+import { CONTACTS, COMPANY, SITE_URL } from "@/lib/site";
+import { pageMetadata } from "@/lib/cruises/seo";
 import { JsonLd, breadcrumbs, webPageNode } from "@/lib/schema";
 
 const TITLE = "Контакты круизного отдела";
 const DESCRIPTION = "Телефоны, адреса и часы работы офисов «Вокруг света» в Москве и Раменском. Подбор и бронирование круизов.";
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/contacts" },
-  robots: IS_PROD_DEPLOYMENT ? { index: true, follow: true } : { index: false, follow: false },
-  openGraph: { ...OG_COMMON, title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/contacts`, images: DEFAULT_OG_IMAGES },
-};
+export const metadata: Metadata = pageMetadata({ path: "/contacts", title: TITLE, description: DESCRIPTION });
 
 export default function ContactsPage() {
   const graph = {

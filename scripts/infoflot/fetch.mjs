@@ -4,6 +4,7 @@
 // Лимит API — 15 запросов/с; идём последовательно с паузой.
 import { writeFile, mkdir, readFile, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { DomUtils, parseDocument } from 'htmlparser2';
 import { cleanTitle } from '../../lib/lightspeed/catalog.mjs';
 
 const BASE = 'https://restapi.infoflot.com';
@@ -35,7 +36,7 @@ async function get(path, query, key, tries = 4) {
 }
 
 // Только поля, нужные поиску, выдаче и карточке. HTML и SVG не тащим: подробности берём из /cruises/{id}.
-export function normalize(c, sea = false) {
+export function normalize(c, sea = false, promotions = new Map()) {
   return {
     sea,
     id: c.id,
@@ -50,6 +51,7 @@ export function normalize(c, sea = false) {
     price: Math.round(c.minPriceRub ?? c.min_price_rur ?? 0),
     bonus: c.prices?.infoflotBonus ?? null,
     discount: c.maxDiscount ?? null,
+    promotions: (c.sug ?? []).flatMap(({ id }) => promotions.has(id) ? [promotions.get(id)] : []),
     freeCabins: c.freeCabins ?? 0,
     hasFreeSingle: !!c.hasFreeSingle,
     cityId: c.startCity,
@@ -62,8 +64,32 @@ export function normalize(c, sea = false) {
   };
 }
 
+function offerText(html) {
+  const doc = parseDocument(String(html ?? '').replace(/<br\b[^>]*>|<\/(?:p|div|li|tr)>/gi, '\n'));
+  return DomUtils.textContent(doc).split('\n').map((line) => line.replace(/\s+/gu, ' ').trim()).filter(Boolean).join('\n');
+}
+
+async function loadPromotions(key) {
+  const [offers, types] = await Promise.all([get('/suggestions', {}, key), get('/suggestion-types', {}, key)]);
+  // Группа 1 в справочнике Infoflot — общие акции. Бонусная программа и агентская комиссия не являются акциями рейса.
+  const promotionTypes = new Set((types.data ?? types).filter((type) => type.category === 1 && ![2, 39].includes(type.sugtype_id)).map((type) => type.sugtype_id));
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow' }).format();
+  const date = (value) => value?.startsWith('1970-01-01') ? undefined : value?.slice(0, 10);
+  const promotions = new Map();
+  for (const offer of offers.data) {
+    if (!promotionTypes.has(offer.type2_id)) continue;
+    const from = date(offer.timeStart);
+    const until = date(offer.timeEnd);
+    if ((from && from > today) || (until && until < today)) continue;
+    const title = cleanTitle(offerText(offer.title));
+    if (title) promotions.set(offer.id, { id: offer.id, title, conditions: offerText(offer.descr), until });
+  }
+  return promotions;
+}
+
 async function main() {
   const key = await loadKey();
+  const promotions = await loadPromotions(key);
   const limit = Number(arg('limit', 100));
   const from = arg('from', new Date().toISOString().slice(0, 10));
   /* Речные (как на главном сайте Инфофлота) и морские (type=sea) - одним каталогом с признаком sea. */
@@ -79,7 +105,7 @@ async function main() {
     const pages = first.pagination.pages.total;
     const total = first.pagination.records.total;
     const before = all.length;
-    all.push(...first.data.map((c) => normalize(c, sea)));
+    all.push(...first.data.map((c) => normalize(c, sea, promotions)));
     /* Страница речных весит ~10 МБ и отдаётся ~8 с: по 4 параллельно (лимит API 15 запросов/с) -
        полная загрузка около 2-3 минут вместо 9. */
     let next = 2;
@@ -89,7 +115,7 @@ async function main() {
         while (next <= pages) {
           const page = next++;
           const d = await get('/cruises', { ...q, page }, key);
-          all.push(...d.data.map((c) => normalize(c, sea)));
+          all.push(...d.data.map((c) => normalize(c, sea, promotions)));
           process.stderr.write(`\r${type} ${++done}/${pages} (${all.length - before}/${total})`);
         }
       }),

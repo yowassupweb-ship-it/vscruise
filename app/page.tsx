@@ -10,18 +10,22 @@ import { CruiseInquiryForm } from "@/components/CallbackModal/CallbackModal";
 import InquiryIllustration from "@/components/cruise/InquiryIllustration";
 import QuickSearch from "@/components/cruise/QuickSearch";
 import HomeHeroGallery from "@/components/cruise/HomeHeroGallery";
+import HomeOffers from "@/components/cruise/HomeOffers";
 import type { Dict } from "@/lib/cruises/server";
 import Disclosure from "@/components/cruise/Disclosure";
+import CancellationAnswer from "@/components/cruise/CancellationAnswer";
 import Reveal from "@/components/Reveal/Reveal";
 import { JsonLd, faqNode, webPageNode } from "@/lib/schema";
-import { DEFAULT_OG_IMAGES, OG_COMMON, SITE_URL } from "@/lib/site";
-import { MIN_INDEXABLE, cruisePath, dataLandings } from "@/lib/cruises/landings";
+import { SITE_URL } from "@/lib/site";
+import { landingEditorial, landingIndexable, pageMetadata } from "@/lib/cruises/seo";
+import { cruisePath, dataLandings } from "@/lib/cruises/landings";
 import { dictFor, getCatalog, todayIso } from "@/lib/cruises/server";
 import { shipCover } from "@/lib/cruises/ship-covers";
 import { dateRange, daysText, plural, rubPerPerson } from "@/lib/cruises/format";
-import { FAQ } from "@/lib/cruises/content";
+import { CANCELLATION_FAQ, FAQ } from "@/lib/cruises/content";
+import { promotionDate } from "@/lib/cruises/promotions";
 
-const TITLE = "Речные круизы по России: расписание и цены 2026–2027";
+const TITLE = "Речные круизы по России на теплоходах";
 const DESCRIPTION =
   "Речные круизы на теплоходах: Волга, Кама, Енисей, Лена, Дон, Нева. Расписание, цены, свободные каюты и бронирование онлайн. «Вокруг света» — с 1995 года.";
 
@@ -32,31 +36,27 @@ const FEATURED_SHIPS = [
   { id: 26, photo: "https://booking.infoflot.com/Uploads/9/8/5/985d294538c0918a1d8d11f85ecbf8f4f340ccb5.jpg" },
 ];
 
-export const metadata: Metadata = {
-  title: { absolute: `${TITLE} — Вокруг света` },
-  description: DESCRIPTION,
-  alternates: { canonical: "/" },
-  openGraph: { ...OG_COMMON, title: TITLE, description: DESCRIPTION, url: SITE_URL, images: DEFAULT_OG_IMAGES },
-};
+export const metadata: Metadata = pageMetadata({ path: "/", title: TITLE, description: DESCRIPTION });
 
 const BUDGETS = [15000, 30000, 60000, 100000];
 
 export default async function HomePage() {
   await connection();
-  const catalog = await getCatalog();
+  const [catalog, editorial] = await Promise.all([getCatalog(), landingEditorial()]);
   const today = todayIso();
+  const offersToday = promotionDate();
   const base = catalog.search({ fromDay: today, minFree: 1, sea: false, limit: 1 });
   /* Первые карточки выдачи на главной: склеены по судну, маршруту и длительности, как в каталоге. base считает заезды (пороги посадочных). */
-  const departures = catalog.search({ fromDay: today, minFree: 1, sea: false, limit: 6, group: true });
+  const departures = catalog.search({ fromDay: today, minFree: 1, sea: false, limit: 6, group: true, promotionDate: offersToday });
 
   const rank = (key: "river" | "city", id: number) => (base.facets[key] as Record<number, number>)[id] ?? 0;
   const landings = dataLandings(catalog.dict);
   const rivers = landings
-    .filter((l) => l.kind === "river" && rank("river", l.preset.river![0]) >= MIN_INDEXABLE)
+    .filter((l) => l.kind === "river" && landingIndexable(l, rank("river", l.preset.river![0]), editorial))
     .sort((a, b) => rank("river", b.preset.river![0]) - rank("river", a.preset.river![0]))
     .slice(0, 12);
   const cities = landings
-    .filter((l) => l.kind === "city" && rank("city", l.preset.city![0]) >= MIN_INDEXABLE)
+    .filter((l) => l.kind === "city" && landingIndexable(l, rank("city", l.preset.city![0]), editorial))
     .sort((a, b) => rank("city", b.preset.city![0]) - rank("city", a.preset.city![0]))
     .slice(0, 12);
   const ships = new Map((catalog.dict as Dict).ships.map((ship) => [ship.id, ship]));
@@ -77,7 +77,7 @@ export default async function HomePage() {
   const heroImages = heroShips.map(({ ship, photo }) => {
     const caption = `Теплоход «${ship.name}»`;
     /* Подпись ведёт в выдачу с фильтром по этому судну (как выбор в «Теплоходе» под поиском), а не на страницу судна. */
-    return { src: photo, alt: caption, caption, href: `/kruizy?teplohod=${ship.id}` };
+    return { src: photo, alt: caption, caption, stars: ship.stars, href: `/kruizy?teplohod=${ship.id}` };
   });
   const heroStart = Math.floor(Math.random() * heroImages.length);
   const journeys = [
@@ -90,11 +90,11 @@ export default async function HomePage() {
   const used = new Set<string>();
   const destinations = [...rivers, ...cities]
     .map((l) => {
-      const found = catalog.search({ ...l.preset, fromDay: today, minFree: 1, limit: 1 });
+      const found = catalog.search({ ...l.preset, fromDay: today, minFree: 1, sea: false, limit: 1 });
       const ship = found.items[0]?.ship ? ships.get(found.items[0].ship.id) : undefined;
       return { l, count: found.count as number, price: found.price as { min: number } | null, photo: ship?.photo as string | undefined };
     })
-    .filter((d) => d.photo && d.count >= MIN_INDEXABLE)
+    .filter((d) => d.photo && landingIndexable(d.l, d.count, editorial))
     .sort((a, b) => b.count - a.count)
     .filter((d) => (used.has(d.photo!) ? false : (used.add(d.photo!), true)))
     .slice(0, 8);
@@ -105,7 +105,7 @@ export default async function HomePage() {
      поэтому окно по датам не ограничиваем (ближайшие большие скидки бывают и через полгода). */
   const hotSeen = new Set<number>();
   const hot = (catalog.search({ fromDay: today, minFree: 1, sea: false, limit: catalog.total }).items as Array<{
-    id: number; start: string; days: number; price: number; free: number; discount: number; ship?: { id: number; name: string };
+    id: number; start: string; days: number; price: number; discount: number; ship?: { id: number; name: string };
   }>)
     .filter((it) => it.ship && it.discount >= 30 && it.discount < 100 && shipCover(it.ship.id).photo)
     .sort((a, b) => b.discount - a.discount || a.price - b.price)
@@ -147,6 +147,7 @@ export default async function HomePage() {
               ))}
               <PhotoTile variant="promo" href="/morskie-kruizy" photo={FEATURED_SHIPS[3].photo} title="Морские круизы" sub="Лайнеры по морям мира" label="Выбрать лайнер" sizes="(max-width: 700px) 50vw, 280px" />
             </nav>
+            <HomeOffers catalog={catalog} today={today} offersToday={offersToday} />
             {destinations.length > 0 && (
               <section className="home-block" aria-labelledby="home-destinations">
                 <h2 id="home-destinations">Куда отправиться</h2>
@@ -169,6 +170,7 @@ export default async function HomePage() {
                     ))}
                     <li><Link href="/kruizy/vyhodnogo-dnya">Круизы выходного дня</Link></li>
                     <li><Link href="/teplohody">Все теплоходы</Link></li>
+                    <li><Link href="/napravleniya">Все направления</Link></li>
                   </ul>
                 )}
               </section>
@@ -229,7 +231,7 @@ ${dateRange(it.start, it.days)}, ${daysText(it.days)}
             <h2 id="home-faq-title">Ответы на вопросы</h2>
             {FAQ.map((f) => (
               <Disclosure key={f.q} summary={f.q}>
-                {f.a.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                {f === CANCELLATION_FAQ ? <CancellationAnswer /> : f.a.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               </Disclosure>
             ))}
           </div>

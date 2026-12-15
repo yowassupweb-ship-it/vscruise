@@ -19,23 +19,3 @@ button.cp-free__cabin:focus-visible {
   outline: var(--focus-ring, 2px solid var(--brand));
   outline-offset: var(--sp-2);
 }
-
-/* Карточка выдачи: блок со стрелкой «Подробнее». */
-.cruise-card__actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--sp-8);
-}
-
-/* Список: правая колонка узкая (~200 px) — кнопки переносятся и прижаты вправо; к низу карточки прижимается весь блок. */
-.cat__grid[data-view="list"] .cruise-card__actions {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-@media (min-width: 641px) {
-  .cat__grid[data-view="list"] .cruise-card__booking:not(:has(.cruise-card__free)) .cruise-card__actions {
-    margin-top: auto;
-  }
-}

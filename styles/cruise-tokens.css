@@ -20,6 +20,20 @@
   --hover-soft: rgba(59, 54, 51, 0.07);
   --opacity-disabled: 0.5;
 
+  /* Фиксированные пары для акционных бейджей поверх фото. */
+  --promo-peach-bg: #ffe1b8;
+  --promo-peach-ink: #692900;
+  --promo-rose-bg: #f8dde8;
+  --promo-rose-ink: #741846;
+  --promo-green-bg: #dbeadf;
+  --promo-green-ink: #174d36;
+  --promo-blue-bg: #ddebff;
+  --promo-blue-ink: #1d3c7c;
+  --promo-lilac-bg: #eee1ff;
+  --promo-lilac-ink: #4f276f;
+  --promo-black-friday-bg: #414141;
+  --promo-black-friday-ink: #ffda32;
+
   /* Иллюстрация «река» (запасное изображение, если фото теплохода нет) */
   --river-sky: #f5f3ed;
   --river-sun: #ffcf9e;
@@ -29,6 +43,36 @@
   --river-ripple: #eff7f5;
   --river-hull: #8ba4ac;
   --river-window: #71929a;
+}
+
+.promotion-tone[data-palette="0"] {
+  --offer-bg: var(--promo-peach-bg);
+  --offer-ink: var(--promo-peach-ink);
+}
+
+.promotion-tone[data-palette="1"] {
+  --offer-bg: var(--promo-rose-bg);
+  --offer-ink: var(--promo-rose-ink);
+}
+
+.promotion-tone[data-palette="2"] {
+  --offer-bg: var(--promo-green-bg);
+  --offer-ink: var(--promo-green-ink);
+}
+
+.promotion-tone[data-palette="3"] {
+  --offer-bg: var(--promo-blue-bg);
+  --offer-ink: var(--promo-blue-ink);
+}
+
+.promotion-tone[data-palette="4"] {
+  --offer-bg: var(--promo-lilac-bg);
+  --offer-ink: var(--promo-lilac-ink);
+}
+
+.promotion-tone[data-palette="black-friday"] {
+  --offer-bg: var(--promo-black-friday-bg);
+  --offer-ink: var(--promo-black-friday-ink);
 }
 
 /* Стекло поверх фото и контента: серая полупрозрачная подложка (blur — в public/assets/css/glass-blur.css). */
@@ -43,4 +87,5 @@
   --dur-tab-color: 280ms;
   --dur-tab-panel: 380ms;
   --ease-tab: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ease-tab-resize: ease-in-out;
 }

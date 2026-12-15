@@ -3,6 +3,7 @@ import PageTrail from "@/components/cruise/PageTrail";
 import CruiseSimilar, { similarCruises } from "@/components/cruise/CruiseSimilar";
 import Price from "@/components/cruise/Price";
 import type { Metadata } from "next";
+import FavButton from "@/components/Favorites/FavButton";
 import CruiseMobileAction from "@/components/cruise/CruiseMobileAction";
 import CruiseGallery, { type GalleryImage } from "@/components/cruise/CruiseGallery";
 import CruisePhoto from "@/components/cruise/CruisePhoto";
@@ -15,6 +16,7 @@ import CruiseShare from "@/components/cruise/CruiseShare";
 import FitSide from "@/components/cruise/FitSide";
 import CruiseCabins from "@/components/cruise/CruiseCabins";
 import RouteOverview from "@/components/cruise/RouteOverview";
+import CancellationAnswer from "@/components/cruise/CancellationAnswer";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -22,15 +24,17 @@ import LeadForm from "@/components/cruise/LeadForm";
 import CruiseLeadButton from "@/components/cruise/CruiseLeadButton";
 import type { CruiseLeadContext } from "@/lib/cruiseLead";
 import { fetchCruiseDetails } from "@/lib/cruises/api";
+import { CANCELLATION_FAQ } from "@/lib/cruises/content";
 import Stars from "@/components/cruise/Stars";
 import { cabinsText, daysText, dateRu, plural, dateRange, endDate, rub, rubPerPerson } from "@/lib/cruises/format";
-import { shipPath, cruisePath, dataLandings } from "@/lib/cruises/landings";
+import { shipPath, cruisePath, dataLandings, seaLandings } from "@/lib/cruises/landings";
 import { getCatalog, todayIso, type Dict } from "@/lib/cruises/server";
 import { photoDedupe } from "@/lib/cruises/photo-key";
 import { shipCover } from "@/lib/cruises/ship-covers";
 import { slugify } from "@/lib/cruises/slug";
 import { JsonLd, breadcrumbs, cruiseNode, webPageNode } from "@/lib/schema";
-import { IS_PROD_DEPLOYMENT, OG_COMMON, SITE_URL, CONTACTS } from "@/lib/site";
+import { SITE_URL, CONTACTS } from "@/lib/site";
+import { pageMetadata } from "@/lib/cruises/seo";
 
 /* Страница заезда. Основа — каталог (id, даты, цена, каюты: он же питает выдачу), живые детали из Infoflot API
    (lib/cruises/api.ts): программа по портам с фото городов и экскурсиями, каюты с описаниями и фото, теплоход,
@@ -51,27 +55,18 @@ const title = (c: { route: string; start: string; days: number }) =>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await load((await params).id);
-  if (!found) return {};
+  if (!found) notFound();
   const { item: c } = found;
   const t = title(c);
   const d = `${c.sea ? "Морской круиз" : "Речной круиз"} ${c.route} на ${c.sea ? "лайнере" : "теплоходе"} «${c.ship?.name ?? ""}»: отправление ${dateRu(c.start)}, ${daysText(c.days)}, цена от ${rubPerPerson(c.price)}.${c.sea ? "" : ` ${cabinsText(c.free)}.`}`;
-  return {
+  return pageMetadata({
+    path: cruisePath(found.id),
     title: t,
     description: d,
-    alternates: { canonical: `/kruiz/${found.id}` },
-    robots: IS_PROD_DEPLOYMENT ? { index: true, follow: true } : { index: false, follow: false },
-    openGraph: { ...OG_COMMON, type: "website", title: t, description: d, url: `${SITE_URL}/kruiz/${found.id}`, ...(c.ship?.photo ? { images: [{ url: c.ship.photo.startsWith("/") ? `${SITE_URL}${c.ship.photo}` : c.ship.photo }] } : {}) },
-  };
+    indexable: c.start >= todayIso(),
+    image: c.ship?.photo || undefined,
+  });
 }
-
-/* Иконки Lucide (линия 2 px, currentColor): файл со стрелкой вниз и карта. */
-const DocIcon = ({ kind }: { kind: "file" | "map" }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    {kind === "file"
-      ? <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M12 12v6" /><path d="m9 15 3 3 3-3" /></>
-      : <><path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.66-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.28a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.66 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9l4.55-2.28a2 2 0 0 1 1.8 0z" /><path d="M15 5.76v15" /><path d="M9 3.24v15" /></>}
-  </svg>
-);
 
 const absolute = (u?: string) => (u && u.startsWith("/") ? `${SITE_URL}${u}` : u);
 
@@ -98,23 +93,22 @@ export default async function CruisePage({ params }: Props) {
   const similar = similarCruises({ ...c, id }, pool);
   const catalogShips = new Map((catalog.dict as { ships: { id: number; photo: string }[] }).ships.map((s) => [s.id, s]));
   /* «Смотрите также»: разделы каталога, к которым относится круиз — реки маршрута, город отправления, судно и весь вид. */
-  const landingByLabel = new Map(dataLandings(catalog.dict as Dict).map((l) => [`${l.kind}:${l.kind === "river" ? (l.preset.river ?? [])[0] : (l.preset.city ?? [])[0]}`, l]));
+  const geoLandings = c.sea ? seaLandings(catalog.dict as Dict) : dataLandings(catalog.dict as Dict);
+  const landingByLabel = new Map(geoLandings.map((l) => [`${l.kind}:${l.kind === "river" ? (l.preset.river ?? [])[0] : (l.preset.city ?? [])[0]}`, l]));
   const dictRivers = (catalog.dict as Dict).rivers;
   const dictCities = (catalog.dict as Dict).cities;
   const related: { name: string; href: string }[] = [];
   const addRelated = (name: string | undefined, href: string | undefined) => {
     if (name && href && !related.some((r) => r.href === href)) related.push({ name, href });
   };
-  if (!c.sea) {
-    for (const r of c.rivers as string[]) {
-      const rid = dictRivers.find((x) => x.name === r)?.id;
-      const l = rid != null ? landingByLabel.get(`river:${rid}`) : undefined;
-      addRelated(l?.label, l?.path);
-    }
-    const cid = dictCities.find((x) => x.name === c.city)?.id;
-    const lc = cid != null ? landingByLabel.get(`city:${cid}`) : undefined;
-    addRelated(lc?.label ? `Круизы ${lc.label.replace(/^Из /u, "из ")}` : undefined, lc?.path);
+  for (const r of c.rivers as string[]) {
+    const rid = dictRivers.find((x) => x.name === r)?.id;
+    const l = rid != null ? landingByLabel.get(`river:${rid}`) : undefined;
+    addRelated(l?.label, l?.path);
   }
+  const cid = dictCities.find((x) => x.name === c.city)?.id;
+  const cityLanding = cid != null ? landingByLabel.get(`city:${cid}`) : undefined;
+  addRelated(cityLanding?.h1, cityLanding?.path);
   if (c.ship) addRelated(`Все круизы на ${c.sea ? "лайнере" : "теплоходе"} «${c.ship.name}»`, shipPath(c.ship));
   addRelated(c.sea ? "Все морские круизы" : "Все речные круизы", c.sea ? "/morskie-kruizy" : "/kruizy");
 
@@ -146,7 +140,6 @@ export default async function CruisePage({ params }: Props) {
   const actionLabel = free > 0 || c.sea ? "Оставить заявку" : "Уточнить наличие";
   const hasIncluded = !!(details?.include.length || details?.additional.length);
   const hasOffers = !!(details?.discounts.length || details?.offers.length);
-  const hasDocs = !!(details?.docs.pdf || details?.docs.doc || details?.docs.map);
   const shipText = ship?.text ?? [];
   /* Заявка из модалки (lib/cruiseLead.ts): круиз целиком; категория и каюта добавляются в CruiseCabins. */
   const lead: Omit<CruiseLeadContext, "level"> = {
@@ -246,7 +239,8 @@ export default async function CruisePage({ params }: Props) {
         </aside>
         </FitSide></div>
         <div className="cp-top__gallery">
-          <CruiseGallery images={gallery} priority label="Фотографии круиза" />
+          <CruiseGallery images={gallery} priority fullscreen label="Фотографии круиза"
+            favorite={<FavButton id={String(c.id)} title={name} />} />
         </div>
       </div>
 
@@ -279,7 +273,7 @@ export default async function CruisePage({ params }: Props) {
               <CruiseProgram ports={details!.ports} startDay={c.start} />
             </section>
           ) }] : []),
-          { id: "cr-route", label: "Маршрут", content: <RouteOverview stops={stops} ports={details?.ports} /> },
+          { id: "cr-route", label: "Маршрут", content: <RouteOverview stops={stops} ports={details?.ports} mapUrl={details?.docs.map} /> },
 
           ...(hasCabins ? [{ id: "cr-cabins", label: accommodationTitle, content: (
             <section aria-labelledby="cr-cabins-title">
@@ -416,16 +410,14 @@ export default async function CruisePage({ params }: Props) {
             </section>
           ) }] : []),
 
-          ...(hasDocs ? [{ id: "cr-docs", label: "Документы", content: (
-            <section aria-labelledby="cr-docs-title">
-              <h2 id="cr-docs-title">Документы</h2>
-              <div className="cp-docs">
-                {details!.docs.pdf && <a className="btn btn-outline" href={details!.docs.pdf} target="_blank" rel="noopener"><DocIcon kind="file" />Программа круиза, PDF</a>}
-                {details!.docs.doc && <a className="btn btn-outline" href={details!.docs.doc} target="_blank" rel="noopener"><DocIcon kind="file" />Программа круиза, DOC</a>}
-                {details!.docs.map && <a className="btn btn-outline" href={details!.docs.map} target="_blank" rel="noopener"><DocIcon kind="map" />Карта маршрута</a>}
+          { id: "cr-cancel", label: CANCELLATION_FAQ.q, content: (
+            <section aria-labelledby="cr-cancel-title">
+              <h2 id="cr-cancel-title">{CANCELLATION_FAQ.q}</h2>
+              <div className="cp-card">
+                <CancellationAnswer />
               </div>
             </section>
-          ) }] : []),
+          ) },
 
         ]} />
 

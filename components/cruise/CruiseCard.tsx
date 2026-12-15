@@ -7,6 +7,9 @@ import { cruisePath } from "@/lib/cruises/landings";
 import type { CatalogView } from "@/lib/cruises/filters";
 import { cancelWarm, warmCruise } from "@/lib/cruises/warm";
 import CruisePhoto from "./CruisePhoto";
+import CruisePromotionBadge from "./CruisePromotionBadge";
+import CruiseDatePopover from "./CruiseDatePopover";
+import type { CruisePromotion } from "@/lib/cruises/promotions";
 
 export type CardItem = {
   /** Название программы («Байкальская экспедиция»), есть примерно у трети круизов. */
@@ -18,8 +21,9 @@ export type CardItem = {
   price: number;
   free: number;
   discount: number;
+  promotions?: CruisePromotion[];
   city?: string;
-  ship?: { id: number; name: string; stars: number; operator: string };
+  ship?: { id: number; name: string; stars: number; operator: string; photo?: string };
   rivers: string[];
   route: string;
   /** Морской круиз: счётчик кают в API условный (1000), поэтому его не показываем. */
@@ -68,27 +72,20 @@ export default function CruiseCard({ item, photo, priority = false, view = "grid
           <CruisePhoto src={photo} alt={item.ship ? `${vessel} ${item.ship.name}` : ""} sizes={sizes} priority={priority} />
         </Link>
         <FavButton id={String(item.id)} title={title} />
+        {!!item.promotions?.length && <CruisePromotionBadge offers={item.promotions} sailing={(item.dates ?? 1) > 1 ? range : undefined} />}
       </div>
 
       <div className="cruise-card__body">
         <p className="cruise-card__meta">
           {/* Склеенные даты: дата и «+N дат» на одной плашке; при наведении или фокусе — список всех дат группы со ссылками
               на заезды. Без других дат — просто дата. */}
-          {item.dates && item.dates > 1 ? (
-            <span className="cruise-card__dates" tabIndex={0} aria-label={`${range}, ещё ${item.dates - 1} ${plural(item.dates - 1, "дата", "даты", "дат")}`}>
+          {item.dates && item.dates > 1 && item.alt?.length ? (
+            <CruiseDatePopover range={range} total={item.dates} days={item.days} cruiseId={item.id} alternatives={item.alt}
+              more={`${item.dates - 1} ${plural(item.dates - 1, "дата", "даты", "дат")}`} />
+          ) : item.dates && item.dates > 1 ? (
+            <span className="cruise-card__dates">
               <span>{range}</span>
               <span className="cruise-card__plus">+{item.dates - 1} {plural(item.dates - 1, "дата", "даты", "дат")}</span>
-              {item.alt && item.alt.length > 0 && (
-                <span className="cruise-card__pop" role="list">
-                  {item.alt.map((d) => (
-                    <Link key={d.id} role="listitem" href={cruisePath(d.id)} className={d.id === item.id ? "is-current" : undefined} aria-current={d.id === item.id || undefined}>
-                      <span>{dateRange(d.start, item.days)}</span>
-                      {d.price > 0 && <small>от {d.price.toLocaleString("ru-RU")} ₽</small>}
-                    </Link>
-                  ))}
-                  {item.dates > item.alt.length && <span className="cruise-card__pop-more">и ещё {item.dates - item.alt.length}</span>}
-                </span>
-              )}
             </span>
           ) : (
             <span className="cruise-card__dates">{range}</span>
@@ -110,7 +107,6 @@ export default function CruiseCard({ item, photo, priority = false, view = "grid
 
       <div className="cruise-card__booking">
         <div className="cruise-card__foot">
-          {/* maxDiscount из Infoflot — наибольшая скидка по любой категории, а не скидка на «от»-цену: так и называем. */}
           {item.discount > 0 && item.discount < 100 && <span className="cruise-card__disc">Скидка до {item.discount}%</span>}
           <span className="cruise-card__priceline">
             <span className="cruise-card__from">от</span>
@@ -118,7 +114,8 @@ export default function CruiseCard({ item, photo, priority = false, view = "grid
           </span>
           {!item.sea && (
             <span className={`cruise-card__free${freeKind === "ok" ? "" : ` is-${freeKind}`}`}>
-              <FreeIcon kind={freeKind} />{freeKind === "ok" ? `Свободно ${item.free} ${plural(item.free, "каюта", "каюты", "кают")}` : cabinsText(item.free)}
+              <FreeIcon kind={freeKind} />
+              <span>{freeKind === "ok" ? `Свободно ${item.free} ${plural(item.free, "каюта", "каюты", "кают")}` : cabinsText(item.free)}</span>
             </span>
           )}
         </div>

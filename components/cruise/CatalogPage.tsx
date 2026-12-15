@@ -2,67 +2,71 @@ import PageBack from "@/components/cruise/PageBack";
 import PageTrail from "@/components/cruise/PageTrail";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 import { JsonLd, breadcrumbs, itemListNode, webPageNode } from "@/lib/schema";
-import { OG_COMMON, SITE_URL, DEFAULT_OG_IMAGES, IS_PROD_DEPLOYMENT } from "@/lib/site";
-import { MIN_INDEXABLE, allLandings, cruisePath, type Landing } from "@/lib/cruises/landings";
-import { catalogView, fromParams, toQuery, withPreset, type Params } from "@/lib/cruises/filters";
+import { SITE_URL } from "@/lib/site";
+import { allLandings, cruisePath, type Landing } from "@/lib/cruises/landings";
+import { fromParams, PAGE_SIZE, toParams, toQuery, withPreset, type Params } from "@/lib/cruises/filters";
 import { dateRu, plural, rubPerPerson } from "@/lib/cruises/format";
 import { dictFor, getCatalog, getDict, todayIso } from "@/lib/cruises/server";
+import { landingBase, landingEditorial, landingEntry, landingIndexable, pageMetadata } from "@/lib/cruises/seo";
 import CatalogApp, { type Result } from "./CatalogApp";
 import InquiryIllustration from "./InquiryIllustration";
 import LeadForm from "./LeadForm";
+import { groupPromotions } from "@/lib/cruises/promotions";
 
 /* Страница выдачи и посадочные. Стратегия корпсайта: адрес посадочной чистый, пресет фильтров
    внутри неё, query — только уточнения (canonical всё равно чистый), а посадочная без
    MIN_INDEXABLE заездов закрыта от индексации и не попадает в sitemap. */
 
-async function baseResult(landing: Landing) {
-  const catalog = await getCatalog();
-  const f = withPreset({ ...fromParams({}) }, landing.preset);
-  return catalog.search({ ...toQuery(f, todayIso()), limit: 1 }) as Result;
-}
-
-export async function landingCount(landing: Landing): Promise<number> {
-  return (await baseResult(landing)).count;
-}
-
 export async function catalogMetadata(landing: Landing, searchParams: Promise<Params>): Promise<Metadata> {
-  const sp = await searchParams;
-  const page = fromParams(sp).page;
-  const count = await landingCount(landing);
-  const title = page > 1 ? `${landing.title} — страница ${page}` : landing.title;
-  const canonical = page > 1 ? `${landing.path}?page=${page}` : landing.path;
-  const indexable = IS_PROD_DEPLOYMENT && count >= MIN_INDEXABLE;
-  return {
-    title,
-    description: landing.description,
-    alternates: { canonical },
-    robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
-    openGraph: { ...OG_COMMON, title, description: landing.description, url: `${SITE_URL}${canonical}`, images: DEFAULT_OG_IMAGES },
-  };
+  const [params, base, editorial] = await Promise.all([searchParams, landingBase(landing), landingEditorial()]);
+  const filters = fromParams(params);
+  const filtered = toParams(filters, landing.preset).size > 0;
+  const page = filtered ? 1 : filters.page;
+  if (page > 1) {
+    const catalog = await getCatalog();
+    const paged = catalog.search({ ...toQuery(withPreset(filters, landing.preset), todayIso()), group: true, limit: 1 });
+    if (!paged.items.length) notFound();
+  }
+  const description = landingEntry(editorial, landing.path).meta || landing.description;
+  return pageMetadata({
+    path: page > 1 ? `${landing.path}?page=${page}` : landing.path,
+    title: page > 1 ? `${landing.title} — страница ${page}` : landing.title,
+    description: page > 1 ? `${description} Страница ${page}.` : description,
+    indexable: !filtered && landingIndexable(landing, base.count, editorial),
+  });
 }
 
 export default async function CatalogPage({ landing, searchParams }: { landing: Landing; searchParams: Promise<Params> }) {
-  const [catalog, dict, sp] = await Promise.all([getCatalog(), getDict(), searchParams]);
+  const [catalog, dict, sp, base, editorial] = await Promise.all([getCatalog(), getDict(), searchParams, landingBase(landing), landingEditorial()]);
   const today = todayIso();
   const userFilters = fromParams(sp);
+  const filtered = toParams(userFilters, landing.preset).size > 0;
+  const page = filtered ? 1 : userFilters.page;
+  const path = page > 1 ? `${landing.path}?page=${page}` : landing.path;
+  const entry = landingEntry(editorial, landing.path);
+  const promotionGroups = [...groupPromotions(catalog.dict.promotions ?? [])]
+    .sort(([a], [b]) => a.localeCompare(b, "ru"))
+    .map(([name, variants]): [string, number[]] => [name, variants.map(({ id }) => id)]);
   /* Карточки склеены по судну, маршруту и длительности (group); base ниже считает заезды: на нём пороги индексации и текст «N заездов». */
-  const initial = catalog.search({ ...toQuery(withPreset(userFilters, landing.preset), today), group: true }) as Result;
-  const base = await baseResult(landing);
-  const nearest = (catalog.search({ ...toQuery(withPreset({ ...fromParams({}) }, landing.preset), today), limit: 1 }) as Result).items[0];
+  const initial = catalog.search({ ...toQuery(withPreset(userFilters, landing.preset), today), group: true, promotionFacets: true }) as Result;
+  if (page > 1 && !initial.items.length) notFound();
+  const nearest = base.items[0];
+  const sea = landing.preset.sea === true;
+  const mixed = landing.preset.sea === null;
 
   /* Перелинковка: реки и города, представленные в этой посадочной (по фасетам пресета). */
   const landings = allLandings(dict);
   const links = (kind: "river" | "city", facet: Record<number, number>, key: "river" | "city") =>
     landings
-      .filter((l) => l.kind === kind && l.path !== landing.path && (facet[l.preset[key]?.[0] ?? -1] ?? 0) >= MIN_INDEXABLE)
+      .filter((l) => l.kind === kind && (l.preset.sea === true) === sea &&
+        l.path !== landing.path && landingIndexable(l, facet[l.preset[key]?.[0] ?? -1] ?? 0, editorial))
       .sort((a, b) => (facet[b.preset[key]![0]] ?? 0) - (facet[a.preset[key]![0]] ?? 0))
       .slice(0, 12);
   const riverLinks = links("river", base.facets.river, "river");
   const cityLinks = links("city", base.facets.city, "city");
-
-  const sea = landing.preset.sea === true;
 
   const rootPath = sea ? "/morskie-kruizy" : "/kruizy";
   const crumbs = [
@@ -73,9 +77,9 @@ export default async function CatalogPage({ landing, searchParams }: { landing: 
   const graph = {
     "@context": "https://schema.org",
     "@graph": [
-      { ...webPageNode({ path: landing.path, name: landing.title, description: landing.description, type: "CollectionPage" }) },
+      webPageNode({ path, name: page > 1 ? `${landing.title} — страница ${page}` : landing.title, description: entry.meta || landing.description, type: "CollectionPage" }),
       breadcrumbs(crumbs),
-      itemListNode(initial.items.map((i) => ({ url: `${SITE_URL}${cruisePath(i.id)}`, name: i.route || (sea ? "Морской круиз" : "Речной круиз") }))),
+      itemListNode(initial.items.map((i) => ({ url: `${SITE_URL}${cruisePath(i.id)}`, name: i.route || (sea ? "Морской круиз" : "Речной круиз") })), (userFilters.page - 1) * PAGE_SIZE),
     ],
   };
 
@@ -85,7 +89,7 @@ export default async function CatalogPage({ landing, searchParams }: { landing: 
       <div className="container cat-head">
         <PageBack/>
         <h1 className="cat-head__title">{landing.h1}</h1>
-        <p className="cat-head__lead">Выберите направление, даты и {sea ? "лайнер" : "теплоход"}</p>
+        <p className="cat-head__lead">{entry.lead || `Выберите направление, даты и ${mixed ? "судно" : sea ? "лайнер" : "теплоход"}`}</p>
       </div>
 
       <div className="container container--wide">
@@ -93,10 +97,9 @@ export default async function CatalogPage({ landing, searchParams }: { landing: 
           key={landing.path}
           basePath={landing.path}
           preset={landing.preset}
-          dict={dictFor(catalog, sea)}
+          dict={dictFor(catalog, mixed ? null : sea)}
           initial={initial}
-          initialFilters={userFilters}
-          initialView={catalogView(sp.view)}
+          promotionGroups={promotionGroups}
           today={today}
         />
       </div>
@@ -116,15 +119,17 @@ export default async function CatalogPage({ landing, searchParams }: { landing: 
       </div>
 
       <section className="container catalog-about" aria-label="О направлении">
+        {entry.intro && <h2>{entry.heading || landing.h1}</h2>}
         <p>{base.count > 0
           ? `${base.count.toLocaleString("ru-RU")} ${plural(base.count, "заезд", "заезда", "заездов")} в продаже${nearest ? `: ближайший отправляется ${dateRu(nearest.start)}` : ""}${base.price ? `, цены от ${rubPerPerson(base.price.min)}` : ""}. ${landing.description}`.replace(/\.\.\s/g, ". ")
           : `${landing.description} Сейчас в продаже заездов нет — позвоните, подберём похожий маршрут.`}</p>
+        {entry.intro?.trim().split(/\n\s*\n/).filter(Boolean).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
       </section>
-      {!sea && (riverLinks.length > 0 || cityLinks.length > 0) && (
+      {(riverLinks.length > 0 || cityLinks.length > 0) && (
         <section className="container cat-links" aria-label="Другие направления">
           {riverLinks.length > 0 && (
             <div>
-              <h2>Круизы по рекам</h2>
+              <h2>{sea ? "Морские направления" : "Круизы по рекам и озёрам"}</h2>
               <ul>
                 {riverLinks.map((l) => (
                   <li key={l.path}>
@@ -136,7 +141,7 @@ export default async function CatalogPage({ landing, searchParams }: { landing: 
           )}
           {cityLinks.length > 0 && (
             <div>
-              <h2>Города отправления</h2>
+              <h2>{sea ? "Порты отправления" : "Города отправления"}</h2>
               <ul>
                 {cityLinks.map((l) => (
                   <li key={l.path}>

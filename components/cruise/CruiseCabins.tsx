@@ -98,7 +98,7 @@ export default function CruiseCabins({ cabins, lead: cruiseLead }: { cabins: Cab
           <li key={k.id} className={k.soldOut ? "cp-cabin cp-cabin--sold-out" : "cp-cabin"}>
             {k.photos.length > 0 && (
               <div className="cp-cabin__photo">
-                <CruiseGallery compact label={`Фото: ${title}`} sizes="(max-width: 600px) 86vw, (max-width: 960px) 42vw, 224px" images={[...new Set(k.photos)].map((src) => ({ src, alt: title }))} />
+                <CruiseGallery compact fullscreen label={`Фото: ${title}`} sizes="(max-width: 600px) 86vw, (max-width: 960px) 42vw, 224px" images={[...new Set(k.photos)].map((src) => ({ src, alt: title }))} />
               </div>
             )}
             <div className="cp-cabin__body">

@@ -23,7 +23,6 @@ export default function Footer() {
         </div>
 
         <nav className="foot__col" aria-label="Круизы">
-          <p className="foot__title">Круизы</p>
           {NAV.map((item) => (
             <Link key={item.label} href={item.href}>
               {item.label}
@@ -38,7 +37,6 @@ export default function Footer() {
         </nav>
 
         <nav className="foot__col" aria-label="Компания">
-          <p className="foot__title">Компания</p>
           {MENU_LINKS.map((link) => (
             <Link key={link.href} href={link.href}>
               {link.label}
@@ -46,15 +44,11 @@ export default function Footer() {
           ))}
         </nav>
 
-        <address className="foot__col">
-          <p className="foot__title">Связаться</p>
-          {/* Один телефон — тот же, что в шапке (CONTACTS.phones[0]); остальные
-             номера — в окне «Контакты». */}
+        <address className="foot__col" aria-label="Контакты">
           <a href={CONTACTS.phones[0].href} className="foot__phone">
             {CONTACTS.phones[0].label}
           </a>
           <a href={`mailto:${CONTACTS.email}`}>{CONTACTS.email}</a>
-          {/* Адрес — ссылкой на Яндекс Карты (поиск по адресу). */}
           <a
             className="foot__addr"
             href={`https://yandex.ru/maps/?text=${encodeURIComponent("Москва, Авиамоторная улица, 12")}`}
@@ -65,12 +59,13 @@ export default function Footer() {
             {CONTACTS.address}
           </a>
         </address>
+
       </div>
 
       {/* Самый низ: реквизиты и копирайт. */}
       <div className="container foot__bottom">
         <span>
-          {COMPANY.rto} · ИНН {COMPANY.inn}
+          {COMPANY.rto} · {COMPANY.rta} · ИНН {COMPANY.inn}
         </span>
         {/* Политика конфиденциальности также доступна в блоке «О нас». */}
         <a className="foot__policy" href={POLICY_URL} target="_blank" rel="noopener">

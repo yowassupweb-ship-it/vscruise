@@ -1,4 +1,5 @@
 /* Фильтры выдачи ⇄ адресная строка. Один формат для сервера (SSR) и клиента (lightspeed). */
+import { promotionDate } from "./promotions";
 
 export type Filters = {
   from?: string; // ISO-дата «от»
@@ -13,10 +14,11 @@ export type Filters = {
   river: number[];
   ship: number[];
   point: number[];
+  promotion?: number[];
   sort: Sort;
   page: number;
-  /** Вид круиза: пресет посадочной (в адрес не попадает). По умолчанию - речные. */
-  sea?: boolean;
+  /** Вид круиза: по умолчанию речные, true — морские, null — оба вида. */
+  sea?: boolean | null;
 };
 
 /** Сортировки выдачи (значения те же, что понимает lightspeed: lib/lightspeed/catalog.mjs). */
@@ -31,13 +33,17 @@ export const SORTS = [
 export type Sort = (typeof SORTS)[number]["value"];
 const isSort = (v: string | undefined): v is Sort => SORTS.some((s) => s.value === v);
 
-export const EMPTY: Filters = { city: [], river: [], ship: [], point: [], sort: "date", page: 1 };
+export const EMPTY: Filters = { city: [], river: [], ship: [], point: [], promotion: [], sort: "date", page: 1 };
 export const PAGE_SIZE = 24;
+export const MIN_CRUISE_DAYS = 1;
+export const MAX_CRUISE_DAYS = 60;
+export const CATALOG_QUERY_PARAMS = ["ot", "do", "dn_ot", "dn_do", "cena_do", "marshrut", "sudno", "gorod", "reka", "teplohod", "port", "akciya", "sort", "q", "view"];
 
 export function filterError(f: Filters): string | null {
   if (f.from && f.to && f.from > f.to) return "Дата окончания периода должна быть не раньше даты начала.";
-  if (f.daysMin != null && (f.daysMin < 1 || f.daysMin > 60)) return "Укажите длительность от 1 до 60 дней.";
-  if (f.daysMax != null && (f.daysMax < 1 || f.daysMax > 60)) return "Укажите длительность от 1 до 60 дней.";
+  if ([f.daysMin, f.daysMax].some((days) => days != null && (days < MIN_CRUISE_DAYS || days > MAX_CRUISE_DAYS))) {
+    return `Укажите длительность от ${MIN_CRUISE_DAYS} до ${MAX_CRUISE_DAYS} дней.`;
+  }
   if (f.daysMin != null && f.daysMax != null && f.daysMin > f.daysMax) return "Максимальная длительность должна быть не меньше минимальной.";
   if (f.priceMax != null && f.priceMax < 0) return "Цена не может быть отрицательной.";
   return null;
@@ -69,14 +75,15 @@ export function fromParams(p: Params | URLSearchParams): Filters {
     daysMin: num(get("dn_ot")),
     daysMax: num(get("dn_do")),
     priceMax: num(get("cena_do")),
-    routeText: get("marshrut")?.trim() || undefined,
+    routeText: (get("marshrut") ?? get("q"))?.trim() || undefined,
     shipText: get("sudno")?.trim() || undefined,
     city: ids(get("gorod")),
     river: ids(get("reka")),
     ship: ids(get("teplohod")),
     point: ids(get("port")),
+    promotion: ids(get("akciya")),
     sort: isSort(sort) ? sort : "date",
-    page: Math.max(1, num(get("page")) ?? 1),
+    page: Math.max(1, Math.floor(num(get("page")) ?? 1)),
   };
 }
 
@@ -99,6 +106,7 @@ export function toParams(f: Filters, preset: Partial<Filters> = {}): URLSearchPa
   put("reka", f.river, preset.river);
   put("teplohod", f.ship, preset.ship);
   put("port", f.point, preset.point);
+  put("akciya", f.promotion, preset.promotion);
   if (f.sort !== "date") q.set("sort", f.sort);
   return q;
 }
@@ -114,11 +122,13 @@ export function toQuery(f: Filters, today: string) {
     routeText: f.routeText,
     shipText: f.shipText,
     minFree: 1,
-    sea: f.sea ?? false,
+    sea: f.sea === null ? undefined : f.sea ?? false,
     city: f.city,
     river: f.river,
     ship: f.ship,
     point: f.point,
+    promotion: f.promotion,
+    promotionDate: promotionDate(),
     sort: f.sort,
     offset: (f.page - 1) * PAGE_SIZE,
     limit: PAGE_SIZE,
@@ -130,7 +140,7 @@ export function withPreset(f: Filters, preset: Partial<Filters>): Filters {
   const pick = <T,>(a: T | undefined, b: T | undefined) => a ?? b;
   return {
     ...f,
-    sea: pick(f.sea, preset.sea),
+    sea: f.sea === undefined ? preset.sea : f.sea,
     from: pick(f.from, preset.from),
     to: pick(f.to, preset.to),
     daysMin: pick(f.daysMin, preset.daysMin),

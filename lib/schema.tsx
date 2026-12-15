@@ -46,7 +46,7 @@ function organizationNode() {
   };
 }
 
-/* Поисковая строка: адрес поиска — выдача с параметром q (подсказки lightspeed). */
+/* Поисковая строка открывает поиск по маршруту в каталоге. */
 function websiteNode() {
   return {
     "@type": "WebSite",
@@ -57,7 +57,7 @@ function websiteNode() {
     publisher: ref(ORG_ID),
     potentialAction: {
       "@type": "SearchAction",
-      target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/kruizy?q={search_term_string}` },
+      target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/kruizy?marshrut={search_term_string}` },
       "query-input": "required name=search_term_string",
     },
   };
@@ -96,11 +96,11 @@ export function faqNode(items: { q: string; a: string }[]) {
 }
 
 /* Список заездов посадочной: первая страница выдачи. */
-export function itemListNode(items: { url: string; name: string }[]) {
+export function itemListNode(items: { url: string; name: string }[], offset = 0) {
   return {
     "@type": "ItemList",
     numberOfItems: items.length,
-    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, url: it.url, name: it.name })),
+    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: offset + i + 1, url: it.url, name: it.name })),
   };
 }
 
@@ -138,14 +138,13 @@ export function cruiseNode(c: CruiseSchema) {
       { "@type": "PropertyValue", name: "Возвращение", value: c.end },
       ...(c.ship ? [{ "@type": "PropertyValue", name: "Теплоход", value: c.ship }] : []),
     ],
-    offers: {
+    ...(c.price > 0 && { offers: {
       "@type": "Offer",
       url,
       price: c.price,
       priceCurrency: "RUB",
       availability: c.free > 0 ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
-      validFrom: c.start,
       seller: ref(ORG_ID),
-    },
+    } }),
   };
 }

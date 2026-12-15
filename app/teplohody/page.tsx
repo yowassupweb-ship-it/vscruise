@@ -4,7 +4,8 @@ import FleetBrowser, { type FleetShip } from "@/components/cruise/FleetBrowser";
 import type { Metadata } from "next";
 
 import { JsonLd, breadcrumbs, webPageNode } from "@/lib/schema";
-import { SITE_URL, IS_PROD_DEPLOYMENT } from "@/lib/site";
+import { SITE_URL } from "@/lib/site";
+import { pageMetadata } from "@/lib/cruises/seo";
 import { shipPath } from "@/lib/cruises/landings";
 import { getCatalog, todayIso } from "@/lib/cruises/server";
 import { plural } from "@/lib/cruises/format";
@@ -13,12 +14,7 @@ import { shipCover } from "@/lib/cruises/ship-covers";
 const TITLE = "Теплоходы речных круизов: расписание и цены";
 const DESCRIPTION = "Все теплоходы, на которых проходят речные круизы: расписание, ближайшие даты и цены от.";
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/teplohody" },
-  robots: IS_PROD_DEPLOYMENT ? { index: true, follow: true } : { index: false, follow: false },
-};
+export const metadata: Metadata = pageMetadata({ path: "/teplohody", title: TITLE, description: DESCRIPTION });
 
 type DictShip = { id: number; name: string; stars: number; operator: string; photo: string };
 

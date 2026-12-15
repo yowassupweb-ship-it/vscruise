@@ -22,9 +22,11 @@ export type LeadFields = {
   /* «Круиз»: что именно выбрал человек. */
   cruiseId?: string;
   cruise?: string;
+  cruises?: string;
   cabin?: string;
   adults?: string;
   children?: string;
+  childAges?: string;
   /* Конкретная свободная каюта (модалка заявки, CruiseLeadModal): номер и палуба. */
   cabinNumber?: string;
   deck?: string;

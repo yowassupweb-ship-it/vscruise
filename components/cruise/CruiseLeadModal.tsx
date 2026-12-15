@@ -12,6 +12,8 @@ import { FORM_ERRORS } from "@/lib/formMessages";
 import { isLeadEmail } from "@/lib/leadEmail";
 import { PHONE_MASK, formatPhone, isPhoneComplete } from "@/lib/phoneMask";
 import { submitLead } from "@/lib/submitLead";
+import { parseChildAges } from "@/lib/childAges";
+import ChildAgesField from "./ChildAgesField";
 import SelectField from "./SelectField";
 import Stars from "./Stars";
 import "./cruise-lead.css";
@@ -20,7 +22,7 @@ import "./cruise-lead.css";
    коробки, фон не закрывает окно). Сверху — карточка «что выбрано»: чем глубже точка входа (lib/cruiseLead.ts), тем
    подробнее карточка и тем меньше человеку заполнять. Всё выбранное уходит в заявку отдельными полями. */
 
-type Errors = { name?: boolean; phone?: boolean; email?: boolean; consent?: boolean };
+type Errors = { name?: boolean; phone?: boolean; email?: boolean; consent?: boolean; childAges?: boolean };
 
 const TITLES: Record<CruiseLeadContext["level"], string> = {
   card: "Заявка на круиз",
@@ -34,6 +36,7 @@ const clampCount = (v: string, min: number) => Math.min(20, Math.max(min, Math.f
 
 export default function CruiseLeadModal() {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const doneTitleRef = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState(false);
   const [ctx, setCtx] = useState<CruiseLeadContext | null>(null);
   const [category, setCategory] = useState("");
@@ -70,6 +73,10 @@ export default function CruiseLeadModal() {
   }, [open]);
 
   useEffect(() => {
+    if (done) doneTitleRef.current?.focus();
+  }, [done]);
+
+  useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -97,11 +104,15 @@ export default function CruiseLeadModal() {
     const form = e.currentTarget;
     const f = new FormData(form);
     const email = String(f.get("email") || "").trim();
-    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), email: !isLeadEmail(email), consent: !consent };
-    if (next.name || next.phone || next.email || next.consent) {
+    const childAges = parseChildAges(String(f.get("childAges") || ""));
+    const next: Errors = { name: !String(f.get("name") || "").trim(), phone: !isPhoneComplete(phone), email: !isLeadEmail(email), consent: !consent, childAges: childAges === null };
+    if (next.name || next.phone || next.email || next.consent || next.childAges) {
       setErrors(next);
       setShake((n) => n + 1);
-      if (!next.name && !next.phone && next.email) form.querySelector<HTMLInputElement>('[name="email"]')?.focus();
+      if (!next.name && !next.phone) {
+        if (next.email) form.querySelector<HTMLInputElement>('[name="email"]')?.focus();
+        else if (next.childAges) form.querySelector<HTMLInputElement>('[name="childAges"]')?.focus();
+      }
       return;
     }
     setErrors({});
@@ -124,6 +135,7 @@ export default function CruiseLeadModal() {
           deck: ctx.cabin?.deck ?? "",
           adults: String(nAdults),
           children: String(nChildren),
+          childAges: childAges ?? "",
           comment: String(f.get("comment") || ""),
         },
       });
@@ -147,11 +159,9 @@ export default function CruiseLeadModal() {
         <div className="cbm__done">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="cbm__done-icon" src="/assets/icons/success.png" alt="" width={120} height={120} />
-          <h3 id="clm-title" className="cbm__done-title">{waitlist ? "Заявка в листе ожидания" : "Заявка принята"}</h3>
+          <h3 id="clm-title" className="cbm__done-title" ref={doneTitleRef} tabIndex={-1}>{waitlist ? "Заявка в листе ожидания" : "Заявка успешно отправлена."}</h3>
           <p className="cbm__done-text">
-            {waitlist ? "Сохранили ваши контакты и выбранную категорию каюты." : (
-              <>Спасибо! Менеджер проверит {ctx.cabin ? `каюту №${ctx.cabin.number}` : picked ? "наличие мест в этой категории" : "наличие мест"} и перезвонит, чтобы подтвердить стоимость.</>
-            )}
+            {waitlist ? "Сохранили ваши контакты и выбранную категорию каюты." : "С вами свяжется менеджер фирмы для подтверждения брони или предложит вам альтернативный вариант"}
           </p>
           <button className="btn cbm__done-btn" type="button" onClick={close}>
             Готово
@@ -241,8 +251,9 @@ export default function CruiseLeadModal() {
               </label>
               <label className="cbm__field">
                 <span>Детей</span>
-                <input name="children" type="number" min={0} max={20} inputMode="numeric" value={children} onChange={(e) => setChildren(e.target.value)} />
+                <input name="children" type="number" min={0} max={20} inputMode="numeric" value={children} onChange={(e) => { setChildren(e.target.value); setErrors((p) => ({ ...p, childAges: false })); }} />
               </label>
+              {nChildren > 0 && <ChildAgesField modal error={errors.childAges} onChange={() => errors.childAges && setErrors((p) => ({ ...p, childAges: false }))} />}
 
               <label className={`cbm__field${errors.name ? " cbm__field--error" : ""}`} key={errors.name ? `n${shake}` : "n"}>
                 <span>
@@ -276,7 +287,7 @@ export default function CruiseLeadModal() {
                 <textarea
                   name="comment"
                   rows={2}
-                  placeholder={nChildren > 0 ? "Возраст детей, пожелания по размещению" : "Пожелания по размещению, удобное время для звонка"}
+                  placeholder="Пожелания по размещению, удобное время для звонка"
                 />
               </label>
 

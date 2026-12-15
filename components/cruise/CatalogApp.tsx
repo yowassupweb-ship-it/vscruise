@@ -1,19 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useLayoutEffect, useMemo, useState, type MouseEvent } from "react";
 import { loadCatalog, type Catalog } from "@/lib/lightspeed/catalogClient";
 import { EMPTY, PAGE_SIZE, SORTS, catalogView, fromParams, toParams, toQuery, withPreset, type CatalogView, type Filters } from "@/lib/cruises/filters";
+import { rememberListing, restoreListingScroll, saveListingScroll } from "@/lib/cruises/listingReturn";
 import type { ClientDict as Dict } from "@/lib/cruises/server";
 import CruiseSearchPanel from "./CruiseSearchPanel";
 import type { DayStats } from "./DatePicker";
 import CruiseCard, { type CardItem } from "./CruiseCard";
 import SelectField from "./SelectField";
 import CruiseTable from "./CruiseTable";
+import PromotionFilter from "./PromotionFilter";
 
-export type Result = { count: number; items: CardItem[]; facets: { city: Record<number, number>; ship: Record<number, number>; river: Record<number, number>; point: Record<number, number> }; price: { min: number; max: number } | null };
-type Props = { basePath: string; preset: Partial<Filters>; dict: Dict; initial: Result; initialFilters: Filters; initialView: CatalogView; today: string };
+export type Result = { count: number; items: CardItem[]; facets: { city: Record<number, number>; ship: Record<number, number>; river: Record<number, number>; point: Record<number, number> }; price: { min: number; max: number } | null; promotionIds?: number[] };
+type Props = { basePath: string; preset: Partial<Filters>; dict: Dict; initial: Result; today: string; promotionGroups: [string, number[]][] };
 
 const views = [
   { value: "grid", label: "Плитки" },
@@ -45,9 +47,10 @@ function pageHref(base: string, f: Filters, preset: Partial<Filters>, page: numb
   if (view !== "grid") qs.set("view", view);
   return qs.size ? `${base}?${qs}` : base;
 }
-export default function CatalogApp({ basePath, preset, dict, initial, initialFilters, initialView, today }: Props) {
-  const [filters, setFilters] = useState(initialFilters);
-  const [view, setView] = useState(initialView);
+export default function CatalogApp({ basePath, preset, dict, initial, today, promotionGroups }: Props) {
+  const params = useSearchParams();
+  const filters = useMemo(() => fromParams(params), [params]);
+  const view = catalogView(params.get("view"));
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -56,20 +59,25 @@ export default function CatalogApp({ basePath, preset, dict, initial, initialFil
     loadCatalog().then(c => { if (live) { setCatalog(c); setStatus(c ? "ready" : "error"); } }).catch(() => { if (live) setStatus("error"); });
     return () => { live = false; };
   }, [attempt]);
-  useEffect(() => {
-    const back = () => {
-      const params = new URLSearchParams(location.search);
-      setFilters(fromParams(params));
-      setView(catalogView(params.get("view")));
-    };
-    window.addEventListener("popstate", back); return () => window.removeEventListener("popstate", back);
-  }, []);
   const currentHref = pageHref(basePath, filters, preset, filters.page, view);
-  useEffect(() => {
-    if (`${location.pathname}${location.search}` !== currentHref) history.replaceState(history.state, "", currentHref);
-    try { sessionStorage.setItem("cruise-last-listing", currentHref); } catch {}
-  }, [currentHref]);
-  const result = useMemo(() => catalog ? catalog.search({ ...toQuery(withPreset(filters, preset), today), group: true }) as Result : initial, [catalog, filters, preset, today, initial]);
+  useEffect(() => rememberListing(currentHref), [currentHref]);
+  // При возврате первая серверная выдача может занимать меньше места, чем отфильтрованный список.
+  useLayoutEffect(() => {
+    if (status !== "loading") restoreListingScroll(currentHref);
+  }, [currentHref, status]);
+
+  const rememberCruiseOrigin = (event: MouseEvent<HTMLElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href^="/kruiz/"]');
+    if (link && !link.target) saveListingScroll(currentHref);
+  };
+
+  const updateListing = (next: Filters, nextView = catalogView(new URLSearchParams(window.location.search).get("view"))) => {
+    const href = pageHref(basePath, next, preset, next.page, nextView);
+    // Не передаём history.state: с ним Next пропускает обновление URL в роутере.
+    if (href !== window.location.pathname + window.location.search) window.history.replaceState(null, "", href);
+  };
+  const result = useMemo(() => catalog ? catalog.search({ ...toQuery(withPreset(filters, preset), today), group: true, promotionFacets: true }) as Result : initial, [catalog, filters, preset, today, initial]);
   /* Календарь дат: заезды по дням при остальных выбранных условиях (без самих дат). */
   const dayStats = useMemo(
     () => (catalog ? catalog.days(toQuery(withPreset({ ...filters, from: undefined, to: undefined, page: 1 }, preset), today)) as DayStats : undefined),
@@ -80,7 +88,7 @@ export default function CatalogApp({ basePath, preset, dict, initial, initialFil
      Если пользователь снимает или меняет фильтр пресета, посадочная больше не применима: переходим в общий каталог
      с теми условиями, что остались. Остальные изменения уточняют выдачу на месте. */
   const router = useRouter();
-  const root = preset.sea ? "/morskie-kruizy" : "/kruizy";
+  const root = preset.sea === null ? basePath : preset.sea ? "/morskie-kruizy" : "/kruizy";
   const shown = useMemo(() => withPreset(filters, preset), [filters, preset]);
   const PRESET_KEYS = ["from", "to", "daysMin", "daysMax", "priceMax", "city", "river", "ship", "point"] as const;
   const set = (patch: Partial<Filters>) => {
@@ -94,30 +102,44 @@ export default function CatalogApp({ basePath, preset, dict, initial, initialFil
       router.push(qs.size ? `${root}?${qs}` : root);
       return;
     }
-    setFilters(f => ({ ...f, ...patch, page: 1 }));
+    updateListing({ ...fromParams(new URLSearchParams(window.location.search)), ...patch, page: 1 });
+  };
+  const togglePromotion = (ids: number[], checked: boolean) => {
+    const selected = new Set(fromParams(new URLSearchParams(window.location.search)).promotion);
+    for (const id of ids) {
+      if (checked) selected.add(id);
+      else selected.delete(id);
+    }
+    set({ promotion: [...selected].sort((a, b) => a - b) });
   };
   const pages = Math.max(1, Math.ceil(result.count / PAGE_SIZE));
-  const changePage = (e: React.MouseEvent, page: number) => {
+  const changePage = (e: MouseEvent, page: number) => {
     if (!catalog || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    e.preventDefault(); setFilters(f => ({ ...f, page })); document.getElementById("catalog-results")?.scrollIntoView({ block: "start" });
+    e.preventDefault();
+    updateListing({ ...filters, page });
+    document.getElementById("catalog-results")?.scrollIntoView({ block: "start" });
   };
   /* Пока каталог грузится (он подгружается после первой отрисовки), фильтры и сортировка показаны скелетоном, а не текстом:
      круизы уже на месте, ждать нечего, просто кнопки оживут через мгновение. Сообщение остаётся только для ошибки. */
   return <div className={`cat cruise-catalog${status === "loading" ? " cat--loading" : ""}`} aria-busy={status === "loading" || undefined}>
     <CruiseSearchPanel value={{ ...shown, sea: preset.sea }} onChange={set} dict={dict} result={result} today={today} disabled={!catalog} dayStats={dayStats} />
-    <section className="cat__list" id="catalog-results" aria-label="Найденные круизы">
+    <section className="cat__list" id="catalog-results" aria-label="Найденные круизы" onClickCapture={rememberCruiseOrigin}>
       {status === "error" && <div className="catalog-status" role="status"><p>Фильтры не загрузились. Список круизов сохранён.</p><button type="button" className="btn btn-outline" onClick={() => setAttempt(n => n + 1)}>Повторить загрузку</button></div>}
       <div className="cat__bar">
-        <div className="cat__sort"><span id="sort-label">Сортировка:</span><SelectField label="Сортировка" disabled={!catalog} value={filters.sort} onChange={value=>set({sort:value as Filters["sort"]})} options={[...SORTS]}/></div>
+        <div className="cat__controls">
+          <div className="cat__sort"><span id="sort-label">Сортировка:</span><SelectField label="Сортировка" disabled={!catalog} value={filters.sort} onChange={value=>set({sort:value as Filters["sort"]})} options={[...SORTS]}/></div>
+          <PromotionFilter groups={promotionGroups} availableIds={result.promotionIds} selectedIds={filters.promotion}
+            disabled={!catalog} onToggle={togglePromotion} onClear={() => set({ promotion: [] })} />
+        </div>
         <div className="cat__views" role="group" aria-label="Вид карточек">
           {views.map(({ value, label }) => (
-            <button key={value} type="button" aria-pressed={view === value} aria-label={label} title={label} onClick={() => setView(value)}>
+            <button key={value} type="button" aria-pressed={view === value} aria-label={label} title={label} onClick={() => updateListing(filters, value)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">{VIEW_ICONS[value]}</svg>
             </button>
           ))}
         </div>
       </div>
-      {view === "table" ? <CruiseTable items={result.items} filters={filters} onChange={set} disabled={!catalog} /> : result.items.length ? <div className="cat__grid" data-view={view}>{result.items.map((it, i) => <CruiseCard key={it.id} item={it} photo={it.ship ? photoOf.get(it.ship.id) : undefined} priority={i < 3} view={view} />)}</div> : <div className="panel cat__empty"><h2>Подходящих круизов пока нет</h2><p>Расширьте период отправления или уберите одно из условий под поиском.</p><button className="btn" disabled={!catalog} onClick={() => setFilters({...EMPTY})}>Сбросить фильтры</button></div>}
+      {view === "table" ? <CruiseTable items={result.items} filters={shown} onChange={set} disabled={!catalog} /> : result.items.length ? <div className="cat__grid" data-view={view}>{result.items.map((it, i) => <CruiseCard key={it.id} item={it} photo={it.ship ? photoOf.get(it.ship.id) : undefined} priority={i < 3} view={view} />)}</div> : <div className="panel cat__empty"><h2>Подходящих круизов пока нет</h2><p>Расширьте период отправления или уберите одно из условий под поиском.</p><button className="btn" disabled={!catalog} onClick={() => updateListing(EMPTY)}>Сбросить фильтры</button></div>}
       {pages > 1 && <nav className="cat__pager" aria-label="Страницы каталога">
         {filters.page > 1 ? <Link rel="prev" className="cat__page cat__page--arrow" aria-label="Предыдущая страница" href={pageHref(basePath, filters, preset, filters.page - 1, view)} onClick={e => changePage(e, filters.page - 1)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4.5M9.5 4.8 4.3 10l5.2 5.2" /></svg></Link> : <span className="cat__page cat__page--arrow" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M16 10H4.5M9.5 4.8 4.3 10l5.2 5.2" /></svg></span>}
         {pageList(filters.page, pages).map((n, i) => n === 0
