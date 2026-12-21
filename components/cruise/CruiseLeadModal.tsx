@@ -12,6 +12,7 @@ import { FORM_ERRORS } from "@/lib/formMessages";
 import { isLeadEmail } from "@/lib/leadEmail";
 import { PHONE_MASK, formatPhone, isPhoneComplete } from "@/lib/phoneMask";
 import { submitLead } from "@/lib/submitLead";
+import { withBasePath } from "@/lib/basePath";
 import { parseChildAges } from "@/lib/childAges";
 import ChildAgesField from "./ChildAgesField";
 import SelectField from "./SelectField";
@@ -158,7 +159,7 @@ export default function CruiseLeadModal() {
       {done ? (
         <div className="cbm__done">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="cbm__done-icon" src="/assets/icons/success.png" alt="" width={120} height={120} />
+          <img className="cbm__done-icon" src={withBasePath("/assets/icons/success.png")} alt="" width={120} height={120} />
           <h3 id="clm-title" className="cbm__done-title" ref={doneTitleRef} tabIndex={-1}>{waitlist ? "Заявка в листе ожидания" : "Заявка успешно отправлена."}</h3>
           <p className="cbm__done-text">
             {waitlist ? "Сохранили ваши контакты и выбранную категорию каюты." : "С вами свяжется менеджер фирмы для подтверждения брони или предложит вам альтернативный вариант"}
@@ -181,7 +182,7 @@ export default function CruiseLeadModal() {
             <div className="clm__summary">
               {ctx.photo && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img className="clm__photo" src={ctx.photo} alt="" width={96} height={72} loading="lazy" decoding="async" />
+                <img className="clm__photo" src={ctx.photo && ctx.photo.startsWith("/") ? withBasePath(ctx.photo) : ctx.photo} alt="" width={96} height={72} loading="lazy" decoding="async" />
               )}
               <div className="clm__info">
                 <b className="clm__route">{ctx.title}</b>

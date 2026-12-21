@@ -23,32 +23,56 @@ export default async function ShipsPage() {
   const today = todayIso();
 
   /* По каждому судну: сколько заездов с каютами, цена от, ближайший заезд и воды, по которым оно ходит.
-     Сначала речные заезды, а если их нет, морские (лайнер). */
-  const ships: FleetShip[] = (catalog.dict.ships as DictShip[])
-    .map((s): FleetShip | null => {
-      for (const sea of [false, true]) {
-        const found = catalog.search({ fromDay: today, minFree: 1, ship: [s.id], sea, limit: 1 });
-        if (found.count > 0) {
-          const first = found.items[0];
-          return {
-            id: s.id,
-            name: s.name,
-            stars: s.stars,
-            operator: s.operator,
-            photo: shipCover(s.id).photo,
-            type: shipCover(s.id).type,
-            href: shipPath(s),
-            sea,
-            count: found.count as number,
-            from: found.price?.min as number | undefined,
-            next: first?.start as string | undefined,
-            waters: (first?.rivers ?? []).slice(0, 2) as string[],
-          };
-        }
+     Сначала речные заезды, а если их нет, морские (лайнер). В объединённом каталоге одно и то же
+     судно приходит из двух источников с разными id — склеиваем по названию, суммируем заезды и берём
+     карточку того источника, где есть класс/тип/фото. */
+  const groups = new Map<string, FleetShip[]>();
+  const norm = (value: string) => value.toLocaleLowerCase("ru").replace(/ё/g, "е").replace(/\s+/g, " ").trim();
+  for (const s of catalog.dict.ships as DictShip[]) {
+    let ship: FleetShip | null = null;
+    for (const sea of [false, true]) {
+      const found = catalog.search({ fromDay: today, minFree: 1, ship: [s.id], sea, limit: 1 });
+      if (found.count > 0) {
+        const first = found.items[0];
+        ship = {
+          id: s.id,
+          name: s.name,
+          stars: s.stars,
+          operator: s.operator,
+          photo: shipCover(s.id).photo || s.photo,
+          type: shipCover(s.id).type || (sea ? "Лайнер" : "Теплоход"),
+          href: shipPath(s),
+          sea,
+          count: found.count as number,
+          from: found.price?.min as number | undefined,
+          next: first?.start as string | undefined,
+          waters: (first?.rivers ?? []).slice(0, 2) as string[],
+        };
+        break;
       }
-      return null;
+    }
+    if (!ship) continue;
+    const key = norm(ship.name);
+    const list = groups.get(key) ?? [];
+    list.push(ship);
+    groups.set(key, list);
+  }
+  const ships: FleetShip[] = [...groups.values()]
+    .map((members): FleetShip => {
+      const score = (ship: FleetShip) => (shipCover(ship.id).type ? 2 : 0) + (ship.stars > 0 ? 1 : 0);
+      const primary = [...members].sort((a, b) => score(b) - score(a) || a.id - b.id)[0];
+      const from = members.map((ship) => ship.from).filter((value): value is number => typeof value === "number");
+      const next = members.map((ship) => ship.next).filter((value): value is string => Boolean(value)).sort()[0];
+      const waters = [...new Set(members.flatMap((ship) => ship.waters))].slice(0, 2);
+      return {
+        ...primary,
+        photo: primary.photo || members.find((ship) => ship.photo)?.photo,
+        count: members.reduce((sum, ship) => sum + ship.count, 0),
+        from: from.length ? Math.min(...from) : undefined,
+        next,
+        waters,
+      };
     })
-    .filter((s): s is FleetShip => s !== null)
     .sort((a, b) => a.name.localeCompare(b.name, "ru"));
 
   const graph = {

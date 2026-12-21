@@ -103,7 +103,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       {ls.indexUrl && <meta name="lightspeed" content={ls.indexUrl} />}
       {ls.catalogUrl && <meta name="lightspeed-catalog" content={ls.catalogUrl} />}
       <body>
-        {GLASS_CSS ? <style dangerouslySetInnerHTML={{ __html: GLASS_CSS }} /> : <link rel="stylesheet" href="/assets/css/glass-blur.css" />}
+        {GLASS_CSS ? <style dangerouslySetInnerHTML={{ __html: GLASS_CSS }} /> : <link rel="stylesheet" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/assets/css/glass-blur.css`} />}
         <JsonLd data={siteGraph()} />
         <a className="skip-link" href="#main">
           Перейти к содержимому

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useState, type MouseEvent } from "react";
 import { loadCatalog, type Catalog } from "@/lib/lightspeed/catalogClient";
+import { BASE_PATH, withBasePath } from "@/lib/basePath";
 import { EMPTY, PAGE_SIZE, SORTS, catalogView, fromParams, toParams, toQuery, withPreset, type CatalogView, type Filters } from "@/lib/cruises/filters";
 import { rememberListing, restoreListingScroll, saveListingScroll } from "@/lib/cruises/listingReturn";
 import type { ClientDict as Dict } from "@/lib/cruises/server";
@@ -13,8 +14,9 @@ import CruiseCard, { type CardItem } from "./CruiseCard";
 import SelectField from "./SelectField";
 import CruiseTable from "./CruiseTable";
 import PromotionFilter from "./PromotionFilter";
+import CompanyFilter from "./CompanyFilter";
 
-export type Result = { count: number; items: CardItem[]; facets: { city: Record<number, number>; ship: Record<number, number>; river: Record<number, number>; point: Record<number, number> }; price: { min: number; max: number } | null; promotionIds?: number[] };
+export type Result = { count: number; items: CardItem[]; facets: { city: Record<number, number>; ship: Record<number, number>; river: Record<number, number>; point: Record<number, number>; operator?: Record<number, number> }; price: { min: number; max: number } | null; promotionIds?: number[] };
 type Props = { basePath: string; preset: Partial<Filters>; dict: Dict; initial: Result; today: string; promotionGroups: [string, number[]][] };
 
 const views = [
@@ -68,12 +70,12 @@ export default function CatalogApp({ basePath, preset, dict, initial, today, pro
 
   const rememberCruiseOrigin = (event: MouseEvent<HTMLElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href^="/kruiz/"]');
+    const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>(BASE_PATH ? `a[href^="${BASE_PATH}/kruiz/"]` : 'a[href^="/kruiz/"]');
     if (link && !link.target) saveListingScroll(currentHref);
   };
 
   const updateListing = (next: Filters, nextView = catalogView(new URLSearchParams(window.location.search).get("view"))) => {
-    const href = pageHref(basePath, next, preset, next.page, nextView);
+    const href = withBasePath(pageHref(basePath, next, preset, next.page, nextView));
     // Не передаём history.state: с ним Next пропускает обновление URL в роутере.
     if (href !== window.location.pathname + window.location.search) window.history.replaceState(null, "", href);
   };
@@ -90,7 +92,7 @@ export default function CatalogApp({ basePath, preset, dict, initial, today, pro
   const router = useRouter();
   const root = preset.sea === null ? basePath : preset.sea ? "/morskie-kruizy" : "/kruizy";
   const shown = useMemo(() => withPreset(filters, preset), [filters, preset]);
-  const PRESET_KEYS = ["from", "to", "daysMin", "daysMax", "priceMax", "city", "river", "ship", "point"] as const;
+  const PRESET_KEYS = ["from", "to", "daysMin", "daysMax", "priceMax", "city", "river", "ship", "point", "operator"] as const;
   const set = (patch: Partial<Filters>) => {
     const leavesPreset = basePath !== root && PRESET_KEYS.some((k) => {
       const base = preset[k];
@@ -130,6 +132,8 @@ export default function CatalogApp({ basePath, preset, dict, initial, today, pro
           <div className="cat__sort"><span id="sort-label">Сортировка:</span><SelectField label="Сортировка" disabled={!catalog} value={filters.sort} onChange={value=>set({sort:value as Filters["sort"]})} options={[...SORTS]}/></div>
           <PromotionFilter groups={promotionGroups} availableIds={result.promotionIds} selectedIds={filters.promotion}
             disabled={!catalog} onToggle={togglePromotion} onClear={() => set({ promotion: [] })} />
+          <CompanyFilter operators={dict.operators ?? []} counts={result.facets.operator ?? {}} selectedIds={filters.operator}
+            disabled={!catalog} onChange={(ids) => set({ operator: ids })} />
         </div>
         <div className="cat__views" role="group" aria-label="Вид карточек">
           {views.map(({ value, label }) => (

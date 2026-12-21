@@ -7,9 +7,11 @@ import { daysText, plural, starsText } from "@/lib/cruises/format";
 import type { Result } from "./CatalogApp";
 import DatePicker, { type DayStats } from "./DatePicker";
 import Stars, { StarIcon } from "./Stars";
+import { flagCodeForCountry } from "@/lib/countries.mjs";
+import { withBasePath } from "@/lib/basePath";
 
-type Key = "city" | "river" | "ship" | "point";
-type Choice = { id: number; name: string; key: Key; hint: string };
+type Key = "city" | "river" | "ship" | "point" | "operator";
+type Choice = { id: number; name: string; key: Key; hint: string; country?: string };
 const normalize = (s: string | null | undefined) => (s ?? "").toLocaleLowerCase("ru").replace(/ё/g, "е").trim();
 
 function DurationPicker({value,onChange}:{value:Filters;onChange:(patch:Partial<Filters>)=>void}) {
@@ -42,8 +44,8 @@ function DurationPicker({value,onChange}:{value:Filters;onChange:(patch:Partial<
   </div>;
 }
 
-function ChoiceList({ rows, selected, counts, onChange, title }: {
-  rows: { id: number; name: string; stars?: number }[]; selected: number[]; counts: Record<number, number>; onChange: (ids: number[]) => void; title: string;
+function ChoiceList({ rows, selected, counts, onChange, title, groupByCountry = false }: {
+  rows: { id: number; name: string; stars?: number; country?: string }[]; selected: number[]; counts: Record<number, number>; onChange: (ids: number[]) => void; title: string; groupByCountry?: boolean;
 }) {
   const [q, setQ] = useState("");
   /* Класс судна (только в списке «Теплоход», где у строк есть звёзды): сужает список, сам в выдачу не уходит. 0 — все классы. */
@@ -66,14 +68,38 @@ function ChoiceList({ rows, selected, counts, onChange, title }: {
       .sort((a, b) => a.k - b.k || (counts[b.r.id] ?? 0) - (counts[a.r.id] ?? 0) || a.r.name.localeCompare(b.r.name, "ru")).map(x => x.r);
   }, [list, tokens.join(" "), counts, cls]);
   const toggle = (id: number) => onChange(selected.includes(id) ? selected.filter(v => v !== id) : [...selected, id]);
+  const rowButton = (r: (typeof visible)[number]) => <button type="button" key={r.id} className={`filter-choice${selected.includes(r.id) ? " is-selected" : ""}${!(counts[r.id] ?? 0) && !selected.includes(r.id) ? " is-empty" : ""}`} disabled={!(counts[r.id] ?? 0) && !selected.includes(r.id)} aria-label={r.stars ? `${r.name}, ${starsText(r.stars)}` : r.name} aria-pressed={selected.includes(r.id)} onClick={() => toggle(r.id)}>
+    <span className="filter-choice__box" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg></span><span>{r.name}{r.stars ? <Stars n={r.stars} /> : null}</span><small>{counts[r.id] ?? 0}</small>
+  </button>;
+  const countryGroups = groupByCountry
+    ? [...visible.reduce((map, r) => {
+        const country = r.country || "Другие";
+        const list = map.get(country) || [];
+        list.push(r);
+        map.set(country, list);
+        return map;
+      }, new Map<string, typeof visible>())]
+        .sort(([a, x], [b, y]) => x.reduce((n, r) => n + (counts[r.id] ?? 0), 0) - y.reduce((n, r) => n + (counts[r.id] ?? 0), 0) || a.localeCompare(b, "ru"))
+        .reverse()
+    : [];
   return <><label className="filter-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span className="visually-hidden">Поиск: {title.toLowerCase()}</span><input className="inp" type="search" autoComplete="off" placeholder="Найти в списке" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (tokens.length && visible[0]) { toggle(visible[0].id); setQ(""); } } }} /></label>
     {classes.length > 1 && <div className="filter-class" role="group" aria-label="Класс судна">
       <button type="button" aria-pressed={!cls} className={!cls ? "is-selected" : undefined} onClick={() => setCls(0)}>Все</button>
       {classes.map(n => <button key={n} type="button" aria-pressed={cls === n} aria-label={starsText(n)} className={cls === n ? "is-selected" : undefined} onClick={() => setCls(cls === n ? 0 : n)}>{n}<StarIcon /></button>)}
     </div>}
-    <div className="filter-choice-list">{visible.map(r => <button type="button" key={r.id} className={`filter-choice${selected.includes(r.id) ? " is-selected" : ""}${!(counts[r.id] ?? 0) && !selected.includes(r.id) ? " is-empty" : ""}`} disabled={!(counts[r.id] ?? 0) && !selected.includes(r.id)} aria-label={r.stars ? `${r.name}, ${starsText(r.stars)}` : r.name} aria-pressed={selected.includes(r.id)} onClick={() => toggle(r.id)}>
-      <span className="filter-choice__box" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg></span><span>{r.name}{r.stars ? <Stars n={r.stars} /> : null}</span><small>{counts[r.id] ?? 0}</small>
-    </button>)}{!visible.length && <p className="cat-help">По этому запросу ничего не найдено.</p>}</div></>;
+    {groupByCountry ? (
+      <div className="filter-country-groups">
+        {countryGroups.map(([country, items]) => (
+          <div key={country} className="filter-country-group">
+            <p className="filter-country-title"><img className="filter-country-flag" src={withBasePath(`/assets/flags/${(flagCodeForCountry(country) || "zz").toLowerCase()}.svg`)} alt="" width={20} height={14} decoding="async" />{country}</p>
+            <div className="filter-choice-list">{items.map(rowButton)}</div>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div className="filter-choice-list">{visible.map(rowButton)}</div>
+    )}
+    {!visible.length && <p className="cat-help">По этому запросу ничего не найдено.</p>}</>;
 }
 
 /* Выпадающий фильтр. Содержимое панели (списки городов, рек и судов на сотни строк, календарь) рендерится только пока она открыта:
@@ -120,16 +146,16 @@ export default function CruiseSearchPanel({ value, onChange, dict, result, today
     ? (value.from.slice(0, 7) === value.to.slice(0, 7) ? `${Number(value.from.slice(8))}–${dmon(value.to)}` : `${dmon(value.from)} — ${dmon(value.to)}`)
     : value.from ? `с ${dmon(value.from)}` : value.to ? `до ${dmon(value.to)}` : undefined;
   const budgetLabel = value.priceMax != null ? `до ${value.priceMax.toLocaleString("ru-RU")} ₽` : undefined;
-  const hasAny = ["city", "river", "ship", "point"].some((k) => value[k as Key].length > 0) || !!value.promotion?.length ||
+  const hasAny = ["city", "river", "ship", "point", "operator"].some((k) => value[k as Key].length > 0) || !!value.promotion?.length ||
     !!datesLabel || value.daysMin != null || value.daysMax != null || value.priceMax != null;
   const dropdown = (label: string, count: number, children: React.ReactNode, selectedLabel?: string, onClear?: () => void) =>
     <Dropdown name={`${id}-filters`} root={root} disabled={disabled} label={label} count={count} selectedLabel={selectedLabel} onClear={onClear}>{children}</Dropdown>;
-  const facet = (label: string, key: "city" | "river" | "ship", rows: { id: number; name: string; stars?: number }[]) => dropdown(label, value[key].length, <ChoiceList rows={rows} selected={value[key]} counts={result.facets[key]} title={label} onChange={ids => onChange({ [key]: ids })} />,rows.filter(r=>value[key].includes(r.id)).map(r=>r.name).filter(Boolean).join(", "), () => onChange({ [key]: [] }));
+  const facet = (label: string, key: "city" | "river" | "ship" | "operator", rows: { id: number; name: string; stars?: number; country?: string }[], groupByCountry = false) => dropdown(label, value[key].length, <ChoiceList rows={rows} selected={value[key]} counts={result.facets[key] ?? {}} title={label} groupByCountry={groupByCountry} onChange={ids => onChange({ [key]: ids })} />,rows.filter(r=>value[key].includes(r.id)).map(r=>r.name).filter(Boolean).join(", "), () => onChange({ [key]: [] }));
   const num = (v: string) => v ? Number(v) : undefined;
   const error = filterError(value);
   return <form className={`cruise-search${onSearch ? " cruise-search--home" : ""}`} ref={root} role="search" aria-label="Поиск и фильтры круизов" onSubmit={event => { event.preventDefault(); if (!error) onSearch?.(); }}>    <div className="cruise-search__frame">
     <fieldset className="cruise-search__filters" disabled={disabled}><legend className="visually-hidden">Параметры круиза</legend>
-      {facet("Откуда", "city", dict.cities)}
+      {facet("Откуда", "city", dict.cities, true)}
       {dropdown("Даты", Number(!!value.from || !!value.to), <DatePicker from={value.from} to={value.to} today={today} stats={dayStats} onChange={({ from, to }) => onChange({ from, to })} />, datesLabel, () => onChange({ from: undefined, to: undefined }))}
       {dropdown("Длительность",0,<DurationPicker value={value} onChange={onChange}/>,value.daysMin!=null&&value.daysMax!=null?`${value.daysMin}–${daysText(value.daysMax)}`:value.daysMin!=null?`От ${value.daysMin} дней`:value.daysMax!=null?`До ${value.daysMax} дней`:undefined, () => onChange({ daysMin: undefined, daysMax: undefined }))}
       {facet(waterLabel, "river", dict.rivers)}

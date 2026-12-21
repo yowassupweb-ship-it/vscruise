@@ -20,6 +20,7 @@ import { SITE_URL } from "@/lib/site";
 import { landingEditorial, landingIndexable, pageMetadata } from "@/lib/cruises/seo";
 import { cruisePath, dataLandings } from "@/lib/cruises/landings";
 import { dictFor, getCatalog, todayIso } from "@/lib/cruises/server";
+import { IS_COMBINED, IS_LAVOYAGE } from "@/lib/cruises/source";
 import { shipCover } from "@/lib/cruises/ship-covers";
 import { dateRange, daysText, plural, rubPerPerson } from "@/lib/cruises/format";
 import { CANCELLATION_FAQ, FAQ } from "@/lib/cruises/content";
@@ -70,7 +71,7 @@ export default async function HomePage() {
        с ним баннер подписывал «Теплоход «Кронштадт»» под снимком деревянного терема. Судно без обложки в баннер не идёт. */
     ...[...ships.values()]
       .filter((s) => !featuredIds.has(s.id) && (inSale[s.id] ?? 0) > 0)
-      .map((s) => ({ ship: s, photo: shipCover(s.id).photo }))
+      .map((s) => ({ ship: s, photo: shipCover(s.id).photo || (IS_LAVOYAGE || IS_COMBINED ? s.photo : undefined) }))
       .filter((x): x is { ship: typeof x.ship; photo: string } => !!x.photo)
       .sort((a, b) => inSale[b.ship.id] - inSale[a.ship.id]),
   ];
@@ -79,11 +80,16 @@ export default async function HomePage() {
     /* Подпись ведёт в выдачу с фильтром по этому судну (как выбор в «Теплоходе» под поиском), а не на страницу судна. */
     return { src: photo, alt: caption, caption, stars: ship.stars, href: `/kruizy?teplohod=${ship.id}` };
   });
-  const heroStart = Math.floor(Math.random() * heroImages.length);
+  const fallbackPhoto = heroImages[0]?.src || "/assets/img/hero3.jpg";
+  const heroStart = Math.floor(Math.random() * Math.max(1, heroImages.length));
+  const seaFound = catalog.search({ fromDay: today, minFree: 1, sea: true, limit: 1 });
+  const seaShip = seaFound.items?.[0]?.ship ? ships.get(seaFound.items[0].ship.id) : undefined;
+  const seaPhoto = seaShip?.photo || fallbackPhoto;
+  const journeyPhotos = [0, 1, 2].map((i) => heroImages[i % Math.max(1, heroImages.length)]?.src || fallbackPhoto);
   const journeys = [
-    { title: "На несколько дней", period: "2–4 дня", from: 2, to: 4, photo: FEATURED_SHIPS[0].photo },
-    { title: "На неделю", period: "5–7 дней", from: 5, to: 7, photo: FEATURED_SHIPS[1].photo },
-    { title: "До двух недель", period: "8–14 дней", from: 8, to: 14, photo: FEATURED_SHIPS[2].photo },
+    { title: "На несколько дней", period: "2–4 дня", from: 2, to: 4, photo: journeyPhotos[0] },
+    { title: "На неделю", period: "5–7 дней", from: 5, to: 7, photo: journeyPhotos[1] },
+    { title: "До двух недель", period: "8–14 дней", from: 8, to: 14, photo: journeyPhotos[2] },
   ].map((j) => ({ ...j, result: catalog.search({ fromDay: today, minFree: 1, daysMin: j.from, daysMax: j.to, limit: 1 }) })).filter((j) => j.result.count > 0);
 
   /* Мозаика направлений: реки и города по числу заездов; у каждого своё фото (ближайший заезд, судно не повторяется). */
@@ -145,7 +151,7 @@ export default async function HomePage() {
                   sizes="(max-width: 700px) 50vw, 280px"
                 />
               ))}
-              <PhotoTile variant="promo" href="/morskie-kruizy" photo={FEATURED_SHIPS[3].photo} title="Морские круизы" sub="Лайнеры по морям мира" label="Выбрать лайнер" sizes="(max-width: 700px) 50vw, 280px" />
+              <PhotoTile variant="promo" href="/morskie-kruizy" photo={seaPhoto} title="Морские круизы" sub="Лайнеры по морям мира" label="Выбрать лайнер" sizes="(max-width: 700px) 50vw, 280px" />
             </nav>
             <HomeOffers catalog={catalog} today={today} offersToday={offersToday} />
             {destinations.length > 0 && (

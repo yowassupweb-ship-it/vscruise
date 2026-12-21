@@ -48,6 +48,8 @@ export type Excursion = {
 
 export type Port = {
   place: string;
+  /** Календарная дата стоянки (YYYY-MM-DD), если API отдаёт её без времени. */
+  date?: string;
   arrival: string | null;
   departure: string | null;
   timeHidden: boolean;
@@ -130,6 +132,8 @@ export type CruiseDetails = {
   important: string[];
   /** Схема палуб: SVG круиза или судна и картинка PNG судна. */
   deckScheme: { svg: string | null; image: string | null } | null;
+  /** Пояснение под заголовком кают, если источник не передаёт их описания и фото. */
+  cabinsNote?: string | null;
 };
 
 /* ---------- Очистка текста ---------- */

@@ -33,7 +33,7 @@
      (у героя своя подпись, вшитая в картинку). На мобильном добавляем место
      снизу под фиксированный нижний бар с разделами, чтобы он не перекрывал
      подвал. */
-  body{ padding-top:calc(var(--sp-68) + var(--topbar-h)); }
+  body{ padding-top:var(--sp-68); }
 
   /* Шапка и нижнее меню — органы управления, а не текст. Раньше это было
      только под мобильным брейкпоинтом (там при долгом нажатии подписи
@@ -162,7 +162,7 @@
     right:0;
     /* Пилюля стоит внутри полосы с тем же зазором сверху и снизу, что и
        после прокрутки, — хедеру не нужно никуда ехать. */
-    height:calc(var(--bar-h) + var(--hdr-top) * 2 + var(--topbar-offset));
+    height:calc(var(--bar-h) + var(--hdr-top) * 2);
     z-index:199;
     background:var(--chrome);
     /* Прозрачность задаёт Header.tsx по положению скролла (от 0 на пороге
@@ -178,7 +178,7 @@
      прозрачность полосы и тени — свойства, которые не трогают раскладку. */
   :root{ --hdr-top:var(--sp-4); }
   .header{
-    top:calc(var(--hdr-top) + var(--topbar-offset));
+    top:var(--hdr-top);
   }
   /* Тени и полоса — быстрым переходом: на 0.4 с тень «доползала» уже
      после того, как контент начал заезжать под хедер. */
@@ -453,95 +453,6 @@
     border-radius:var(--r-pill);
     padding:0 var(--sp-20) 0 var(--sp-16);
     justify-content:flex-start;
-  }
-
-  /* ---------- Верхняя полоса: переключатель сайтов ----------
-     Тонкая полоса над хедером: «Для туристов» (vs-travel.ru), «Для школьников»
-     и «Для предприятий». Активный пункт — текущий раздел
-     (по адресу, см. Header.tsx). Видна, только пока хедер стоит сплошной полосой на всю
-     ширину — наверху страницы на десктопе; на телефоне её нет.
-
-     Полоса лежит в потоке документа (absolute, а не fixed) и уезжает
-     вместе со страницей. Фиксированный хедер при этом не прыгает: его top
-     и высота полосы под ним считаются от --topbar-offset (Header.tsx
-     выставляет max(0, высота полосы − scrollY)), поэтому хедер плавно
-     «подъезжает» к краю следом за прокруткой, без анимации top и без
-     transform (он выключил бы стекло). До гидратации действует значение
-     по умолчанию — полная высота полосы, скачка при загрузке нет. */
-  :root{ --topbar-h:0px; --topbar-offset:0px; }
-  @media (min-width:561px){
-    :root{ --topbar-h:var(--sp-30); --topbar-offset:var(--topbar-h); }
-  }
-  .topbar{
-    position:absolute;
-    top:0;
-    left:0;
-    right:0;
-    height:var(--topbar-h);
-    /* Выше полосы хедера (199) и самого хедера (200): полоса и хедер
-       не перекрываются, но стеклянная заливка под ними тянется от верха. */
-    z-index:201;
-    display:none;
-    /* между --chrome-800 и серым хедера: темнее хедера, но мягче */
-    background:color-mix(in srgb, var(--chrome-800) 45%, var(--chrome-500));
-    color:var(--white);
-    font-family:var(--font-body),-apple-system,BlinkMacSystemFont,sans-serif;
-    -webkit-user-select:none;
-    user-select:none;
-  }
-  @media (min-width:561px){
-    .topbar{ display:block; }
-  }
-  .topbar__in{
-    height:100%;
-    max-width:calc(var(--u) * 440);
-    margin:0 auto;
-    padding:0 var(--sp-20);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:var(--sp-2);
-  }
-  /* «На основной сайт» — возврат на vs-travel.ru, у левого края контента
-     страницы. К логотипу не привязан: пилюля с лого центрирована, и её край
-     ездит вслед за шириной ленты разделов, а ссылка должна стоять на месте. */
-  .topbar .topbar__back{
-    position:absolute;
-    top:50%;
-    left:max(var(--sp-16), calc((100% - var(--container)) / 2 + var(--sp-16)));
-    transform:translateY(-50%);
-    gap:var(--sp-6);
-    padding-left:var(--sp-8);
-  }
-  .topbar__item{
-    display:inline-flex;
-    align-items:center;
-    height:var(--sp-24);
-    padding:0 var(--sp-12);
-    border-radius:var(--r-pill);
-    color:rgba(255,255,255,0.78);
-    font-size:var(--fs-12);
-    font-weight:500;
-    line-height:1;
-    white-space:nowrap;
-    text-decoration:none;
-    transition:background-color var(--dur-base) var(--ease), color var(--dur-base) var(--ease);
-  }
-  @media (hover:hover){
-    a.topbar__item:hover{ background:rgba(255,255,255,0.14); color:var(--white); }
-  }
-  .topbar__item:focus-visible{ outline:var(--bw-2) solid var(--white); outline-offset:calc(var(--sp-2) * -1); }
-  /* Текущий раздел — белая рамка, наведения нет. Рамка внутренней тенью,
-     а не border: размер пункта не меняется. */
-  html:not([data-site="school"]) .topbar__item[data-site="corp"],
-  html:not([data-site="school"]) .topbar__item[data-site="corp"]:hover,
-  html[data-site="school"] .topbar__item[data-site="school"],
-  html[data-site="school"] .topbar__item[data-site="school"]:hover{
-    background:transparent;
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,0.7);
-    color:var(--white);
-    font-weight:700;
-    cursor:default;
   }
 
   /* ======================= АДАПТАЦИЯ ======================= */

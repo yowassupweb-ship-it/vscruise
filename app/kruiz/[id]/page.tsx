@@ -7,7 +7,7 @@ import FavButton from "@/components/Favorites/FavButton";
 import CruiseMobileAction from "@/components/cruise/CruiseMobileAction";
 import CruiseGallery, { type GalleryImage } from "@/components/cruise/CruiseGallery";
 import CruisePhoto from "@/components/cruise/CruisePhoto";
-import CruiseProgram from "@/components/cruise/CruiseProgram";
+import CruiseProgram, { isSeaDay } from "@/components/cruise/CruiseProgram";
 import { CruiseInclusions, CruiseOffers } from "@/components/cruise/CruiseTerms";
 import CruiseTabs from "@/components/cruise/CruiseTabs";
 import Disclosure from "@/components/cruise/Disclosure";
@@ -23,7 +23,7 @@ import { notFound } from "next/navigation";
 import LeadForm from "@/components/cruise/LeadForm";
 import CruiseLeadButton from "@/components/cruise/CruiseLeadButton";
 import type { CruiseLeadContext } from "@/lib/cruiseLead";
-import { fetchCruiseDetails } from "@/lib/cruises/api";
+import { getCruiseDetails } from "@/lib/cruises/details";
 import { CANCELLATION_FAQ } from "@/lib/cruises/content";
 import Stars from "@/components/cruise/Stars";
 import { cabinsText, daysText, dateRu, plural, dateRange, endDate, rub, rubPerPerson } from "@/lib/cruises/format";
@@ -74,12 +74,12 @@ export default async function CruisePage({ params }: Props) {
   const found = await load((await params).id);
   if (!found) notFound();
   const { id, item: c } = found;
-  const details = await fetchCruiseDetails(id, c.ship?.id);
+  const details = await getCruiseDetails(id, c.ship?.id);
   const end = endDate(c.start, c.days);
   const name = title(c);
   const vessel = c.sea ? "Лайнер" : "Теплоход";
   const ship = details?.ship ?? null;
-  const itinerary = details?.ports.map((s) => s.place).filter(Boolean);
+  const itinerary = details?.ports.filter((s) => s.place && !isSeaDay(s.place)).map((s) => s.place);
   const stops = itinerary?.length ? itinerary : c.route.split(/\s+[–—-]\s+/).filter(Boolean);
   const catalog = await getCatalog();
   /* Другие даты того же судна и маршрута: всё расписание с сегодняшнего дня, а не только после открытого заезда.
@@ -278,7 +278,7 @@ export default async function CruisePage({ params }: Props) {
           ...(hasCabins ? [{ id: "cr-cabins", label: accommodationTitle, content: (
             <section aria-labelledby="cr-cabins-title">
               <h2 id="cr-cabins-title">{accommodationTitle}</h2>
-              <CruiseCabins cabins={cabins} lead={lead} />
+              <CruiseCabins cabins={cabins} lead={lead} note={details?.cabinsNote} />
               {details?.dues && (details.dues.port || details.dues.service || details.dues.fuel) ? (
                 <p className="cp-dues">
                   Сборы: {[details.dues.port && `портовый ${rub(details.dues.port)}`, details.dues.service && `сервисный ${rub(details.dues.service)}`, details.dues.fuel && `топливный ${rub(details.dues.fuel)}`].filter(Boolean).join(", ")}.

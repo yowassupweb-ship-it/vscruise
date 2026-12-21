@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useId, useState } from "react";
 
 import photoAssets from "@/lib/cruises/photo-assets.json";
+import { withBasePath } from "@/lib/basePath";
+import { skipImageOptimizer } from "@/lib/cruises/photo";
 import { Collapse } from "./Disclosure";
 
 const resolved: Record<string, string> = photoAssets;
@@ -23,13 +25,16 @@ export default function PhotoSet({ photos, label, variant = "strip" }: { photos:
   const list = photos.filter((src) => !broken.has(src));
   if (!list.length) return null;
 
-  const tile = (src: string, index: number, eager = false) => (
+  const tile = (src: string, index: number, eager = false) => {
+    const url = (() => { const u = resolved[src] || src; return u.startsWith("/") ? withBasePath(u) : u; })();
+    return (
     <Image
-      src={resolved[src] || src}
+      src={url}
       alt={`${label}${list.length > 1 ? `, фото ${index + 1}` : ""}`}
       fill
       sizes={variant === "mosaic" ? (index === 0 ? "(max-width: 960px) 100vw, 560px" : "(max-width: 560px) 50vw, 190px") : "(max-width: 560px) 50vw, 160px"}
       quality={70}
+      unoptimized={skipImageOptimizer(url)}
       /* Вкладка с мозаикой скрыта, и «ленивые» картинки начали бы грузиться только после клика (фото с сервера
          Infoflot ресайзятся при первом показе, это секунды). Видимые плитки грузим заранее, с низким приоритетом,
          чтобы не мешать основной галерее; пока фото не пришло, на плитке заглушка-шиммер (page.css). */
@@ -37,7 +42,8 @@ export default function PhotoSet({ photos, label, variant = "strip" }: { photos:
       fetchPriority={index === 0 && eager ? "high" : variant === "mosaic" ? "low" : "auto"}
       onError={() => setBroken((prev) => new Set(prev).add(src))}
     />
-  );
+    );
+  };
 
   if (variant === "strip" || list.length <= FIRST + 1) {
     return (

@@ -12,6 +12,7 @@
 set -euo pipefail
 HOST="${1:?usage: push.sh user@host [project-dir]}"
 SRC="${2:-.}"
+SOURCE="${CRUISE_SOURCE:-${NEXT_PUBLIC_CRUISE_SOURCE:-infoflot}}"
 cd "$SRC"
 [ -f .next/standalone/server.js ] || { echo "нет .next/standalone: сначала npm run build"; exit 1; }
 
@@ -31,24 +32,46 @@ mkdir -p "$STAGE/lib" "$STAGE/data"
 cp -a scripts "$STAGE/scripts"
 cp -a lib/lightspeed "$STAGE/lib/lightspeed"
 cp data/cruises.json "$STAGE/data/cruises.json"
+# ЛаВояж/combined: карточки круизов лежат чанками в data/lavoyage/details (128 файлов).
+if [ "$SOURCE" != "infoflot" ] && [ -d data/lavoyage/details ]; then
+  mkdir -p "$STAGE/data/lavoyage"
+  cp -a data/lavoyage/details "$STAGE/data/lavoyage/details"
+fi
 
 STAMP="$(date +%Y%m%d-%H%M%S)"
 tar -czf - -C "$STAGE" . | ssh "$HOST" "mkdir -p /var/www/site-cruise/releases/$STAMP && tar -xzf - -C /var/www/site-cruise/releases/$STAMP --no-same-owner"
-ssh "$HOST" "bash -s" <<REMOTE
+ssh "$HOST" "SOURCE='$SOURCE' STAMP='$STAMP' bash -s" <<'REMOTE'
 set -euo pipefail
 cd /var/www/site-cruise
+if [ "$SOURCE" = "lavoyage" ] || [ "$SOURCE" = "combined" ]; then
+  mkdir -p /var/lib/site-cruise/lavoyage/details /var/lib/site-cruise/lightspeed-lavoyage
+  if [ -d releases/$STAMP/data/lavoyage/details ]; then
+    cp -a releases/$STAMP/data/lavoyage/details/. /var/lib/site-cruise/lavoyage/details/
+  fi
+  chown -R www-data:www-data /var/lib/site-cruise/lavoyage /var/lib/site-cruise/lightspeed-lavoyage
+  mkdir -p /etc/systemd/system/site-cruise.service.d
+  cat > /etc/systemd/system/site-cruise.service.d/10-lavoyage.conf <<EOF
+[Service]
+Environment=CRUISE_SOURCE=$SOURCE
+Environment=LAVOYAGE_DETAILS_FILE=/var/lib/site-cruise/lavoyage/details.json
+Environment=LIGHTSPEED_DIR=/var/lib/site-cruise/lightspeed-lavoyage
+EOF
+  systemctl daemon-reload
+  # Автообновлятор каталога тянет Infoflot и не должен перетирать витрину ЛаВояж.
+  systemctl disable --now cruise-refresh.timer 2>/dev/null || true
+fi
 chown -R www-data:www-data releases/$STAMP
-PREV=\$(readlink current || true)
+PREV=$(readlink current || true)
 ln -sfn releases/$STAMP current.new && mv -T current.new current
 systemctl restart site-cruise
 ok=0
-for _ in \$(seq 1 30); do
-  [ "\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3006/api/health)" = 200 ] && { ok=1; break; }
+for _ in $(seq 1 30); do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3006/api/health)" = 200 ] && { ok=1; break; }
   sleep 1
 done
-if [ "\$ok" != 1 ]; then
-  echo "сайт не ответил 200, откат на \$PREV"
-  [ -n "\$PREV" ] && { ln -sfn "\$PREV" current.new && mv -T current.new current && systemctl restart site-cruise; }
+if [ "$ok" != 1 ]; then
+  echo "сайт не ответил 200, откат на $PREV"
+  [ -n "$PREV" ] && { ln -sfn "$PREV" current.new && mv -T current.new current && systemctl restart site-cruise; }
   exit 1
 fi
 echo "релиз $STAMP выложен"

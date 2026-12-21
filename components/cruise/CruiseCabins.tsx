@@ -5,6 +5,7 @@ import type { CruiseLeadContext } from "@/lib/cruiseLead";
 import CruiseLeadButton from "./CruiseLeadButton";
 import CruiseGallery from "./CruiseGallery";
 import CabinPanels from "./CabinPanels";
+import { withBasePath } from "@/lib/basePath";
 
 /* Категории кают: фото-«пачка», название, короткое описание, значки с фактами, цена (со скидкой, если есть).
    Факты из текста (номера кают, площадь, вместимость) вынимаем в значки, несколько удобств тоже значками,
@@ -77,10 +78,12 @@ function splitText(text: string[]) {
 }
 
 /* Кнопка «Отправить заявку» открывает форму для категории, номер свободной каюты — для конкретной каюты. */
-export default function CruiseCabins({ cabins, lead: cruiseLead }: { cabins: CabinCategory[]; lead: Omit<CruiseLeadContext, "level"> }) {
+export default function CruiseCabins({ cabins, lead: cruiseLead, note }: { cabins: CabinCategory[]; lead: Omit<CruiseLeadContext, "level">; note?: string | null }) {
   if (!cabins.length) return null;
   const orderedCabins = cabins.toSorted((a, b) => Number(a.soldOut) - Number(b.soldOut));
   return (
+    <>
+    {note && <p className="cp-cabins__note">{note}</p>}
     <ul className="cp-cabins">
       {orderedCabins.map((k) => {
         const title = k.hotel && /^\d+[-‑]местное$/iu.test(k.name) ? `${k.name} размещение` : k.name;
@@ -119,7 +122,7 @@ export default function CruiseCabins({ cabins, lead: cruiseLead }: { cabins: Cab
                   {shown.map(({ label, name }) => (
                     <li key={label} title={name !== label ? name : undefined}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {k.serviceIcons[name] && <img src={k.serviceIcons[name]} alt="" width={18} height={18} loading="lazy" decoding="async" />}
+                      {k.serviceIcons[name] && <img src={k.serviceIcons[name].startsWith("/") ? withBasePath(k.serviceIcons[name]) : k.serviceIcons[name]} alt="" width={18} height={18} loading="lazy" decoding="async" />}
                       {label}
                     </li>
                   ))}
@@ -177,5 +180,6 @@ export default function CruiseCabins({ cabins, lead: cruiseLead }: { cabins: Cab
         );
       })}
     </ul>
+    </>
   );
 }

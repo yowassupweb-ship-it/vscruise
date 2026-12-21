@@ -5,6 +5,7 @@ import { Suspense, useEffect, useRef } from "react";
 
 import HeaderFav from "@/components/Favorites/HeaderFav";
 import { CONTACTS } from "@/lib/site";
+import { withBasePath } from "@/lib/basePath";
 import Logo from "./Logo";
 import NavTabs, { NavTabsFallback } from "./NavTabs";
 
@@ -27,25 +28,19 @@ import NavTabs, { NavTabsFallback } from "./NavTabs";
    оригинала. */
 const SCROLL_THRESHOLD = 64;
 
-/* Порог с учётом верхней полосы: страница отступает от верха на
-   68 px + высоту полосы, а хедер остаётся сплошным, пока этот отступ не
-   уехал под него. Иначе между 64 px и полным отступом под прозрачным
-   стеклом виден пустой фон страницы. На телефоне полосы нет (display:none,
-   высота 0). */
+/* Порог, после которого полоса под хедером полностью гаснет. */
 export function scrollThreshold(): number {
-  const topbar = document.querySelector<HTMLElement>(".topbar");
-  return SCROLL_THRESHOLD + (topbar?.offsetHeight ?? 0);
+  return SCROLL_THRESHOLD;
 }
 
 /* Телефон — линейный значок из набора иконок (phone-line.png, серый);
    на сером стекле хедера выводится белым через CSS (.bar__phone img). */
 const PhoneIcon = () => (
   // eslint-disable-next-line @next/next/no-img-element
-  <img className="phone-ico" src="/assets/icons/phone-line.png" alt="" width={24} height={24} />
+  <img className="phone-ico" src={withBasePath("/assets/icons/phone-line.png")} alt="" width={24} height={24} />
 );
 
 export default function Header() {
-  const topbarRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const bottomScrollRef = useRef<HTMLDivElement>(null);
@@ -69,26 +64,6 @@ export default function Header() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  /* ---- Верхняя полоса уезжает вместе со страницей, а хедер подъезжает к
-     краю следом: --topbar-offset = max(0, высота полосы − scrollY).
-     На телефоне полосы нет, смещение 0 (см. header.css). ---- */
-  useEffect(() => {
-    const root = document.documentElement;
-    const desktop = window.matchMedia("(min-width: 561px)");
-    const update = () => {
-      const h = desktop.matches ? topbarRef.current?.offsetHeight ?? 0 : 0;
-      root.style.setProperty("--topbar-offset", `${Math.max(0, h - window.scrollY)}px`);
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    desktop.addEventListener("change", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      desktop.removeEventListener("change", update);
-      root.style.removeProperty("--topbar-offset");
-    };
   }, []);
 
   /* ---- Вертикальное колесо крутит горизонтальную ленту разделов ----
@@ -190,18 +165,6 @@ export default function Header() {
           />
         </filter>
       </svg>
-
-      {/* Переключатель сайтов компании — тонкая полоса над хедером, видна
-          только на десктопе, пока хедер стоит полосой на всю ширину.
-          Активный пункт — текущий сайт (html[data-site], см. header.css). */}
-      <div className="topbar" ref={topbarRef}>
-        <a className="topbar__item topbar__back" href="https://vs-travel.ru">
-          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
-            <path d="M10 3 5 8l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          На основной сайт
-        </a>
-      </div>
 
       {/* Полоса под хедером: наверху страницы она сплошная от края до
           края, при прокрутке гаснет. Отдельным слоем, потому что сам

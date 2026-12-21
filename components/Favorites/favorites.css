@@ -175,13 +175,15 @@
   width: var(--sp-22);
   height: var(--sp-22);
   background-color: currentColor;
-  -webkit-mask: url(/assets/icons/heart-line.png) center / contain no-repeat;
-  mask: url(/assets/icons/heart-line.png) center / contain no-repeat;
+  --heart-line: url(/assets/icons/heart-line.png);
+  --heart-fill: url(/assets/icons/heart-fill.png);
+  -webkit-mask: var(--heart-line) center / contain no-repeat;
+  mask: var(--heart-line) center / contain no-repeat;
 }
 
 .hdr-fav.has-items .hdr-heart {
-  -webkit-mask-image: url(/assets/icons/heart-fill.png);
-  mask-image: url(/assets/icons/heart-fill.png);
+  -webkit-mask-image: var(--heart-fill);
+  mask-image: var(--heart-fill);
 }
 
 .hdr-fav__count {

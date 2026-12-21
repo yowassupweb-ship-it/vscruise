@@ -20,6 +20,8 @@ import { catalogSeoState, indexNowSettings, submitIndexNow } from './seo-state.m
 
 const gz = promisify(gzip);
 const OUT = process.env.LIGHTSPEED_DIR || process.env.LIGHTSPEED_OUT || 'public/assets/data';
+const INPUT = process.env.LIGHTSPEED_INPUT || 'data/cruises.json';
+const SOURCE = process.env.LIGHTSPEED_SOURCE || 'infoflot';
 const sha8 = (s) => createHash('sha256').update(s).digest('hex').slice(0, 8);
 
 async function atomic(file, data) {
@@ -28,7 +30,7 @@ async function atomic(file, data) {
   await rename(tmp, file);
 }
 
-const src = JSON.parse(await readFile('data/cruises.json', 'utf8'));
+const src = JSON.parse(await readFile(INPUT, 'utf8'));
 const cruises = src.cruises.filter((c) => c.start && c.price > 0);
 if (!cruises.length) throw new Error('пустой каталог — публиковать нельзя');
 
@@ -36,7 +38,7 @@ const { manifest, shards } = buildCatalog(cruises);
 
 /* Фото теплохода: если файл уже скачан (scripts/infoflot/photos.mjs) - ссылаемся на свой, иначе остаётся адрес Infoflot. */
 for (const ship of manifest.dict.ships) {
-  if (!ship.photo) continue;
+  if (!ship.photo || SOURCE === 'lavoyage') continue;
   const name = localName(ship.photo);
   if (existsSync(path.join(SHIPS_DIR, name))) ship.photo = `/assets/ships/${name}`;
 }
@@ -86,7 +88,7 @@ const seo = await catalogSeoState({
 await atomic(seoFile, JSON.stringify(seo));
 await atomic(path.join(OUT, 'lightspeed-latest.json'), JSON.stringify({
   v: index.v, indexFile: `lightspeed-${indexSha}.json`, catalogFile: `catalog-${catSha}.json`,
-  generated: manifest.generated, total: cruises.length, hints: index.labels.length, source: 'infoflot',
+  generated: manifest.generated, total: cruises.length, hints: index.labels.length, source: SOURCE,
 }));
 if (notifications && seo.pending.length) {
   seo.pending = await submitIndexNow(notifications, seo.pending);

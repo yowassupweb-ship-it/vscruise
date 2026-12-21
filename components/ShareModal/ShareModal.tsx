@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { onOpenShareModal, type ShareTarget } from "@/lib/shareModal";
+import { withBasePath } from "@/lib/basePath";
 
 /* Окно «Поделиться»: ВКонтакте, Одноклассники, МАКС, Телеграм, почта,
    копирование ссылки. Одно на весь сайт, открывается по CustomEvent
@@ -25,12 +26,12 @@ type Tile = {
 const enc = encodeURIComponent;
 
 const TILES: Tile[] = [
-  { id: "vk", label: "ВКонтакте", img: "/assets/icons/apps/vk.png", href: (u, t) => `https://vk.com/share.php?url=${enc(u)}&title=${enc(t)}` },
-  { id: "ok", label: "Одноклассники", img: "/assets/icons/apps/ok.png", href: (u, t) => `https://connect.ok.ru/offer?url=${enc(u)}&title=${enc(t)}` },
-  { id: "max", label: "МАКС", img: "/assets/icons/apps/max.png", copyOnly: true },
-  { id: "tg", label: "Телеграм", img: "/assets/icons/apps/tg.png", href: (u, t) => `https://t.me/share/url?url=${enc(u)}&text=${enc(t)}` },
-  { id: "mail", label: "На почту", img: "/assets/icons/apps/mail.png", href: (u, t) => `mailto:?subject=${enc(t)}&body=${enc(`${t}\n${u}`)}` },
-  { id: "copy", label: "Копировать ссылку", img: "/assets/icons/apps/link.png", copyOnly: true },
+  { id: "vk", label: "ВКонтакте", img: withBasePath("/assets/icons/apps/vk.png"), href: (u, t) => `https://vk.com/share.php?url=${enc(u)}&title=${enc(t)}` },
+  { id: "ok", label: "Одноклассники", img: withBasePath("/assets/icons/apps/ok.png"), href: (u, t) => `https://connect.ok.ru/offer?url=${enc(u)}&title=${enc(t)}` },
+  { id: "max", label: "МАКС", img: withBasePath("/assets/icons/apps/max.png"), copyOnly: true },
+  { id: "tg", label: "Телеграм", img: withBasePath("/assets/icons/apps/tg.png"), href: (u, t) => `https://t.me/share/url?url=${enc(u)}&text=${enc(t)}` },
+  { id: "mail", label: "На почту", img: withBasePath("/assets/icons/apps/mail.png"), href: (u, t) => `mailto:?subject=${enc(t)}&body=${enc(`${t}\n${u}`)}` },
+  { id: "copy", label: "Копировать ссылку", img: withBasePath("/assets/icons/apps/link.png"), copyOnly: true },
 ];
 
 async function copy(text: string): Promise<boolean> {

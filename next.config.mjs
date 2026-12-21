@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
+const basePath = process.env.NEXT_BASE_PATH || process.env.NEXT_PUBLIC_BASE_PATH || "";
 const nextConfig = {
+  ...(basePath ? { basePath } : {}),
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   reactStrictMode: true,
   devIndicators: false,
   outputFileTracingRoot: process.cwd(),
@@ -25,6 +28,7 @@ const nextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "booking.infoflot.com", pathname: "/Uploads/**" },
       { protocol: "https", hostname: "old.infoflot.com", pathname: "/Uploads/**" },
+      { protocol: "https", hostname: "lavoyage.ru", pathname: "/**" },
     ],
   },
   async headers() {

@@ -14,6 +14,7 @@ export type Filters = {
   river: number[];
   ship: number[];
   point: number[];
+  operator: number[];
   promotion?: number[];
   sort: Sort;
   page: number;
@@ -33,11 +34,11 @@ export const SORTS = [
 export type Sort = (typeof SORTS)[number]["value"];
 const isSort = (v: string | undefined): v is Sort => SORTS.some((s) => s.value === v);
 
-export const EMPTY: Filters = { city: [], river: [], ship: [], point: [], promotion: [], sort: "date", page: 1 };
+export const EMPTY: Filters = { city: [], river: [], ship: [], point: [], operator: [], promotion: [], sort: "date", page: 1 };
 export const PAGE_SIZE = 24;
 export const MIN_CRUISE_DAYS = 1;
 export const MAX_CRUISE_DAYS = 60;
-export const CATALOG_QUERY_PARAMS = ["ot", "do", "dn_ot", "dn_do", "cena_do", "marshrut", "sudno", "gorod", "reka", "teplohod", "port", "akciya", "sort", "q", "view"];
+export const CATALOG_QUERY_PARAMS = ["ot", "do", "dn_ot", "dn_do", "cena_do", "marshrut", "sudno", "gorod", "reka", "teplohod", "port", "operator", "akciya", "sort", "q", "view"];
 
 export function filterError(f: Filters): string | null {
   if (f.from && f.to && f.from > f.to) return "Дата окончания периода должна быть не раньше даты начала.";
@@ -81,6 +82,7 @@ export function fromParams(p: Params | URLSearchParams): Filters {
     river: ids(get("reka")),
     ship: ids(get("teplohod")),
     point: ids(get("port")),
+    operator: ids(get("operator")),
     promotion: ids(get("akciya")),
     sort: isSort(sort) ? sort : "date",
     page: Math.max(1, Math.floor(num(get("page")) ?? 1)),
@@ -106,6 +108,7 @@ export function toParams(f: Filters, preset: Partial<Filters> = {}): URLSearchPa
   put("reka", f.river, preset.river);
   put("teplohod", f.ship, preset.ship);
   put("port", f.point, preset.point);
+  put("operator", f.operator, preset.operator);
   put("akciya", f.promotion, preset.promotion);
   if (f.sort !== "date") q.set("sort", f.sort);
   return q;
@@ -127,6 +130,7 @@ export function toQuery(f: Filters, today: string) {
     river: f.river,
     ship: f.ship,
     point: f.point,
+    operator: f.operator,
     promotion: f.promotion,
     promotionDate: promotionDate(),
     sort: f.sort,
@@ -150,5 +154,6 @@ export function withPreset(f: Filters, preset: Partial<Filters>): Filters {
     river: f.river.length ? f.river : preset.river ?? [],
     ship: f.ship.length ? f.ship : preset.ship ?? [],
     point: f.point.length ? f.point : preset.point ?? [],
+    operator: f.operator.length ? f.operator : preset.operator ?? [],
   };
 }

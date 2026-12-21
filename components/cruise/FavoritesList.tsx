@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { withBasePath } from "@/lib/basePath";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 
@@ -78,13 +79,13 @@ export default function FavoritesList() {
                 <button type="button" className="favpage__act" onClick={() => openShareModal({
                   url: favoritesShareUrl(availableIds), title: "Подборка круизов «Вокруг света»",
                 })}>
-                  <img src="/assets/icons/share-3d.png" alt="" width={20} height={20} />
+                  <img src={withBasePath("/assets/icons/share-3d.png")} alt="" width={20} height={20} />
                   Поделиться
                 </button>
                 <button type="button" className="favpage__act favpage__act--danger" onClick={() => {
                   if (window.confirm("Очистить избранное?")) clearFavorites();
                 }}>
-                  <img src="/assets/icons/reset.png" alt="" width={12} height={12} />
+                  <img src={withBasePath("/assets/icons/reset.png")} alt="" width={12} height={12} />
                   Очистить все
                 </button>
               </>
@@ -108,7 +109,7 @@ export default function FavoritesList() {
             <div className="favpage__notice favpage__empty">
               {shared ? "Круизы из этой подборки больше не продаются." : (
                 <>
-                  <img className="favpage__empty-img" src="/assets/icons/big-heart.png" alt="" width={200} height={175} />
+                  <img className="favpage__empty-img" src={withBasePath("/assets/icons/big-heart.png")} alt="" width={200} height={175} />
                   <strong className="favpage__empty-title">Здесь пока пусто</strong>
                   <span className="favpage__empty-text">Отмечайте понравившиеся круизы сердечком на фото — они сохранятся в этом браузере. Подборкой можно поделиться одной ссылкой.</span>
                 </>

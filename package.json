@@ -8,6 +8,8 @@
     "start": "next start -p 3006",
     "typecheck": "tsc --noEmit",
     "infoflot:fetch": "node scripts/infoflot/fetch.mjs",
+    "lavoyage:fetch": "node scripts/lavoyage/fetch.mjs",
+    "lavoyage:fill": "node scripts/lavoyage/fill.mjs",
     "lightspeed:build": "node scripts/lightspeed/build.mjs",
     "lightspeed:bench": "node scripts/lightspeed/bench.mjs",
     "prebuild": "node scripts/prebuild.mjs",

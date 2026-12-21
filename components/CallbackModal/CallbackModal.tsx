@@ -11,6 +11,7 @@ import { isLeadEmail } from "@/lib/leadEmail";
 import MaskedInput from "@/components/ui/MaskedInput";
 import { PHONE_MASK, formatPhone, isPhoneComplete } from "@/lib/phoneMask";
 import { submitLead } from "@/lib/submitLead";
+import { withBasePath } from "@/lib/basePath";
 
 /* Модалка заявки — одна на весь сайт, открывается по CustomEvent
    (lib/callbackModal.ts) из кнопок «Отправить заявку»/«Отправить
@@ -157,7 +158,7 @@ function CallbackRequest({ inline = false }: { inline?: boolean }) {
   const content = submitted ? (
         <div className="cbm__done" role="status">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="cbm__done-icon" src="/assets/icons/success.png" alt="" width={120} height={120} />
+          <img className="cbm__done-icon" src={withBasePath("/assets/icons/success.png")} alt="" width={120} height={120} />
           <h3 className="cbm__done-title">Заявка принята</h3>
           <p className="cbm__done-text">
             {tour && tourAttached

@@ -2,15 +2,15 @@ import type { CSSProperties } from "react";
 
 import { dateRu } from "@/lib/cruises/format";
 import type { Port } from "@/lib/cruises/api";
-import { PortTime } from "./CruiseProgram";
+import { isSeaDay, PortTime } from "./CruiseProgram";
 
 /* Остановок в ряду «змейки». Нечётные ряды идут справа налево, на краю линия делает поворот и спускается
    к следующему ряду. На телефоне (до 720 px) маршрут вертикальным списком, см. page.css. */
 const COLS = 4;
 
 export default function RouteOverview({ stops, ports, mapUrl }: { stops: string[]; ports?: Port[]; mapUrl?: string }) {
-  const itinerary = ports?.filter(({ place }) => place);
-  const route = itinerary?.length ? itinerary : stops.map((place) => ({ place, arrival: null, departure: null, timeHidden: true }));
+  const itinerary = ports?.filter(({ place }) => place && !isSeaDay(place));
+  const route: Port[] = itinerary?.length ? itinerary : stops.map((place) => ({ place, arrival: null, departure: null, timeHidden: true, program: [], photos: [], excursions: [] }));
   if (!route.length && !mapUrl) return null;
   const cols = Math.min(COLS, route.length);
 
@@ -20,7 +20,7 @@ export default function RouteOverview({ stops, ports, mapUrl }: { stops: string[
       {route.length > 0 && <div className="route-overview__card">
         <ol className="route-overview__stops" style={{ "--cols": cols } as CSSProperties}>
           {route.map((port, index) => {
-            const date = (port.arrival ?? port.departure)?.slice(0, 10);
+            const date = port.date ?? (port.arrival ?? port.departure)?.slice(0, 10);
             const label = index === 0 ? "Отправление" : index === route.length - 1 ? "Прибытие" : null;
             const row = Math.floor(index / cols);
             const pos = index % cols;

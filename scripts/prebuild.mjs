@@ -14,6 +14,12 @@ const run = (script) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
+if (process.env.CRUISE_SOURCE === 'lavoyage') {
+  console.log('[prebuild] источник — ЛаВояж: данные готовит scripts/lavoyage/fetch.mjs, собираем lightspeed');
+  run('scripts/lightspeed/build.mjs');
+  process.exit(0);
+}
+
 if (ageH > MAX_AGE_H) {
   if (process.env.INFOFLOT_KEY || existsSync('.env.local')) {
     console.log(`[prebuild] данные ${Number.isFinite(ageH) ? `старше ${MAX_AGE_H} ч` : 'отсутствуют'} - загружаем из Infoflot`);

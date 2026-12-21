@@ -1,4 +1,4 @@
-import { fetchCruiseDetails } from "@/lib/cruises/api";
+import { getCruiseDetails } from "@/lib/cruises/details";
 import { getCatalog } from "@/lib/cruises/server";
 
 /* Прогрев кэша страницы круиза. Подробности (программа, каюты, судно) берутся из Infoflot, это 1–8 секунд на первом
@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (running.has(id) || running.size >= MAX_PARALLEL) return new Response(null, { status: 204, headers });
   running.add(id);
   try {
-    await fetchCruiseDetails(id, item.ship?.id);
+    await getCruiseDetails(id, item.ship?.id);
   } finally {
     running.delete(id);
   }

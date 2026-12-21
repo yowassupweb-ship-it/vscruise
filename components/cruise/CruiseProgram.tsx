@@ -8,6 +8,10 @@ import ReadMore from "./ReadMore";
 
 const time = (iso: string | null) => (iso ? iso.slice(11, 16) : "");
 
+export const isSeaDay = (place: string) => /^в\s+море$/iu.test(place.trim());
+const hasTime = (port: Port) => !port.timeHidden && Boolean(port.arrival || port.departure);
+const hasDetails = (port: Port) => hasTime(port) || port.program.length > 0 || port.photos.length > 0 || port.excursions.length > 0;
+
 export function PortTime({ port }: { port: Pick<Port, "arrival" | "departure" | "timeHidden"> }) {
   const a = time(port.arrival), d = time(port.departure);
   if (port.timeHidden || (!a && !d)) return null;
@@ -104,7 +108,7 @@ export default function CruiseProgram({ ports, startDay }: { ports: Port[]; star
   });
   const days: { date: string | undefined; ports: Port[] }[] = [];
   for (const port of stops) {
-    const date = port.arrival?.slice(0, 10);
+    const date = port.date ?? port.arrival?.slice(0, 10) ?? port.departure?.slice(0, 10);
     const previous = days.at(-1);
     if (date && previous?.date === date) previous.ports.push(port);
     else days.push({ date, ports: [port] });
@@ -116,21 +120,31 @@ export default function CruiseProgram({ ports, startDay }: { ports: Port[]; star
         const number = date ? Math.round((Date.parse(`${date}T00:00:00Z`) - base) / 86_400_000) + 1 : 0;
         const day = number > 0 ? number : null;
         const places = [...new Set(visits.map(({ place }) => place).filter(Boolean))].join(" — ") || "Программа дня";
+        const summary = (
+          <>
+            <span className="cp-day__meta">
+              <span className="cp-day__no">{day ? `День ${day}` : `Этап ${index + 1}`}</span>
+              {date && <time dateTime={date}>{dateRu(date, false)}</time>}
+            </span>
+            <span className="cp-day__title">{places}</span>
+          </>
+        );
+        if (!visits.some(hasDetails)) {
+          return (
+            <li key={index} className="cp-day">
+              <div className="cp-day__card cp-day__card--static">
+                <div className="cp-day__head cp-day__head--static">{summary}</div>
+              </div>
+            </li>
+          );
+        }
         return (
           <li key={index} className="cp-day">
             <Disclosure
               className="cp-day__card"
               headClassName="cp-day__head"
               defaultOpen={index === 0}
-              summary={
-                <>
-                  <span className="cp-day__meta">
-                    <span className="cp-day__no">{day ? `День ${day}` : `Этап ${index + 1}`}</span>
-                    {date && <time dateTime={date}>{dateRu(date, false)}</time>}
-                  </span>
-                  <span className="cp-day__title">{places}</span>
-                </>
-              }
+              summary={summary}
             >
               <ol className="cp-day__body" aria-label="Остановки дня">
                 {visits.map((port, visit) => <PortVisit key={visit} port={port} />)}

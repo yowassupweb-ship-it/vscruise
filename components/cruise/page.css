@@ -551,6 +551,18 @@
   background: var(--brand-soft);
 }
 
+/* День без описания, времени и остановок с деталями (например, «В море»): строка не раскрывается. */
+.cp-day__head--static {
+  grid-template-columns: minmax(var(--sp-96), auto) minmax(0, 1fr);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .cp-day__head--static:hover {
+    background: transparent;
+  }
+}
+
 .cp-day__meta {
   display: grid;
   gap: var(--sp-2);
@@ -1243,6 +1255,14 @@
    Строка из трёх колонок: фото 3:2 (280), описание, цена (200) с линией-разделителем.
    Ведёт глаз цена. Удобства — одна спокойная строка через точки, остальное за «Ещё N».
    Кнопка вторичная (tinted): главная кнопка экрана одна, в карточках их нет. */
+.cp-cabins__note {
+  max-width: 72ch;
+  margin: 0 0 var(--sp-16);
+  color: var(--muted);
+  font-size: var(--fs-14);
+  line-height: var(--lh-body);
+}
+
 .cp-cabins {
   display: grid;
   gap: var(--sp-16);
