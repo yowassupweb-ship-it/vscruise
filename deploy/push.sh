@@ -19,12 +19,16 @@ cd "$SRC"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 cp -a .next/standalone/. "$STAGE/"
-mkdir -p "$STAGE/.next"
+# Standalone тащит в трассировке весь data/ и public/ (сотни мегабайт). Копируем только нужное ниже.
+rm -rf "$STAGE/data" "$STAGE/public" "$STAGE/seed-data"
+mkdir -p "$STAGE/.next" "$STAGE/public"
 cp -a .next/static "$STAGE/.next/static"
-# Standalone уже кладёт свой public (то, что попало в трассировку: assets/ships, data). Копируем содержимое
-# поверх, а не папку целиком: иначе она ляжет в public/public, и css, иконки и шрифты сайт не найдёт (404).
-mkdir -p "$STAGE/public"
 cp -a public/. "$STAGE/public/"
+# ЛаВояж/combined: фото теплоходов Infoflot не нужны (фото ЛаВояжа идут с lavoyage.ru);
+# две картинки для блока «О нас» докопируются на сервере из прошлого релиза.
+if [ "$SOURCE" != "infoflot" ]; then
+  rm -rf "$STAGE/public/assets/ships"
+fi
 # Каталог из сборки - запасной (seed): свежий лежит в /var/lib/site-cruise/lightspeed и подхватывается сам.
 mv "$STAGE/public/assets/data" "$STAGE/seed-data"
 # Для обновлятора каталога (cruise-refresh.timer): скрипты, ядро lightspeed и текущие данные.
@@ -33,7 +37,7 @@ cp -a scripts "$STAGE/scripts"
 cp -a lib/lightspeed "$STAGE/lib/lightspeed"
 cp data/cruises.json "$STAGE/data/cruises.json"
 # ЛаВояж/combined: карточки круизов лежат чанками в data/lavoyage/details (128 файлов).
-if [ "$SOURCE" != "infoflot" ] && [ -d data/lavoyage/details ]; then
+if [ "$SOURCE" != "infoflot" ] && [ -d data/lavoyage/details ] && [ "${SKIP_DETAILS_UPLOAD:-0}" != "1" ]; then
   mkdir -p "$STAGE/data/lavoyage"
   cp -a data/lavoyage/details "$STAGE/data/lavoyage/details"
 fi
@@ -43,12 +47,17 @@ tar -czf - -C "$STAGE" . | ssh "$HOST" "mkdir -p /var/www/site-cruise/releases/$
 ssh "$HOST" "SOURCE='$SOURCE' STAMP='$STAMP' bash -s" <<'REMOTE'
 set -euo pipefail
 cd /var/www/site-cruise
+PREV=$(readlink current || true)
 if [ "$SOURCE" = "lavoyage" ] || [ "$SOURCE" = "combined" ]; then
   mkdir -p /var/lib/site-cruise/lavoyage/details /var/lib/site-cruise/lightspeed-lavoyage
   if [ -d releases/$STAMP/data/lavoyage/details ]; then
     cp -a releases/$STAMP/data/lavoyage/details/. /var/lib/site-cruise/lavoyage/details/
   fi
   chown -R www-data:www-data /var/lib/site-cruise/lavoyage /var/lib/site-cruise/lightspeed-lavoyage
+  if [ -n "$PREV" ] && [ -d "$PREV/public/assets/ships" ]; then
+    mkdir -p releases/$STAMP/public/assets/ships
+    cp -a "$PREV/public/assets/ships/." releases/$STAMP/public/assets/ships/
+  fi
   mkdir -p /etc/systemd/system/site-cruise.service.d
   cat > /etc/systemd/system/site-cruise.service.d/10-lavoyage.conf <<EOF
 [Service]
@@ -61,7 +70,6 @@ EOF
   systemctl disable --now cruise-refresh.timer 2>/dev/null || true
 fi
 chown -R www-data:www-data releases/$STAMP
-PREV=$(readlink current || true)
 ln -sfn releases/$STAMP current.new && mv -T current.new current
 systemctl restart site-cruise
 ok=0
