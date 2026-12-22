@@ -5,7 +5,6 @@ import type { CruiseLeadContext } from "@/lib/cruiseLead";
 import CruiseLeadButton from "./CruiseLeadButton";
 import CruiseGallery from "./CruiseGallery";
 import CabinPanels from "./CabinPanels";
-import { withBasePath } from "@/lib/basePath";
 
 /* Категории кают: фото-«пачка», название, короткое описание, значки с фактами, цена (со скидкой, если есть).
    Факты из текста (номера кают, площадь, вместимость) вынимаем в значки, несколько удобств тоже значками,
@@ -122,7 +121,7 @@ export default function CruiseCabins({ cabins, lead: cruiseLead, note }: { cabin
                   {shown.map(({ label, name }) => (
                     <li key={label} title={name !== label ? name : undefined}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {k.serviceIcons[name] && <img src={k.serviceIcons[name].startsWith("/") ? withBasePath(k.serviceIcons[name]) : k.serviceIcons[name]} alt="" width={18} height={18} loading="lazy" decoding="async" />}
+                      {k.serviceIcons[name] && <img src={k.serviceIcons[name]} alt="" width={18} height={18} loading="lazy" decoding="async" />}
                       {label}
                     </li>
                   ))}

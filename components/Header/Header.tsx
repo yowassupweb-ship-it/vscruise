@@ -5,7 +5,6 @@ import { Suspense, useEffect, useRef } from "react";
 
 import HeaderFav from "@/components/Favorites/HeaderFav";
 import { CONTACTS } from "@/lib/site";
-import { withBasePath } from "@/lib/basePath";
 import Logo from "./Logo";
 import NavTabs, { NavTabsFallback } from "./NavTabs";
 
@@ -37,7 +36,7 @@ export function scrollThreshold(): number {
    на сером стекле хедера выводится белым через CSS (.bar__phone img). */
 const PhoneIcon = () => (
   // eslint-disable-next-line @next/next/no-img-element
-  <img className="phone-ico" src={withBasePath("/assets/icons/phone-line.png")} alt="" width={24} height={24} />
+  <img className="phone-ico" src={"/assets/icons/phone-line.png"} alt="" width={24} height={24} />
 );
 
 export default function Header() {

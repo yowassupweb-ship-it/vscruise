@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { withBasePath } from "@/lib/basePath";
 
 /* Страница «не найдено» — общая для сайта (app/not-found.tsx) и для тура
    (app/tour/[id]/not-found.tsx). Картинка — public/assets/icons/404.png.
@@ -28,7 +27,7 @@ export default function NotFound({
         {/* lazy: без него React добавляет <link rel="preload"> на эту картинку
             в каждую страницу сайта (not-found лежит в дереве layout) — 130 КБ
             на главной, которые мешают загрузке фото героя. */}
-        <img className="nf__img" src={withBasePath("/assets/icons/404.png")} alt="404" width={800} height={400} loading="lazy" />
+        <img className="nf__img" src={"/assets/icons/404.png"} alt="404" width={800} height={400} loading="lazy" />
         <h1 className="nf__title">{title}</h1>
         <p className="nf__text">{text}</p>
         <div className="nf__actions">

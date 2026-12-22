@@ -4,7 +4,6 @@ import path from "node:path";
 
 import { createCatalog } from "@/lib/lightspeed/catalog.mjs";
 import photoAssets from "@/lib/cruises/photo-assets.json";
-import { withBasePath } from "@/lib/basePath";
 
 /* Серверная копия каталога: читаем собранные scripts/lightspeed/build.mjs файлы
    (тот же каталог, что едет в браузер) и держим в памяти. Перечитываем, когда
@@ -134,8 +133,8 @@ export async function getIndexPointer(): Promise<{ indexUrl: string; catalogUrl:
   try {
     const latest = JSON.parse(await readFile(path.join(/* turbopackIgnore: true */ activeDir(), "lightspeed-latest.json"), "utf8"));
     return {
-      indexUrl: withBasePath(`/assets/data/${latest.indexFile}`),
-      catalogUrl: withBasePath(`/assets/data/${latest.catalogFile}`),
+      indexUrl: `/assets/data/${latest.indexFile}`,
+      catalogUrl: `/assets/data/${latest.catalogFile}`,
     };
   } catch {
     return { indexUrl: "", catalogUrl: "" };

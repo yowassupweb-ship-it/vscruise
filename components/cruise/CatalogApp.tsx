@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useState, type MouseEvent } from "react";
 import { loadCatalog, type Catalog } from "@/lib/lightspeed/catalogClient";
-import { BASE_PATH, withBasePath } from "@/lib/basePath";
 import { EMPTY, PAGE_SIZE, SORTS, catalogView, fromParams, toParams, toQuery, withPreset, type CatalogView, type Filters } from "@/lib/cruises/filters";
 import { rememberListing, restoreListingScroll, saveListingScroll } from "@/lib/cruises/listingReturn";
 import type { ClientDict as Dict } from "@/lib/cruises/server";
@@ -70,12 +69,12 @@ export default function CatalogApp({ basePath, preset, dict, initial, today, pro
 
   const rememberCruiseOrigin = (event: MouseEvent<HTMLElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>(BASE_PATH ? `a[href^="${BASE_PATH}/kruiz/"]` : 'a[href^="/kruiz/"]');
+    const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href^="/kruiz/"]');
     if (link && !link.target) saveListingScroll(currentHref);
   };
 
   const updateListing = (next: Filters, nextView = catalogView(new URLSearchParams(window.location.search).get("view"))) => {
-    const href = withBasePath(pageHref(basePath, next, preset, next.page, nextView));
+    const href = pageHref(basePath, next, preset, next.page, nextView);
     // Не передаём history.state: с ним Next пропускает обновление URL в роутере.
     if (href !== window.location.pathname + window.location.search) window.history.replaceState(null, "", href);
   };

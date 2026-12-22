@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { withBasePath } from "@/lib/basePath";
 
 import { POLICY_URL } from "@/lib/site";
 
@@ -24,7 +23,7 @@ const STORAGE_KEY = "cookie-consent";
 const IcoCookie = () => (
   <Image
     className="cookie-consent__icon"
-    src={withBasePath("/assets/icons/cookies.png")}
+    src={"/assets/icons/cookies.png"}
     alt=""
     width={96}
     height={96}

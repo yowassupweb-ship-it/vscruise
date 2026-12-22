@@ -1,7 +1,6 @@
 "use client";
 
 import { toggleFavorite, useFavorites } from "@/lib/favorites";
-import { BASE_PATH, withBasePath } from "@/lib/basePath";
 
 /* Сердечко «в избранное» — в правом верхнем углу фото карточки
    (TourCard.tsx) и страницы тура. Растровые иконки сайта, один силуэт:
@@ -26,9 +25,9 @@ export default function FavButton({ id, title }: { id: string; title: string }) 
          слоем с маской и backdrop-filter при подъёме карточки на hover
          отставала на кадр от контура и выезжала из-под обводки. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="fav-btn__off" src={withBasePath("/assets/icons/heart-glass.png")} alt="" width={22} height={22} />
+      <img className="fav-btn__off" src={"/assets/icons/heart-glass.png"} alt="" width={22} height={22} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="fav-btn__on" src={withBasePath("/assets/icons/heart-red.png")} alt="" width={22} height={22} />
+      <img className="fav-btn__on" src={"/assets/icons/heart-red.png"} alt="" width={22} height={22} />
     </button>
   );
 }
@@ -37,11 +36,5 @@ export default function FavButton({ id, title }: { id: string; title: string }) 
    значок из коллекции vs-travel рисуется маской и красится цветом текста (favorites.css, .hdr-heart): контур
    (heart-line.png), а у избранного с отмеченными турами — залитое (heart-fill.png). */
 export function HeartIcon() {
-  const style = BASE_PATH
-    ? ({
-        "--heart-line": `url(${BASE_PATH}/assets/icons/heart-line.png)`,
-        "--heart-fill": `url(${BASE_PATH}/assets/icons/heart-fill.png)`,
-      } as React.CSSProperties)
-    : undefined;
-  return <span className="hdr-heart" aria-hidden="true" style={style} />;
+  return <span className="hdr-heart" aria-hidden="true" />;
 }

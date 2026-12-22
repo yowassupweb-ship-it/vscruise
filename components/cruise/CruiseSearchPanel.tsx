@@ -8,7 +8,6 @@ import type { Result } from "./CatalogApp";
 import DatePicker, { type DayStats } from "./DatePicker";
 import Stars, { StarIcon } from "./Stars";
 import { flagCodeForCountry } from "@/lib/countries.mjs";
-import { withBasePath } from "@/lib/basePath";
 
 type Key = "city" | "river" | "ship" | "point" | "operator";
 type Choice = { id: number; name: string; key: Key; hint: string; country?: string };
@@ -91,7 +90,7 @@ function ChoiceList({ rows, selected, counts, onChange, title, groupByCountry = 
       <div className="filter-country-groups">
         {countryGroups.map(([country, items]) => (
           <div key={country} className="filter-country-group">
-            <p className="filter-country-title"><img className="filter-country-flag" src={withBasePath(`/assets/flags/${(flagCodeForCountry(country) || "zz").toLowerCase()}.svg`)} alt="" width={20} height={14} decoding="async" />{country}</p>
+            <p className="filter-country-title"><img className="filter-country-flag" src={`/assets/flags/${(flagCodeForCountry(country) || "zz").toLowerCase()}.svg`} alt="" width={20} height={14} decoding="async" />{country}</p>
             <div className="filter-choice-list">{items.map(rowButton)}</div>
           </div>
         ))}

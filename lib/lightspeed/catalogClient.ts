@@ -2,7 +2,6 @@
    Манифест маленький; шарды (кварталы) грузятся только когда запрос по датам их касается.
    Имена файлов содержат хеш → force-cache навсегда. */
 import { createCatalog } from "./catalog.mjs";
-import { withBasePath } from "@/lib/basePath";
 
 type Manifest = { v: number; shards: { key: string; file: string; from: string; to: string }[] } & Record<string, unknown>;
 export type Catalog = ReturnType<typeof createCatalog>;
@@ -35,7 +34,7 @@ function fetchCatalog(base: string): Promise<Catalog | null> {
    (нажатие, клавиша, касание, фокус в поле), стартуем сразу. */
 const INTENT = ["pointerdown", "keydown", "touchstart", "focusin"] as const;
 
-export function loadCatalog(base = withBasePath("/assets/data/")): Promise<Catalog | null> {
+export function loadCatalog(base = "/assets/data/"): Promise<Catalog | null> {
   if (!promise) {
     promise = new Promise<Catalog | null>((resolve) => {
       let started = false;

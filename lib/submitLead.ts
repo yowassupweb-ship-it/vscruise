@@ -4,7 +4,6 @@
    НЕ рисует «Заявка принята». */
 
 import type { LeadFields, LeadKind } from "./leads";
-import { withBasePath } from "./basePath";
 
 export type LeadSubmission = {
   kind: LeadKind;
@@ -21,7 +20,7 @@ export type LeadSubmission = {
 export async function submitLead(lead: LeadSubmission): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(withBasePath("/api/leads"), {
+    res = await fetch("/api/leads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...lead, page: window.location.pathname + window.location.search }),

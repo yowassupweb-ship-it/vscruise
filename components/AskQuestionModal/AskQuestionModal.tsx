@@ -9,7 +9,6 @@ import { FORM_ERRORS } from "@/lib/formMessages";
 import { onOpenAskQuestionModal } from "@/lib/askQuestion";
 import { PHONE_MASK, formatPhone, isPhoneComplete } from "@/lib/phoneMask";
 import { submitLead } from "@/lib/submitLead";
-import { withBasePath } from "@/lib/basePath";
 
 /* Модалка «Задать вопрос» — рядом с блоком «Ответы на вопросы» (Faq.tsx): часто у человека вопрос свой, которого
    нет в списке, и до него нет смысла тащить всю форму заявки (CallbackModal) с датой поездки и числом туристов.
@@ -123,7 +122,7 @@ export default function AskQuestionModal() {
       {submitted ? (
         <div className="cbm__done">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="cbm__done-icon" src={withBasePath("/assets/icons/success.png")} alt="" width={120} height={120} />
+          <img className="cbm__done-icon" src={"/assets/icons/success.png"} alt="" width={120} height={120} />
           <h3 className="cbm__done-title">Вопрос отправлен</h3>
           <p className="cbm__done-text">Спасибо! Ответим в ближайшее время тем способом, который вы указали.</p>
           <button className="btn cbm__done-btn" type="button" onClick={close}>

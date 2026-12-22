@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useId, useState } from "react";
 
 import photoAssets from "@/lib/cruises/photo-assets.json";
-import { withBasePath } from "@/lib/basePath";
 import { skipImageOptimizer } from "@/lib/cruises/photo";
 import { Collapse } from "./Disclosure";
 
@@ -26,7 +25,7 @@ export default function PhotoSet({ photos, label, variant = "strip" }: { photos:
   if (!list.length) return null;
 
   const tile = (src: string, index: number, eager = false) => {
-    const url = (() => { const u = resolved[src] || src; return u.startsWith("/") ? withBasePath(u) : u; })();
+    const url = (() => { const u = resolved[src] || src; return u; })();
     return (
     <Image
       src={url}

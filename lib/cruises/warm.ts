@@ -1,6 +1,5 @@
 /* Клиентский прогрев страницы круиза: один раз на id, с небольшой задержкой, чтобы пролёт курсора по сетке карточек
    не поднимал десятки запросов к Infoflot. Отмена, если курсор ушёл раньше задержки. */
-import { withBasePath } from "@/lib/basePath";
 
 const done = new Set<number>();
 const timers = new Map<number, ReturnType<typeof setTimeout>>();
@@ -10,7 +9,7 @@ export function warmCruise(id: number, delay = 120) {
   timers.set(id, setTimeout(() => {
     timers.delete(id);
     done.add(id);
-    fetch(withBasePath(`/api/warm/${id}`), { priority: "low" } as RequestInit).catch(() => done.delete(id));
+    fetch(`/api/warm/${id}`, { priority: "low" } as RequestInit).catch(() => done.delete(id));
   }, delay));
 }
 

@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { withBasePath } from "@/lib/basePath";
 import { skipImageOptimizer } from "@/lib/cruises/photo";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
@@ -148,7 +147,7 @@ export default function CruiseGallery({
             if (depth > 2 && !exiting) return null;
             const visible = depth === 0;
             const rawSrc = resolvedPhotos[item.src] || item.src;
-            const src = rawSrc.startsWith("/") ? withBasePath(rawSrc) : rawSrc;
+            const src = rawSrc;
             const preload = priority && item.src === images[0]?.src;
             return (
               <div
@@ -212,7 +211,7 @@ export default function CruiseGallery({
                 onPointerCancel={() => { swipe.current = null; }}>
                 {current && viewerFailed !== current.src ? (
                   <div className="cp-gallery-viewer__photo" key={current.src}>
-                    <Image src={(() => { const u = resolvedPhotos[current.src] || current.src; return u.startsWith("/") ? withBasePath(u) : u; })()} alt={current.alt}
+                    <Image src={(() => { const u = resolvedPhotos[current.src] || current.src; return u; })()} alt={current.alt}
                       fill sizes="100vw" quality={75} unoptimized={skipImageOptimizer(current.src)} loading="eager" draggable={false}
                       onLoad={({ currentTarget: img }) => {
                         if (img.naturalHeight) img.parentElement?.style.setProperty("--photo-ratio", String(img.naturalWidth / img.naturalHeight));
@@ -237,7 +236,7 @@ export default function CruiseGallery({
                   <div className="cp-gallery-viewer__navigation">
                     {preview && (
                       <div className="cp-gallery-viewer__preview" style={{ "--preview-left": `${preview.left}px` } as CSSProperties} aria-hidden="true">
-                        <Image key={preview.src} src={preview.src.startsWith("/") ? withBasePath(preview.src) : preview.src} alt="" fill sizes="144px" unoptimized={skipImageOptimizer(preview.src)} onError={() => setPreview(undefined)} />
+                        <Image key={preview.src} src={preview.src} alt="" fill sizes="144px" unoptimized={skipImageOptimizer(preview.src)} onError={() => setPreview(undefined)} />
                       </div>
                     )}
                     <div ref={positionsRef} className="cp-gallery-viewer__positions" role="group" aria-label="Выбор фотографии"

@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { MAX_CHAT_URL } from "@/lib/site";
-import { withBasePath } from "@/lib/basePath";
 
 /* Разделы страницы круиза. Перенесено с корпсайта один в один (components/tour/TourTabs.tsx):
    вкладки «с линией», одна планка (.tourtabs__ink) переезжает от вкладки к вкладке, колесо мыши над полосой
@@ -148,7 +147,7 @@ export default function CruiseTabs({ tabs }: { tabs: CruiseTab[] }) {
         {MAX_CHAT_URL !== "#" && (
           <a className="tourtabs__max" href={MAX_CHAT_URL} target="_blank" rel="noopener noreferrer">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={withBasePath("/assets/icons/apps/max.png")} alt="" width={32} height={32} />
+            <img src={"/assets/icons/apps/max.png"} alt="" width={32} height={32} />
             Написать в МАКС
           </a>
         )}

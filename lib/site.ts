@@ -1,13 +1,12 @@
 /* Единый источник фактов о круизном сайте. Контакты — с действующего
    cruise.vs-travel.ru (ноябрь 2026); реквизиты компании — как в корпсайте. */
 
-import { withBasePath } from "./basePath";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://cruise.vs-travel.ru";
 export const MAIN_SITE_URL = "https://vs-travel.ru";
 export const POLICY_URL = "/assets/docs/policy-cruise.pdf";
 
-export const DEFAULT_OG_IMAGE = withBasePath("/assets/img/hero3.jpg");
+export const DEFAULT_OG_IMAGE = "/assets/img/hero3.jpg";
 export const DEFAULT_OG_IMAGES = [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }];
 export const OG_COMMON = { type: "website", siteName: "Вокруг света — круизы", locale: "ru_RU" } as const;
 
@@ -50,7 +49,7 @@ export const CONTACTS = {
     {
       name: "Москва, Деловой Дом «Лефортово»",
       address: "111024, г. Москва, ул. Авиамоторная, д. 12, офис 818 (8 этаж)",
-      mapImage: withBasePath("/assets/maps/moscow-office.png"),
+      mapImage: "/assets/maps/moscow-office.png",
       mapUrl: "https://yandex.ru/maps/org/vokrug_sveta/1258823506/",
       metro: "м. Авиамоторная (выход 3 или 1)",
       phones: ["+7 (495) 741-49-41", "+7 (495) 419-17-09"],
@@ -61,7 +60,7 @@ export const CONTACTS = {
     {
       name: "Раменское, ТЦ «Юбилейный»",
       address: "140100, МО, г. Раменское, ул. Советская, д. 14, офис 403 (4 этаж)",
-      mapImage: withBasePath("/assets/maps/ramenskoye-office.png"),
+      mapImage: "/assets/maps/ramenskoye-office.png",
       mapUrl: "https://yandex.ru/maps/org/vokrug_sveta/1341668002/",
       metro: "",
       phones: ["+7 (496) 461-67-77", "+7 (916) 001-67-77"],
