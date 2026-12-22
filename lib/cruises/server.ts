@@ -5,7 +5,6 @@ import path from "node:path";
 import { createCatalog } from "@/lib/lightspeed/catalog.mjs";
 import photoAssets from "@/lib/cruises/photo-assets.json";
 import { withBasePath } from "@/lib/basePath";
-import { IS_COMBINED, IS_LAVOYAGE } from "@/lib/cruises/source";
 
 /* Серверная копия каталога: читаем собранные scripts/lightspeed/build.mjs файлы
    (тот же каталог, что едет в браузер) и держим в памяти. Перечитываем, когда
@@ -28,8 +27,8 @@ export const activeDir = (): string => {
   if (active && now - active.at < 10_000) return active.dir;
   let best = PUBLIC_DIR;
   let bestGenerated = "";
-  /* В Lavoyage/combined тоже смотрим seed и public: в Docker/systemd рабочий том может быть пуст или
-     содержать старый каталог Infoflot, а свежий каталог приезжает внутри релиза. */
+  /* Смотрим seed и public: в Docker/systemd рабочий том может быть пуст или содержать старый каталог,
+     а свежий каталог приезжает внутри релиза. */
   const candidates = [DATA_DIR, process.env.LIGHTSPEED_SEED_DIR, PUBLIC_DIR];
   for (const dir of new Set(candidates)) {
     if (!dir) continue;

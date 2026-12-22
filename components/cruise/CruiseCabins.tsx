@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { CabinCategory } from "@/lib/cruises/api";
+import type { CabinCategory } from "@/lib/cruises/types";
 import type { CruiseLeadContext } from "@/lib/cruiseLead";
 import CruiseLeadButton from "./CruiseLeadButton";
 import CruiseGallery from "./CruiseGallery";

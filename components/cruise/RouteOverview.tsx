@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { dateRu } from "@/lib/cruises/format";
-import type { Port } from "@/lib/cruises/api";
+import type { Port } from "@/lib/cruises/types";
 import { isSeaDay, PortTime } from "./CruiseProgram";
 
 /* Остановок в ряду «змейки». Нечётные ряды идут справа налево, на краю линия делает поворот и спускается

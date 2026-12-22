@@ -4,7 +4,7 @@ import path from "node:path";
 
 import covers from "./ship-covers.json";
 
-/* Официальные фото и тип судов из Infoflot (scripts/infoflot/ship-photos.mjs). В каталоге у судна лежит фото маршрута
+/* Статический справочник обложек и типов судов. В каталоге у судна лежит фото маршрута
    (город, музей), поэтому страница флота берёт обложку отсюда. Скачанный файл отдаём с нашего домена, иначе ссылкой. */
 type Cover = { photo: string | null; type: string };
 const map = covers as Record<string, Cover>;

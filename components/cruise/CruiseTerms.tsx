@@ -1,5 +1,5 @@
 import { dateRu } from "@/lib/cruises/format";
-import type { CruiseDiscount, CruiseDetails } from "@/lib/cruises/api";
+import type { CruiseDiscount, CruiseDetails } from "@/lib/cruises/types";
 import Disclosure from "./Disclosure";
 
 export function CruiseInclusions({ include, additional }: Pick<CruiseDetails, "include" | "additional">) {

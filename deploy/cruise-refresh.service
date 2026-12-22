@@ -1,7 +1,7 @@
-# Обновление каталога круизов: Infoflot -> data/cruises.json -> индекс lightspeed в /var/lib/site-cruise/lightspeed.
+# Обновление каталога круизов: ЛаВояж -> /var/lib/site-cruise/lavoyage -> lightspeed в /var/lib/site-cruise/lightspeed-lavoyage.
 # Приложение подхватывает новый указатель само (проверка раз в 30 с). При сбое прежний каталог остаётся.
 [Unit]
-Description=site-cruise: обновление каталога из Infoflot
+Description=site-cruise: обновление каталога из ЛаВояж
 After=network-online.target
 Wants=network-online.target
 
@@ -11,7 +11,10 @@ User=www-data
 Group=www-data
 WorkingDirectory=/var/www/site-cruise/current
 EnvironmentFile=/etc/site-cruise.env
-Environment=LIGHTSPEED_DIR=/var/lib/site-cruise/lightspeed
+Environment=LAVOYAGE_OUT_DIR=/var/lib/site-cruise/lavoyage
+Environment=LAVOYAGE_DETAILS_FILE=/var/lib/site-cruise/lavoyage/details.json
+Environment=LIGHTSPEED_INPUT=/var/lib/site-cruise/lavoyage/cruises.json
+Environment=LIGHTSPEED_DIR=/var/lib/site-cruise/lightspeed-lavoyage
 Environment=NODE_OPTIONS=--max-old-space-size=256
 MemoryMax=420M
 Nice=10

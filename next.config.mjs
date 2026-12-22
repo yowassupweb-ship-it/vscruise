@@ -15,9 +15,8 @@ const nextConfig = {
       "node_modules/{htmlparser2,domelementtype,domhandler,domutils,dom-serializer,entities}/**/*",
     ],
   },
-  /* Фото теплоходов скачаны в public/assets/ships (scripts/infoflot/photos.mjs) и отдаются с нашего домена;
-     remotePatterns - запасной путь для фото, которые не удалось скачать. Ресайз делает сам Next
-     (WebP под ширину экрана), как в корпсайте. Только WebP - AVIF на слабом сервере дорог. */
+  /* Фото ЛаВояж отдаются с lavoyage.ru; remotePatterns - запасной путь для старых обложек из статики.
+     Ресайз делает сам Next (WebP под ширину экрана), как в корпсайте. Только WebP - AVIF на слабом сервере дорог. */
   images: {
     formats: ["image/webp"],
     qualities: [60, 70, 72, 75, 80],

@@ -1,18 +1,16 @@
 # Локально и на VPS: docker compose up -d --build
-# Секрет сборки: INFOFLOT_KEY берётся из окружения/.env (см. .env.example) и в образ не попадает.
+# Источник каталога и деталей — API ЛаВояж (см. .env.example).
 name: vs-cruise
 
 services:
   app:
     build:
       context: .
-      secrets: [infoflot_key]
     image: vs-cruise:latest
     restart: unless-stopped
     ports:
       - "${PORT:-3006}:3006"
     environment:
-      INFOFLOT_KEY: ${INFOFLOT_KEY:?задайте INFOFLOT_KEY в .env}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3006}
       SEO_INDEXING_ENABLED: ${SEO_INDEXING_ENABLED:-false}
       CRUISE_INDEXNOW_KEY: ${CRUISE_INDEXNOW_KEY:-}
@@ -23,7 +21,7 @@ services:
       - lightspeed:/lightspeed:ro
       - leads:/app/data
 
-  # Вместо systemd timer: раз в REFRESH_EVERY_MIN минут качает каталог из Infoflot и пересобирает lightspeed.
+  # Вместо systemd timer: раз в REFRESH_EVERY_MIN минут качает каталог из ЛаВояж и пересобирает lightspeed.
   refresher:
     image: vs-cruise:latest
     restart: unless-stopped
@@ -32,7 +30,7 @@ services:
     healthcheck:
       disable: true # HEALTHCHECK образа проверяет HTTP сайта, а у обновлятора веб-сервера нет
     environment:
-      INFOFLOT_KEY: ${INFOFLOT_KEY:?задайте INFOFLOT_KEY в .env}
+      LAVOYAGE_API_KEY: ${LAVOYAGE_API_KEY:-}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3006}
       SEO_INDEXING_ENABLED: ${SEO_INDEXING_ENABLED:-false}
       CRUISE_INDEXNOW_KEY: ${CRUISE_INDEXNOW_KEY:-}
@@ -41,10 +39,6 @@ services:
     volumes:
       - lightspeed:/lightspeed
       - refresher-data:/app/data
-
-secrets:
-  infoflot_key:
-    environment: INFOFLOT_KEY
 
 volumes:
   lightspeed:

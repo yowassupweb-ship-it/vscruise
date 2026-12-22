@@ -1,15 +1,15 @@
 # Деплой: локальная разработка → свежий VPS (Docker)
 
-Стек: Next 16 (App Router), React 19, TypeScript, Node ≥ 22. Данные — Infoflot API; каталог и фото теплоходов собираются
-скриптами из `scripts/` в `public/assets/data` и `public/assets/ships`. Сайт читает их с диска. Без Vercel и systemd.
+Стек: Next 16 (App Router), React 19, TypeScript, Node ≥ 22. Данные — API ЛаВояж; каталог и детали круизов собираются
+скриптами из `scripts/lavoyage/` в `data/lavoyage` и `public/assets/data`. Сайт читает их с диска. Без Vercel и systemd.
 
 ## 0. Переменные окружения
 
-См. `.env.example`. Обязательна только `INFOFLOT_KEY`.
+См. `.env.example`. Обязательных ключей внешних API нет.
 
 | Переменная | Зачем |
 |---|---|
-| `INFOFLOT_KEY` | ключ Infoflot API (только сервер, в браузер не попадает) |
+| `LAVOYAGE_API_KEY` | необязательный ключ API ЛаВояж: с ним выше лимит запросов (только сервер) |
 | `NEXT_PUBLIC_SITE_URL` | боевой адрес: canonical, sitemap, Open Graph |
 | `SEO_INDEXING_ENABLED` | `true` откроет сайт поисковикам; по умолчанию закрыт (noindex + robots Disallow) |
 | `LEADS_WEBHOOK_URL` | необязательно: куда дополнительно слать заявки (POST JSON). Заявки всегда пишутся в `data/leads.jsonl` |
@@ -29,9 +29,9 @@
 
 ```bash
 npm install
-cp .env.example .env.local      # вписать INFOFLOT_KEY
-npm run infoflot:fetch          # данные: 5–6 тыс. заездов, ~3 мин (4 запроса параллельно)
-npm run infoflot:photos         # фото теплоходов в public/assets/ships (~26 МБ, уже скачанные пропускаются)
+cp .env.example .env.local      # LAVOYAGE_API_KEY (необязательно)
+npm run lavoyage:fetch          # данные: каталог и карточки круизов в data/lavoyage
+npm run lavoyage:fill           # догрузка недостающих дат каталога (по мере необходимости)
 npm run lightspeed:build        # индекс и каталог
 npm run dev                     # http://localhost:3006, перезагрузка при правках
 ```
@@ -45,7 +45,7 @@ npm run dev                     # http://localhost:3006, перезагрузк�
 
 ```bash
 git clone <repo> vs-cruise && cd vs-cruise
-cp .env.example .env            # INFOFLOT_KEY, NEXT_PUBLIC_SITE_URL, при желании LEADS_WEBHOOK_URL
+cp .env.example .env            # LAVOYAGE_API_KEY (необязательно), NEXT_PUBLIC_SITE_URL, при желании LEADS_WEBHOOK_URL
 docker compose up -d --build
 docker compose logs -f
 ```
@@ -53,12 +53,11 @@ docker compose logs -f
 Что поднимается (`docker-compose.yml`):
 
 - `app` — Next standalone на порту 3006, читает каталог из тома `lightspeed` (только чтение), пишет заявки в том `leads`;
-- `refresher` — тот же образ, цикл «скачать из Infoflot → собрать lightspeed» раз в `REFRESH_EVERY_MIN` минут.
+- `refresher` — тот же образ, цикл «скачать из ЛаВояж → собрать lightspeed» раз в `REFRESH_EVERY_MIN` минут.
   При сбое прежний каталог остаётся, при усыхании больше чем вдвое — не публикуется.
 
-В образ вшиты каталог и фото теплоходов (скачиваются на сборке); пока том пуст, приложение отдаёт вшитый каталог.
-Ключ передаётся как build-secret и в слои образа не попадает. Новые теплоходы получают фото при следующей пересборке
-образа, до тех пор показывается фото с Infoflot.
+В образ вшит каталог (собирается на сборке из `data/lavoyage`); пока том пуст, приложение отдаёт вшитый каталог.
+Ключ API ЛаВояж нужен только в рантайме обновлятору и в слои образа не попадает.
 
 ### Свежий VPS: первичная настройка
 

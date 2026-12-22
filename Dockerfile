@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Круизный сайт: Next standalone. Один образ - два сервиса (app и refresher), см. docker-compose.yml.
-# Ключ Infoflot нужен только на сборке (каталог вшивается как запасной) и обновлятору в рантайме;
-# в образ он НЕ попадает: передаётся build-secret и переменной окружения.
+# Каталог ЛаВояж готовится заранее (data/lavoyage) и вшивается в сборку как запасной;
+# ключ API ЛаВояж нужен только обновлятору в рантайме и в образ не попадает.
 
 FROM node:22-alpine AS deps
 WORKDIR /app
@@ -13,10 +13,8 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# prebuild (npm run build) сам скачает каталог, если data/cruises.json нет или он старый.
-RUN --mount=type=secret,id=infoflot_key \
-    if [ -f /run/secrets/infoflot_key ]; then export INFOFLOT_KEY="$(cat /run/secrets/infoflot_key)"; fi; \
-    npm run build
+# prebuild (npm run build) собирает lightspeed из data/lavoyage/cruises.json.
+RUN npm run build
 
 FROM node:22-alpine AS run
 WORKDIR /app

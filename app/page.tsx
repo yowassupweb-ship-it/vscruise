@@ -20,7 +20,6 @@ import { SITE_URL } from "@/lib/site";
 import { landingEditorial, landingIndexable, pageMetadata } from "@/lib/cruises/seo";
 import { cruisePath, dataLandings } from "@/lib/cruises/landings";
 import { dictFor, getCatalog, todayIso } from "@/lib/cruises/server";
-import { IS_COMBINED, IS_LAVOYAGE } from "@/lib/cruises/source";
 import { shipCover } from "@/lib/cruises/ship-covers";
 import { dateRange, daysText, plural, rubPerPerson } from "@/lib/cruises/format";
 import { CANCELLATION_FAQ, FAQ } from "@/lib/cruises/content";
@@ -29,13 +28,6 @@ import { promotionDate } from "@/lib/cruises/promotions";
 const TITLE = "Речные круизы по России на теплоходах";
 const DESCRIPTION =
   "Речные круизы на теплоходах: Волга, Кама, Енисей, Лена, Дон, Нева. Расписание, цены, свободные каюты и бронирование онлайн. «Вокруг света» — с 1995 года.";
-
-const FEATURED_SHIPS = [
-  { id: 927, photo: "https://booking.infoflot.com/Uploads/4/c/0/4c03dd59ed5e5a6a8ebe37355c8ce514d48bea21.jpg" },
-  { id: 478, photo: "https://booking.infoflot.com/Uploads/2/0/2/2029ab3c9f425b14cda1b98f00e25fd77ee47085.jpg" },
-  { id: 265, photo: "https://booking.infoflot.com/Uploads/9/a/6/9a67605b8a8112830dd7a71b73c905816012f849.jpg" },
-  { id: 26, photo: "https://booking.infoflot.com/Uploads/9/8/5/985d294538c0918a1d8d11f85ecbf8f4f340ccb5.jpg" },
-];
 
 export const metadata: Metadata = pageMetadata({ path: "/", title: TITLE, description: DESCRIPTION });
 
@@ -61,20 +53,14 @@ export default async function HomePage() {
     .sort((a, b) => rank("city", b.preset.city![0]) - rank("city", a.preset.city![0]))
     .slice(0, 12);
   const ships = new Map((catalog.dict as Dict).ships.map((ship) => [ship.id, ship]));
-  /* Баннер: избранные теплоходы и суда с заездами в продаже и доступными обложками.
+  /* Баннер: суда с заездами в продаже и доступными фото (обложка из ship-covers.json или фото маршрута из каталога).
      Стартовый кадр выбирается на запросе, чтобы браузер мог сразу предзагрузить его. */
   const inSale = base.facets.ship as Record<number, number>;
-  const featuredIds = new Set(FEATURED_SHIPS.map((f) => f.id));
-  const heroShips = [
-    ...FEATURED_SHIPS.flatMap(({ id, photo }) => (ships.get(id) ? [{ ship: ships.get(id)!, photo }] : [])),
-    /* Фото — официальная обложка судна (ship-covers.json). В каталоге у судна лежит фото маршрута (город, музей, усадьба):
-       с ним баннер подписывал «Теплоход «Кронштадт»» под снимком деревянного терема. Судно без обложки в баннер не идёт. */
-    ...[...ships.values()]
-      .filter((s) => !featuredIds.has(s.id) && (inSale[s.id] ?? 0) > 0)
-      .map((s) => ({ ship: s, photo: shipCover(s.id).photo || (IS_LAVOYAGE || IS_COMBINED ? s.photo : undefined) }))
-      .filter((x): x is { ship: typeof x.ship; photo: string } => !!x.photo)
-      .sort((a, b) => inSale[b.ship.id] - inSale[a.ship.id]),
-  ];
+  const heroShips = [...ships.values()]
+    .filter((s) => (inSale[s.id] ?? 0) > 0)
+    .map((s) => ({ ship: s, photo: shipCover(s.id).photo || s.photo }))
+    .filter((x): x is { ship: typeof x.ship; photo: string } => !!x.photo)
+    .sort((a, b) => inSale[b.ship.id] - inSale[a.ship.id]);
   const heroImages = heroShips.map(({ ship, photo }) => {
     const caption = `Теплоход «${ship.name}»`;
     /* Подпись ведёт в выдачу с фильтром по этому судну (как выбор в «Теплоходе» под поиском), а не на страницу судна. */

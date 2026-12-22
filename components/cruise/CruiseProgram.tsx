@@ -1,6 +1,6 @@
 import Price from "@/components/cruise/Price";
 import { dateRu, plural } from "@/lib/cruises/format";
-import type { Excursion, Port } from "@/lib/cruises/api";
+import type { Excursion, Port } from "@/lib/cruises/types";
 import Disclosure from "./Disclosure";
 import PhotoSet from "./PhotoSet";
 import PortProgram from "./PortProgram";

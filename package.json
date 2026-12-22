@@ -7,7 +7,6 @@
     "build": "next build",
     "start": "next start -p 3006",
     "typecheck": "tsc --noEmit",
-    "infoflot:fetch": "node scripts/infoflot/fetch.mjs",
     "lavoyage:fetch": "node scripts/lavoyage/fetch.mjs",
     "lavoyage:fill": "node scripts/lavoyage/fill.mjs",
     "lightspeed:build": "node scripts/lightspeed/build.mjs",
@@ -16,8 +15,6 @@
     "refresh": "node scripts/refresh.mjs --once",
     "docker:up": "docker compose up -d --build",
     "docker:logs": "docker compose logs -f",
-    "infoflot:photos": "node scripts/infoflot/photos.mjs",
-    "infoflot:ship-photos": "node scripts/infoflot/ship-photos.mjs",
     "lint:design": "node scripts/lint-design.mjs",
     "check:escape": "node scripts/check-escape.mjs"
   },

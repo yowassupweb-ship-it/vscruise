@@ -4,7 +4,7 @@
 #   cp deploy/site-cruise.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now site-cruise
 #
 # Окружение: /etc/site-cruise.env (права 600, в репозиторий не кладётся):
-#   INFOFLOT_KEY=...
+#   LAVOYAGE_API_KEY=...
 #   NEXT_PUBLIC_SITE_URL=https://cruise.shar-os.ru
 #   SEO_INDEXING_ENABLED=false
 

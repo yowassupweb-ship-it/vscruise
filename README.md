@@ -1,25 +1,26 @@
 # Круизный сайт «Вокруг света» (vs-cruise)
 
 Новая версия cruise.vs-travel.ru: каталог речных круизов, поиск lightspeed, SEO по стратегии корпсайта (vscorp).
-Данные — Infoflot API. Стек: Next 16, React 19, TypeScript, Docker. Всё разрабатывается локально (`npm run dev`), затем выкатывается на свежий VPS в Docker (см. [DEPLOY.md](DEPLOY.md)).
+Данные — API ЛаВояж. Стек: Next 16, React 19, TypeScript, Docker. Всё разрабатывается локально (`npm run dev`), затем выкатывается на свежий VPS в Docker (см. [DEPLOY.md](DEPLOY.md)).
 
 ## Быстрый старт
 
 ```bash
 npm install
-cp .env.example .env.local     # INFOFLOT_KEY
+cp .env.example .env.local     # LAVOYAGE_API_KEY (необязательно)
 npm run build && npm run dev   # http://localhost:3006
 ```
 
 ## Как устроено
 
 ```
-scripts/infoflot/fetch.mjs     Infoflot API → data/cruises.json (5–6 тыс. заездов, 4 запроса параллельно, ~3 мин)
-scripts/lightspeed/build.mjs   data/cruises.json → public/assets/data: индекс подсказок + каталог по кварталам
+scripts/lavoyage/fetch.mjs     API ЛаВояж → data/lavoyage/cruises.json и details.json
+scripts/lightspeed/build.mjs   data/lavoyage/cruises.json → public/assets/data: индекс подсказок + каталог по кварталам
 scripts/prebuild.mjs           перед next build: свежие данные + lightspeed
 scripts/refresh.mjs            Docker: то же по расписанию (вместо systemd timer)
 lib/lightspeed/                core.mjs — подсказки (префиксный индекс), catalog.mjs — колоночный каталог и фасеты
-lib/cruises/                   server (каталог в памяти), landings (посадочные), filters (URL ⇄ фильтры), api (детали круиза)
+lib/cruises/                   server (каталог в памяти), landings (посадочные), filters (URL ⇄ фильтры), types (типы деталей круиза)
+lib/lavoyage/                  детали круиза из локального снимка API ЛаВояж
 components/cruise/             карточка, выдача, поиск, страница круиза; стили рядом: base, home, search, catalog, page, gallery, disclosure (*.css)
 styles/                        tokens.css, ds.css, modals.css — копии корпсайта (не править); cruise-tokens.css — токены только круизов
 app/                           страницы: /, /kruizy[/slug], /teplohody, /teplohod/[slug], /kruiz/[id], /guide, /about, /contacts
@@ -30,13 +31,13 @@ app/                           страницы: /, /kruizy[/slug], /teplohody, 
 - Сервер отдаёт первую страницу выдачи (SEO, ссылки), браузер после загрузки каталога фильтрует сам, без сети.
 - Адрес посадочной чистый, пресет внутри; параметры — уточнения, canonical чистый. Посадочная индексируется
   при ≥ 5 заездов (`MIN_INDEXABLE`), иначе `noindex` и нет в sitemap.
-- Детали круиза (программа, каюты, цены) — живой запрос в Infoflot с кэшем 10 минут.
+- Детали круиза (программа, каюты, цены) — по локальному снимку API ЛаВояж и публичной карточке круиза.
 - Сайт закрыт от индексации, пока не задан `SEO_INDEXING_ENABLED=true`.
 - Никаких сдвигов элементов при наведении; обращение к клиенту — повелительное наклонение (правила компании).
 
 ## План
 
-Сделано: каркас на токенах корпсайта, данные Infoflot, lightspeed v2, выдача и посадочные, карточка круиза,
+Сделано: каркас на токенах корпсайта, данные ЛаВояж, lightspeed v2, выдача и посадочные, карточка круиза,
 заявка, sitemap/robots/JSON-LD, Docker и инструкции деплоя.
 
 Дальше (по приоритету):
@@ -60,6 +61,6 @@ app/                           страницы: /, /kruizy[/slug], /teplohody, 
 - Раскрывашка одна на уровне (`Disclosure.tsx`, анимация высоты как на корпсайте); внутри раскрытого блока вложенных раскрывашек нет.
 - Фото остановок программы — набор миниатюр (`PhotoSet.tsx`), а не галерея; в «пачках» (`CruiseGallery`) стрелки видны только при наведении.
 - Формы: подпись над полем, маска телефона, ошибки после попытки отправки, согласие на ПД через `ConsentField`.
-- Скидка из Infoflot (`maxDiscount`) — наибольшая по любой категории, не скидка на цену «от»: показываем рядом с ценой как «Скидка до N%», старой цены в данных нет.
+- Скидка из каталога — наибольшая по любой категории, не скидка на цену «от»: показываем рядом с ценой как «Скидка до N%», старой цены в данных нет.
 
 Проверка: `npm run lint:design` (токены, `!important`, шевроны, эмодзи, `transform` при наведении, классы без стилей) и `npm run typecheck`.

@@ -34,12 +34,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    ".next-infoflot/types/**/*.ts",
-    ".next-infoflot/dev/types/**/*.ts",
     ".next-lavoyage/types/**/*.ts",
-    ".next-lavoyage/dev/types/**/*.ts",
-    ".next-combined/types/**/*.ts",
-    ".next-combined/dev/types/**/*.ts"
+    ".next-lavoyage/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

@@ -14,7 +14,7 @@
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { paragraphs, type CabinCategory, type CruiseDetails, type Excursion, type Offer, type Port, type ShipInfo, type TermItem } from "@/lib/cruises/api";
+import { paragraphs, type CabinCategory, type CruiseDetails, type Excursion, type Offer, type Port, type ShipInfo, type TermItem } from "@/lib/cruises/types";
 import { parsePortProgram, type ProgramBlock } from "@/lib/cruises/program";
 
 type RawRouteRow = { day?: number; date?: string; port?: string; arrival?: string; departure?: string };

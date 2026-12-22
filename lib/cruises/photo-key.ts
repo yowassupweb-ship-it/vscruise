@@ -12,7 +12,7 @@ const fileOf = (url: string) => url.split("/").pop() ?? url;
 const HOSTS = ["https://booking.infoflot.com", "https://old.infoflot.com"];
 
 /* Локальные копии, имя которых не выводится из адреса (photo-assets.json), сводим к исходному файлу. Остальные копии
-   (scripts/infoflot/photos.mjs, обложки судов) названы sha1 адреса: их ключи считаются от адреса для обоих хостов Infoflot. */
+   (обложки судов) названы sha1 адреса: их ключи считаются от адреса для обоих старых хостов. */
 const sourceOfLocal = new Map<string, string>();
 for (const [url, local] of Object.entries(photoAssets as Record<string, string>)) sourceOfLocal.set(local, fileOf(url));
 for (const { photo } of Object.values(covers as Record<string, { photo: string | null }>)) {
